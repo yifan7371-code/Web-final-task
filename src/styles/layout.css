@@ -1,0 +1,233 @@
+.app-shell {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto 1fr auto;
+  min-block-size: 100vh;
+}
+
+.container {
+  inline-size: min(100% - 2 * var(--gutter), var(--content-width));
+  margin-inline: auto;
+}
+
+.skip-link {
+  position: absolute;
+  z-index: 1;
+  inset-block-start: 0.75rem;
+  inset-inline-start: var(--gutter);
+  padding: 0.5rem 0.875rem;
+  background: var(--color-surface);
+}
+
+.skip-link:not(:focus) {
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  padding: 0;
+  border: 0;
+  white-space: nowrap;
+  clip-path: inset(50%);
+  pointer-events: none;
+}
+
+.site-header {
+  border-block-end: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+
+.header-layout {
+  display: grid;
+  gap: 0.625rem;
+  padding-block: 0.875rem;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  justify-self: start;
+  color: var(--color-text);
+  font-size: 1.125rem;
+  font-weight: 750;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.brand-mark {
+  position: relative;
+  display: inline-block;
+  flex: none;
+  inline-size: 2.25rem;
+  block-size: 2.25rem;
+  border-radius: 0.5rem;
+  background: var(--color-blue);
+  color: var(--color-surface);
+}
+
+.brand-mark::before {
+  position: absolute;
+  inset: 0.75rem 0.625rem 0.5rem;
+  border: 2px solid currentColor;
+  border-radius: 0.5rem 0.5rem 0 0;
+  content: '';
+}
+
+.brand-mark::after {
+  position: absolute;
+  inset: 0.4375rem 1.0625rem auto;
+  block-size: 0.375rem;
+  background: currentColor;
+  content: '';
+}
+
+.nav-list {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.nav-list a {
+  display: grid;
+  min-block-size: 2.75rem;
+  padding: 0.375rem 0.25rem;
+  border-radius: 0.375rem;
+  place-items: center;
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+}
+
+.nav-list a:hover,
+.nav-list a[aria-current='page'] {
+  background: var(--color-blue-tint);
+  color: var(--color-blue-dark);
+  text-decoration: underline;
+}
+
+.demo-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 1rem;
+  color: var(--color-muted);
+  font-size: 0.8125rem;
+}
+
+.demo-tools > div {
+  display: flex;
+  gap: 0.375rem;
+  flex-wrap: wrap;
+}
+
+.demo-tools dt {
+  font-weight: 650;
+}
+
+.site-main {
+  padding-block: clamp(1.5rem, 5vw, 4rem);
+}
+
+.page-stack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem;
+}
+
+.hall-intro {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-panel);
+  background: var(--color-blue-tint);
+}
+
+.hall-intro-copy {
+  display: grid;
+  align-content: center;
+  gap: 0.75rem;
+  padding: clamp(1.25rem, 4vw, 3rem);
+}
+
+.hall-intro-copy p {
+  max-inline-size: 28em;
+}
+
+.hall-cover {
+  inline-size: 100%;
+  block-size: auto;
+  aspect-ratio: 16 / 9;
+  border-end-start-radius: calc(var(--radius-panel) - 1px);
+  border-end-end-radius: calc(var(--radius-panel) - 1px);
+  object-fit: cover;
+}
+
+.content-section {
+  display: grid;
+  gap: 0.625rem;
+  padding: 1.25rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-panel);
+  background: var(--color-surface);
+}
+
+.record-meta {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 0.75rem;
+}
+
+.record-meta dd {
+  color: var(--color-muted);
+  overflow-wrap: anywhere;
+}
+
+.page-link {
+  justify-self: start;
+  font-weight: 650;
+}
+
+.site-footer {
+  padding-block: 1rem;
+  border-block-start: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-muted);
+  font-size: 0.875rem;
+}
+
+@media (min-width: 40rem) {
+  :root {
+    --gutter: 1.5rem;
+  }
+
+  .nav-list {
+    display: flex;
+    flex-wrap: wrap;
+  }
+
+  .nav-list a {
+    padding-inline: 0.75rem;
+  }
+
+  .hall-intro {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .hall-cover {
+    block-size: 100%;
+    border-end-start-radius: 0;
+    border-start-end-radius: calc(var(--radius-panel) - 1px);
+  }
+}
+
+@media (min-width: 64rem) {
+  .header-layout {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+}

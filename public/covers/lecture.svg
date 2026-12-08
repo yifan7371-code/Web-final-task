@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" role="img" aria-labelledby="cover-title">
+  <title id="cover-title">学术讲座封面，打开的书</title>
+  <rect width="640" height="360" fill="#d8dff2"/>
+  <circle cx="329" cy="169" r="129" fill="#eef1fc"/>
+  <path d="M0 245c113-13 169 36 281 36 137 0 207-63 359-45v124H0Z" fill="#b8c9e3"/>
+  <path d="M0 298c121-15 178 28 285 28 121 0 224-55 355-38" fill="none" stroke="#829ac0" stroke-opacity=".62" stroke-width="2"/>
+  <path d="M51 103h58m-29-29v58m452 18h39m-19.5-19.5v39" fill="none" stroke="#829ac0" stroke-linecap="round" stroke-width="2"/>
+  <g stroke="#365785" stroke-linecap="round" stroke-linejoin="round" stroke-width="4">
+    <path d="M166 145v101c52-13 99-13 154 16 55-29 102-29 154-16V145Z" fill="#89a5cf"/>
+    <path d="M177 128c52-16 100-9 143 23v94c-43-30-91-38-143-20Z" fill="#fafbff"/>
+    <path d="M463 128c-52-16-100-9-143 23v94c43-30 91-38 143-20Z" fill="#f1f6ff"/>
+    <path d="M199 151c29-4 58 1 90 16m-90 4c29-4 58 1 90 16m-90 4c21-3 42-1 64 6m148-51c10-1 20 0 30 1m-90 20c32-15 61-20 90-16m-90 36c32-15 61-20 90-16m-90 36c23-11 43-16 63-17" fill="none" stroke="#819bc1" stroke-width="3"/>
+    <path d="M385 126v65l10-8 11 4v-67" fill="#7494c1"/>
+  </g>
+  <path d="M305 109h30m-15-15v30" stroke="#6582ac" stroke-linecap="round" stroke-width="3"/>
+</svg>

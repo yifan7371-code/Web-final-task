@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" role="img" aria-labelledby="cover-title">
+  <title id="cover-title">技术分享封面，代码窗口和电路</title>
+  <rect width="640" height="360" fill="#d9e3f4"/>
+  <circle cx="329" cy="169" r="129" fill="#f0f5ff"/>
+  <path d="M0 245c113-13 169 36 281 36 137 0 207-63 359-45v124H0Z" fill="#b3c8e6"/>
+  <path d="M0 298c121-15 178 28 285 28 121 0 224-55 355-38" fill="none" stroke="#829ec1" stroke-opacity=".62" stroke-width="2"/>
+  <path d="M51 103h58m-29-29v58m452 18h39m-19.5-19.5v39" fill="none" stroke="#829ec1" stroke-linecap="round" stroke-width="2"/>
+  <g fill="none" stroke="#6286aa" stroke-linecap="round" stroke-linejoin="round" stroke-width="3">
+    <path d="M134 152h36l21 21h32m-104 48h39l31-29h35m283-43h-35l-20 24h-39m103 52h-40l-29-30h-34"/>
+    <circle cx="130" cy="152" r="4" fill="#f5faff"/>
+    <circle cx="115" cy="221" r="4" fill="#f5faff"/>
+    <circle cx="511" cy="149" r="4" fill="#f5faff"/>
+    <circle cx="520" cy="225" r="4" fill="#f5faff"/>
+  </g>
+  <g stroke="#345a83" stroke-linecap="round" stroke-linejoin="round" stroke-width="4">
+    <rect x="218" y="112" width="204" height="132" rx="12" fill="#f6faff"/>
+    <path d="M218 145h204" fill="none"/>
+    <path d="M233 129h3m13 0h3m13 0h3" fill="none" stroke="#6286aa"/>
+    <path d="m289 172-23 20 23 20m62-40 23 20-23 20m-22-47-18 54" fill="none" stroke="#547faa" stroke-width="5"/>
+    <path d="M273 265h94m-71-21-6 21m54-21 6 21" fill="none"/>
+  </g>
+</svg>

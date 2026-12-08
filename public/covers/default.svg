@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" role="img" aria-labelledby="cover-title">
+  <title id="cover-title">校园教学楼和钟塔</title>
+  <rect width="640" height="360" fill="#d6e5f4"/>
+  <circle cx="329" cy="169" r="129" fill="#eef5fc"/>
+  <path d="M0 245c113-13 169 36 281 36 137 0 207-63 359-45v124H0Z" fill="#afc8e1"/>
+  <path d="M0 298c121-15 178 28 285 28 121 0 224-55 355-38" fill="none" stroke="#789abb" stroke-opacity=".62" stroke-width="2"/>
+  <path d="M51 103h58m-29-29v58m452 18h39m-19.5-19.5v39" fill="none" stroke="#789abb" stroke-linecap="round" stroke-width="2"/>
+  <g stroke="#2a567d" stroke-linecap="round" stroke-linejoin="round" stroke-width="4">
+    <path d="M164 254V169l76-45 76 45v85Z" fill="#f6faff"/>
+    <path d="m153 173 87-54 88 54" fill="none"/>
+    <path d="M315 254v-69h168v69Z" fill="#c4d9ec"/>
+    <path d="M338 185v-55h47v55Z" fill="#f6faff"/>
+    <path d="m333 130 28.5-36 28.5 36Z" fill="#4f7eaa"/>
+    <circle cx="361.5" cy="150" r="11" fill="#e1eef9"/>
+    <path d="M362 144v7l4 2" fill="none" stroke-width="2.5"/>
+    <path d="M215 254v-40a25 25 0 0 1 50 0v40" fill="#6f9ac1"/>
+    <path d="M182 193h13m-13 23h13m91-23h13m-13 23h13m41-10h19m19 0h19m19 0h19m19 0h19m-133 22h19m19 0h19m19 0h19m19 0h19" fill="none"/>
+    <path d="M138 254h367" fill="none"/>
+  </g>
+  <g fill="#47769b">
+    <path d="M131 251v-32h-22l17-24h-12l22-34 22 34h-12l17 24h-22v32Z"/>
+    <path d="M510 251v-24h-18l13-19h-9l19-29 19 29h-9l13 19h-18v24Z"/>
+  </g>
+  <path d="M215 270h211m-163 16h115" stroke="#eff7ff" stroke-linecap="round" stroke-width="4"/>
+</svg>

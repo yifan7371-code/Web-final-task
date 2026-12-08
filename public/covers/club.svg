@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" role="img" aria-labelledby="cover-title">
+  <title id="cover-title">社团文化封面，彩旗和社团成员</title>
+  <rect width="640" height="360" fill="#d8e8ea"/>
+  <circle cx="329" cy="169" r="129" fill="#f2f9f8"/>
+  <path d="M0 245c113-13 169 36 281 36 137 0 207-63 359-45v124H0Z" fill="#b3d2d7"/>
+  <path d="M0 298c121-15 178 28 285 28 121 0 224-55 355-38" fill="none" stroke="#78a5b1" stroke-opacity=".62" stroke-width="2"/>
+  <path d="M51 103h58m-29-29v58m452 18h39m-19.5-19.5v39" fill="none" stroke="#78a5b1" stroke-linecap="round" stroke-width="2"/>
+  <g stroke="#386174" stroke-linecap="round" stroke-linejoin="round" stroke-width="4">
+    <path d="M150 95c108 57 232 57 340 0" fill="none"/>
+    <path d="m189 112 39 13-30 23Z" fill="#fff5df"/>
+    <path d="m260 132 43 5-26 29Z" fill="#88b9ba"/>
+    <path d="m335 137 45-5-17 34Z" fill="#fff5df"/>
+    <path d="m412 124 40-13-12 36Z" fill="#88b9ba"/>
+    <path d="M189 247v-15a40 40 0 0 1 80 0v15Z" fill="#edf8f7"/>
+    <circle cx="229" cy="186" r="20" fill="#eef7fa"/>
+    <path d="M371 247v-15a40 40 0 0 1 80 0v15Z" fill="#edf8f7"/>
+    <circle cx="411" cy="186" r="20" fill="#eef7fa"/>
+    <path d="M260 263v-22a60 60 0 0 1 120 0v22Z" fill="#729fac"/>
+    <circle cx="320" cy="190" r="25" fill="#fff5df"/>
+  </g>
+  <path d="M164 247h25m262 0h25" stroke="#5e899a" stroke-linecap="round" stroke-width="3"/>
+</svg>

@@ -1,0 +1,16 @@
+:root {
+  --color-bg: #f3f6f9;
+  --color-surface: #fff;
+  --color-text: #142b43;
+  --color-muted: #445b71;
+  --color-blue: #164879;
+  --color-blue-dark: #103359;
+  --color-blue-tint: #e4edf7;
+  --color-border: #cbd8e4;
+  --color-focus: #0956a0;
+
+  --font-body: system-ui, 'Microsoft YaHei', 'PingFang SC', sans-serif;
+  --content-width: 72rem;
+  --gutter: 1rem;
+  --radius-panel: 1rem;
+}

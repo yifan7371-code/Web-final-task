@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" role="img" aria-labelledby="cover-title">
+  <title id="cover-title">体育运动封面，球场和篮球</title>
+  <rect width="640" height="360" fill="#d6e9ee"/>
+  <circle cx="329" cy="169" r="129" fill="#eef8fc"/>
+  <path d="M0 245c113-13 169 36 281 36 137 0 207-63 359-45v124H0Z" fill="#aacbd9"/>
+  <path d="M0 298c121-15 178 28 285 28 121 0 224-55 355-38" fill="none" stroke="#81a8b9" stroke-opacity=".62" stroke-width="2"/>
+  <path d="M51 103h58m-29-29v58m452 18h39m-19.5-19.5v39" fill="none" stroke="#81a8b9" stroke-linecap="round" stroke-width="2"/>
+  <g stroke="#3e6780" stroke-linecap="round" stroke-linejoin="round" stroke-width="4">
+    <path d="m208 177-71 77h366l-71-77Z" fill="#7caec3"/>
+    <path d="M320 179v74m-151-34h60l-17 35m259-35h-60l17 35m-216-1c14-36 3-58-31-46m247 46c-14-36-3-58 31-46" fill="none" stroke="#dff3f8"/>
+    <ellipse cx="320" cy="218" fill="none" rx="32" ry="14" stroke="#dff3f8"/>
+    <circle cx="323" cy="142" r="52" fill="#edbb94"/>
+    <path d="M282 110c31 16 59 36 76 67m-66 6c25-25 46-57 59-84m-80 36c38 10 41 39 32 58m63-79c-23 0-40-12-42-24" fill="none"/>
+  </g>
+  <path d="M218 142h38m-55 14h38m139-25h37" stroke="#58869d" stroke-linecap="round" stroke-width="3"/>
+</svg>
