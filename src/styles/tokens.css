@@ -7,7 +7,15 @@
   --color-blue-dark: #103359;
   --color-blue-tint: #e4edf7;
   --color-border: #cbd8e4;
+  --color-control-border: #6f8498;
   --color-focus: #0956a0;
+  --color-success: #185441;
+  --color-success-bg: #e6f2ed;
+  --color-warning: #674208;
+  --color-warning-bg: #fff4dc;
+  --color-error: #842f32;
+  --color-error-bg: #fbeaec;
+  --color-cancelled-bg: #eef1f4;
 
   --font-body: system-ui, 'Microsoft YaHei', 'PingFang SC', sans-serif;
   --content-width: 72rem;

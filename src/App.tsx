@@ -1,5 +1,7 @@
 import { Route, Routes } from 'react-router-dom';
 import { AppHeader } from '@/components/AppHeader';
+import { SessionProvider } from '@/context/SessionContext';
+import { StoreProvider } from '@/context/StoreContext';
 import { ActivityDetailPage } from '@/pages/ActivityDetailPage';
 import { ActivityFormPage } from '@/pages/ActivityFormPage';
 import { HallPage } from '@/pages/HallPage';
@@ -12,6 +14,16 @@ interface AppProps {
 }
 
 export function App({ title }: AppProps) {
+  return (
+    <SessionProvider>
+      <StoreProvider>
+        <AppLayout title={title} />
+      </StoreProvider>
+    </SessionProvider>
+  );
+}
+
+function AppLayout({ title }: AppProps) {
   return (
     <div className="app-shell">
       <a className="skip-link" href="#main-content">

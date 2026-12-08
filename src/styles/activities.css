@@ -1,0 +1,525 @@
+input,
+select,
+button {
+  color: inherit;
+  font: inherit;
+}
+
+.button,
+.field :is(input, select),
+.demo-user select {
+  min-block-size: 2.5rem;
+  max-inline-size: 100%;
+  padding: 0.3125rem 0.625rem;
+  border: 1px solid var(--color-control-border);
+  border-radius: 0.375rem;
+  background: var(--color-surface);
+}
+
+.button {
+  color: var(--color-blue);
+  font-weight: 650;
+  line-height: 1.3;
+  cursor: pointer;
+}
+
+.button:hover:not(:disabled) {
+  background: var(--color-blue-tint);
+  color: var(--color-blue-dark);
+}
+
+.button-primary {
+  border-color: var(--color-blue);
+  background: var(--color-blue);
+  color: var(--color-surface);
+}
+
+.button-primary:hover:not(:disabled) {
+  background: var(--color-blue-dark);
+  color: var(--color-surface);
+}
+
+.button:disabled {
+  border-color: var(--color-border);
+  background: var(--color-cancelled-bg);
+  color: var(--color-muted);
+  cursor: default;
+}
+
+.control-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  min-inline-size: 0;
+}
+
+.check-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-block-size: 2.5rem;
+  cursor: pointer;
+}
+
+.check-field input {
+  inline-size: 1.125rem;
+  block-size: 1.125rem;
+  margin: 0;
+  flex: none;
+  accent-color: var(--color-blue);
+}
+
+.nav-link-content {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.125rem;
+}
+
+.unread-count {
+  min-inline-size: 1rem;
+  padding-inline: 0.2rem;
+  border-radius: 1rem;
+  background: var(--color-blue);
+  color: var(--color-surface);
+  font-size: 0.6875rem;
+  line-height: 1.45;
+  text-align: center;
+}
+
+.demo-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.625rem 1rem;
+  padding-block-start: 0.75rem;
+  border-block-start: 1px solid var(--color-border);
+  color: var(--color-muted);
+  font-size: 0.8125rem;
+}
+
+.demo-user,
+.demo-clock,
+.clock-reading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.demo-user label,
+.clock-reading span {
+  font-weight: 650;
+}
+
+.clock-reading time {
+  color: var(--color-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.clock-reading {
+  margin-inline-end: 0.375rem;
+}
+
+.demo-tools .button,
+.demo-tools select {
+  min-block-size: 2.25rem;
+}
+
+.demo-tools .action-feedback {
+  flex-basis: 100%;
+}
+
+.activity-results,
+.schedule-section {
+  display: grid;
+  min-inline-size: 0;
+  gap: 0.75rem;
+}
+
+.filter-panel,
+.schedule-toolbar {
+  display: grid;
+  min-inline-size: 0;
+  gap: 0.5rem;
+  padding: 0.875rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.75rem;
+  background: var(--color-surface);
+}
+
+.filter-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: end;
+  gap: 0.75rem;
+}
+
+.field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.3rem;
+  font-weight: 650;
+}
+
+.field :is(input, select) {
+  inline-size: 100%;
+  min-inline-size: 0;
+  font-weight: 400;
+}
+
+.field input::placeholder {
+  color: var(--color-muted);
+}
+
+.filter-search {
+  grid-column: 1 / -1;
+}
+
+.filter-reset {
+  justify-self: start;
+}
+
+.filter-summary:not(:empty),
+.conflict-note {
+  padding: 0.5rem 0.625rem;
+  border-inline-start: 3px solid var(--color-warning);
+  background: var(--color-warning-bg);
+  color: var(--color-warning);
+}
+
+.filter-summary p {
+  color: inherit;
+}
+
+.action-feedback[data-kind] {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+  padding: 0.5rem 0.625rem;
+  border-inline-start: 3px solid currentColor;
+  background: var(--color-success-bg);
+  color: var(--color-success);
+  overflow-wrap: anywhere;
+}
+
+.action-feedback > p {
+  flex: 1 1 10rem;
+  min-inline-size: 0;
+  color: inherit;
+}
+
+.action-feedback > .button {
+  margin-inline-start: auto;
+}
+
+.action-feedback[data-kind='error'] {
+  background: var(--color-error-bg);
+  color: var(--color-error);
+}
+
+.action-feedback[data-sticky='true'][data-kind] {
+  position: sticky;
+  z-index: 1;
+  inset-block-start: 0.5rem;
+}
+
+/* 空直播区保留在文档中，等待后续消息。 */
+.action-feedback:not([data-kind]),
+.filter-summary:empty {
+  position: absolute;
+}
+
+.activity-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+
+.activity-card {
+  display: flex;
+  min-inline-size: 0;
+  flex-direction: column;
+  overflow-wrap: anywhere;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-panel);
+  background: var(--color-surface);
+}
+
+.activity-cover {
+  inline-size: 100%;
+  block-size: auto;
+  aspect-ratio: 16 / 9;
+  border-start-start-radius: calc(var(--radius-panel) - 1px);
+  border-start-end-radius: calc(var(--radius-panel) - 1px);
+  object-fit: cover;
+}
+
+.activity-card-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: start;
+  gap: 0.625rem;
+  min-inline-size: 0;
+  padding: 1rem;
+}
+
+.activity-card h3,
+.notification-heading h3,
+.schedule-day h3,
+.schedule-card h4 {
+  margin: 0;
+  line-height: 1.35;
+}
+
+.activity-card h3 a,
+.schedule-card h4 a {
+  color: var(--color-text);
+}
+
+.activity-labels,
+.activity-seat-counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem 0.625rem;
+}
+
+.category-label,
+.status-label {
+  display: inline-block;
+  max-inline-size: 100%;
+  padding: 0.125rem 0.4375rem;
+  border-radius: 0.25rem;
+  background: var(--color-blue-tint);
+  color: var(--color-blue-dark);
+  font-size: 0.8125rem;
+  font-weight: 650;
+}
+
+.status-label[data-enrolled='true'] {
+  background: var(--color-success-bg);
+  color: var(--color-success);
+}
+
+.activity-card[data-state='cancelled'] .status-label {
+  background: var(--color-cancelled-bg);
+  color: var(--color-muted);
+}
+
+.activity-meta {
+  display: grid;
+  gap: 0.25rem;
+  color: var(--color-muted);
+  font-size: 0.875rem;
+}
+
+.activity-meta > div {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 0.5rem;
+}
+
+.activity-meta dt {
+  font-weight: 650;
+}
+
+.activity-seat-counts {
+  inline-size: 100%;
+  margin-block-start: auto;
+  padding-block-start: 0.625rem;
+  border-block-start: 1px solid var(--color-border);
+  font-size: 0.875rem;
+}
+
+.activity-action-note,
+.conflict-note {
+  font-size: 0.875rem;
+}
+
+.enrollment-action,
+.withdraw-confirmation {
+  display: grid;
+  justify-items: start;
+  gap: 0.5rem;
+  min-inline-size: 0;
+}
+
+.withdraw-confirmation {
+  padding: 0.5rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.375rem;
+  background: var(--color-bg);
+  font-size: 0.875rem;
+}
+
+.section-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 0.75rem;
+}
+
+.schedule-filters {
+  column-gap: 1rem;
+}
+
+.weekly-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.625rem;
+}
+
+.schedule-day {
+  display: grid;
+  min-inline-size: 0;
+  align-content: start;
+  border: 1px solid var(--color-border);
+  border-radius: 0.625rem;
+  background: var(--color-surface);
+}
+
+.schedule-day h3 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 0.5rem;
+  padding: 0.625rem;
+  border-block-end: 1px solid var(--color-border);
+  font-size: 0.9375rem;
+}
+
+.schedule-day h3 span:last-child,
+.schedule-event-time {
+  color: var(--color-muted);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.schedule-day-content {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.5rem;
+  padding: 0.5rem;
+}
+
+.schedule-card {
+  display: grid;
+  justify-items: start;
+  gap: 0.3125rem;
+  min-inline-size: 0;
+  padding: 0.5rem;
+  border: 1px solid var(--color-border);
+  border-inline-start: 3px solid var(--color-blue);
+  border-radius: 0.375rem;
+  background: var(--color-bg);
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+
+.schedule-card[data-state='waitlisted'] {
+  border: 1px dashed var(--color-control-border);
+  background: var(--color-surface);
+}
+
+.schedule-card[data-state='cancelled_by_activity'] {
+  border-inline-start-color: var(--color-control-border);
+  background: var(--color-cancelled-bg);
+}
+
+.schedule-card[data-state='cancelled_by_activity'] .status-label {
+  border: 1px solid var(--color-control-border);
+  background: var(--color-cancelled-bg);
+  color: var(--color-muted);
+}
+
+.empty-day,
+.notification-heading time {
+  color: var(--color-muted);
+  font-size: 0.8125rem;
+}
+
+.empty-day {
+  padding: 0.125rem 0.25rem;
+}
+
+.notification-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.notification-item {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.625rem;
+  border: 1px solid var(--color-border);
+  border-inline-start: 3px solid var(--color-blue);
+  border-radius: 0.375rem;
+  overflow-wrap: anywhere;
+}
+
+.notification-item[data-read='true'] {
+  border-inline-start-color: var(--color-border);
+}
+
+.notification-content {
+  min-inline-size: 0;
+}
+
+.notification-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem 0.5rem;
+  margin-block-end: 0.25rem;
+}
+
+.notification-heading h3 {
+  font-size: 0.9375rem;
+}
+
+.empty-state {
+  padding: 1rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.75rem;
+  background: var(--color-surface);
+}
+
+@media (min-width: 40rem) {
+  .activity-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 52rem) {
+  .filter-fields {
+    grid-template-columns: minmax(0, 2fr) repeat(3, minmax(0, 1fr)) auto;
+  }
+
+  .filter-search {
+    grid-column: auto;
+  }
+}
+
+@media (min-width: 64rem) {
+  .activity-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .weekly-grid {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+  }
+}
