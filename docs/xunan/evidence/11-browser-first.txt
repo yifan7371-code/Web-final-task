@@ -1,0 +1,199 @@
+
+> campus-activity-hub@0.1.0 test:e2e
+> playwright test
+
+[WebServer] (node:32252) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 8 tests using 1 worker
+
+(node:32296) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] 15:23:42 [vite] (client) Pre-transform error: D:\typora\codex\web编程\期末大作业-校园活动管理平台\src\main.tsx: Unexpected token (27:0)
+[WebServer] 
+[WebServer]   25 |     </BrowserRouter>
+[WebServer]   26 |   </React.StrictMode>,
+[WebServer] > 27 | );
+[WebServer]      | ^
+[WebServer]   28 |
+[WebServer]   29 | const profiling = import.meta.env.DEV && new URLSearchParams(location.search).get('profile') === '1';
+[WebServer]   30 | createRoot(root).render(profiling
+[WebServer]   Plugin: vite:react-babel
+[WebServer]   File: D:/typora/codex/web编程/期末大作业-校园活动管理平台/src/main.tsx:27:0
+[WebServer]   25 |      </BrowserRouter>
+[WebServer]   26 |    </React.StrictMode>,
+[WebServer]   27 |  );
+[WebServer]      |  ^
+[WebServer]   28 |  
+[WebServer]   29 |  const profiling = import.meta.env.DEV && new URLSearchParams(location.search).get('profile') === '1';
+[WebServer] 15:23:44 [vite] (client) Pre-transform error: D:\typora\codex\web编程\期末大作业-校园活动管理平台\src\main.tsx: Unexpected token (27:0)
+[WebServer] 
+[WebServer]   25 |     </BrowserRouter>
+[WebServer]   26 |   </React.StrictMode>,
+[WebServer] > 27 | );
+[WebServer]      | ^
+[WebServer]   28 |
+[WebServer]   29 | const profiling = import.meta.env.DEV && new URLSearchParams(location.search).get('profile') === '1';
+[WebServer]   30 | createRoot(root).render(profiling
+[WebServer]   Plugin: vite:react-babel
+[WebServer]   File: D:/typora/codex/web编程/期末大作业-校园活动管理平台/src/main.tsx:27:0
+[WebServer]   25 |      </BrowserRouter>
+[WebServer]   26 |    </React.StrictMode>,
+[WebServer]   27 |  );
+[WebServer]      |  ^
+[WebServer]   28 |  
+[WebServer]   29 |  const profiling = import.meta.env.DEV && new URLSearchParams(location.search).get('profile') === '1';
+[WebServer] 15:23:44 [vite] Internal server error: D:\typora\codex\web编程\期末大作业-校园活动管理平台\src\main.tsx: Unexpected token (27:0)
+[WebServer] 
+[WebServer]   25 |     </BrowserRouter>
+[WebServer]   26 |   </React.StrictMode>,
+[WebServer] > 27 | );
+[WebServer]      | ^
+[WebServer]   28 |
+[WebServer]   29 | const profiling = import.meta.env.DEV && new URLSearchParams(location.search).get('profile') === '1';
+[WebServer]   30 | createRoot(root).render(profiling
+[WebServer]   Plugin: vite:react-babel
+[WebServer]   File: D:/typora/codex/web编程/期末大作业-校园活动管理平台/src/main.tsx:27:0
+[WebServer]   25 |      </BrowserRouter>
+[WebServer]   26 |    </React.StrictMode>,
+[WebServer]   27 |  );
+[WebServer]      |  ^
+[WebServer]   28 |  
+[WebServer]   29 |  const profiling = import.meta.env.DEV && new URLSearchParams(location.search).get('profile') === '1';
+[WebServer]       at constructor (D:\typora\codex\web编程\期末大作业-校园活动管理平台\node_modules\@babel\parser\lib\index.js:369:19)
+[WebServer]       at TypeScriptParserMixin.raise (D:\typora\codex\web编程\期末大作业-校园活动管理平台\node_modules\@babel\parser\lib\index.js:6612:19)
+[WebServer]       at TypeScriptParserMixin.unexpected (D:\typora\codex\web编程\期末大作业-校园活动管理平台\node_modules\@babel\parser\lib\index.js:6632:16)
+[WebServer]       at TypeScriptParserMixin.parseParenAndDistinguishExpression (D:\typora\codex\web编程\期末大作业-校园活动管理平台\node_modules\@babel\parser\lib\index.js:8677:37)
+[WebServer]       at TypeScriptParserMixin.parseExprAtom (D:\typora\codex\web编程\期末大作业-校园活动管理平台\node_modules\@babel\parser\lib\index.js:8313:23)
+[WebServer]       at TypeScriptParserMixin.parseExprAtom (D:\typora\codex\web编程\期末大作业-校园活动管理平台\node_modules\@babel\parser\lib\index.js:4781:20)
+[WebServer]       at TypeScriptParserMixin.parseExprSubscripts (D:\typora\codex\web编程\期末大作业-校园活动管理平台\node_modules\@babel\parser\lib\index.js:8048:23)
+[WebServer]       at TypeScriptParserMixin.parseUpdate (D:\typora\codex\web编程\期末大作业-校园活动管理平台\node_modules\@babel\parser\lib\index.js:8033:21)
+[WebServer]       at TypeScriptParserMixin.parseMaybeUnary (D:\typora\codex\web编程\期末大作业-校园活动管理平台\node_modules\@babel\parser\lib\index.js:8013:23)
+[WebServer]       at TypeScriptParserMixin.parseMaybeUnary (D:\typora\codex\web编程\期末大作业-校园活动管理平台\node_modules\@babel\parser\lib\index.js:13891:18)
+[WebServer]       at TypeScriptParserMixin.parseMaybeUnaryOrPrivate (D:\typora\codex\web编程\期末大作业-校园活动管理平台\node_modules\@babel\parser\lib\index.js:7859:61)
+[WebServer]       at TypeScriptParserMixin.parseExprOps (D:\typora\codex\web编程\期末大作业-校园活动管理平台\node_modules\@babel\parser\lib\index.js:7864:23)
+[WebServer]       at TypeScriptParserMixin.parseMaybeConditional (D:\typora\codex\web编程\期末大作业-校园活动管理平台\node_modules\@babel\parser\lib\index.js:7841:23)
+[WebServer]       at TypeScriptParserMixin.parseMaybeConditional (D:\typora\codex\web编程\期末大作业-校园活动管理平台\node_modules\@babel\parser\lib\index.js:14100:20)
+[WebServer]       at TypeScriptParserMixin.parseMaybeAssign (D:\typora\codex\web编程\期末大作业-校园活动管理平台\node_modules\@babel\parser\lib\index.js:7789:21)
+[WebServer]       at TypeScriptParserMixin.tsParseMaybeAssign (D:\typora\codex\web编程\期末大作业-校园活动管理平台\node_modules\@babel\parser\lib\index.js:13813:20)
+[WebServer]       at TypeScriptParserMixin.parseMaybeAssign (D:\typora\codex\web编程\期末大作业-校园活动管理平台\node_modules\@babel\parser\lib\index.js:13723:19)
+[WebServer]       at D:\typora\codex\web编程\期末大作业-校园活动管理平台\node_modules\@babel\parser\lib\index.js:7753:39
+[WebServer]       at TypeScriptParserMixin.allowInAnd (D:\typora\codex\web编程\期末大作业-校园活动管理平台\node_modules\@babel\parser\lib\index.js:9411:16)
+[WebServer]       at TypeScriptParserMixin.parseMaybeAssignAllowIn (D:\typora\codex\web编程\期末大作业-校园活动管理平台\node_modules\@babel\parser\lib\index.js:7753:17)
+[WebServer]       at TypeScriptParserMixin.parseVar (D:\typora\codex\web编程\期末大作业-校园活动管理平台\node_modules\@babel\parser\lib\index.js:10405:91)
+[WebServer]       at TypeScriptParserMixin.parseVarStatement (D:\typora\codex\web编程\期末大作业-校园活动管理平台\node_modules\@babel\parser\lib\index.js:10250:10)
+[WebServer]       at TypeScriptParserMixin.parseVarStatement (D:\typora\codex\web编程\期末大作业-校园活动管理平台\node_modules\@babel\parser\lib\index.js:13338:31)
+[WebServer]       at TypeScriptParserMixin.parseStatementContent (D:\typora\codex\web编程\期末大作业-校园活动管理平台\node_modules\@babel\parser\lib\index.js:9859:23)
+[WebServer]       at TypeScriptParserMixin.parseStatementContent (D:\typora\codex\web编程\期末大作业-校园活动管理平台\node_modules\@babel\parser\lib\index.js:13438:18)
+[WebServer]       at TypeScriptParserMixin.parseStatementLike (D:\typora\codex\web编程\期末大作业-校园活动管理平台\node_modules\@babel\parser\lib\index.js:9774:17)
+[WebServer]       at TypeScriptParserMixin.parseModuleItem (D:\typora\codex\web编程\期末大作业-校园活动管理平台\node_modules\@babel\parser\lib\index.js:9751:17)
+[WebServer]       at TypeScriptParserMixin.parseBlockOrModuleBlockBody (D:\typora\codex\web编程\期末大作业-校园活动管理平台\node_modules\@babel\parser\lib\index.js:10337:36)
+[WebServer]       at TypeScriptParserMixin.parseBlockBody (D:\typora\codex\web编程\期末大作业-校园活动管理平台\node_modules\@babel\parser\lib\index.js:10330:10)
+[WebServer]       at TypeScriptParserMixin.parseProgram (D:\typora\codex\web编程\期末大作业-校园活动管理平台\node_modules\@babel\parser\lib\index.js:9613:10)
+[WebServer]       at TypeScriptParserMixin.parseTopLevel (D:\typora\codex\web编程\期末大作业-校园活动管理平台\node_modules\@babel\parser\lib\index.js:9603:25)
+[WebServer]       at TypeScriptParserMixin.parse (D:\typora\codex\web编程\期末大作业-校园活动管理平台\node_modules\@babel\parser\lib\index.js:14887:25)
+[WebServer]       at TypeScriptParserMixin.parse (D:\typora\codex\web编程\期末大作业-校园活动管理平台\node_modules\@babel\parser\lib\index.js:14211:18)
+[WebServer]       at parse (D:\typora\codex\web编程\期末大作业-校园活动管理平台\node_modules\@babel\parser\lib\index.js:14921:38)
+[WebServer]       at parser (D:\typora\codex\web编程\期末大作业-校园活动管理平台\node_modules\@babel\core\lib\parser\index.js:41:34)
+[WebServer]       at parser.next (<anonymous>)
+[WebServer]       at normalizeFile (D:\typora\codex\web编程\期末大作业-校园活动管理平台\node_modules\@babel\core\lib\transformation\normalize-file.js:51:37)
+[WebServer]       at normalizeFile.next (<anonymous>)
+[WebServer]       at run (D:\typora\codex\web编程\期末大作业-校园活动管理平台\node_modules\@babel\core\lib\transformation\index.js:22:50)
+[WebServer]       at run.next (<anonymous>)
+[WebServer]       at transform (D:\typora\codex\web编程\期末大作业-校园活动管理平台\node_modules\@babel\core\lib\transform.js:22:33)
+[WebServer]       at transform.next (<anonymous>)
+[WebServer]       at step (D:\typora\codex\web编程\期末大作业-校园活动管理平台\node_modules\gensync\index.js:261:32)
+[WebServer]       at D:\typora\codex\web编程\期末大作业-校园活动管理平台\node_modules\gensync\index.js:273:13
+[WebServer]       at async.call.result.err.err (D:\typora\codex\web编程\期末大作业-校园活动管理平台\node_modules\gensync\index.js:223:11)
+[WebServer]       at D:\typora\codex\web编程\期末大作业-校园活动管理平台\node_modules\gensync\index.js:189:28
+[WebServer]       at D:\typora\codex\web编程\期末大作业-校园活动管理平台\node_modules\@babel\core\lib\gensync-utils\async.js:67:7
+[WebServer]       at D:\typora\codex\web编程\期末大作业-校园活动管理平台\node_modules\gensync\index.js:113:33
+[WebServer]       at step (D:\typora\codex\web编程\期末大作业-校园活动管理平台\node_modules\gensync\index.js:287:14)
+[WebServer]       at D:\typora\codex\web编程\期末大作业-校园活动管理平台\node_modules\gensync\index.js:273:13
+  x  1 tests\e2e\flows.spec.ts:20:1 › 流程一 发布→大厅→详情报名→日程（等待发起表单联调） (5.8s)
+(node:43272) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] 15:23:51 [vite] (client) Pre-transform error: D:\typora\codex\web编程\期末大作业-校园活动管理平台\src\main.tsx: Unexpected token (27:0)
+[WebServer] 
+[WebServer]   25 |     </BrowserRouter>
+[WebServer]   26 |   </React.StrictMode>,
+[WebServer] > 27 | );
+[WebServer]      | ^
+[WebServer]   28 |
+[WebServer]   29 | const profiling = import.meta.env.DEV && new URLSearchParams(location.search).get('profile') === '1';
+[WebServer]   30 | createRoot(root).render(profiling
+[WebServer]   Plugin: vite:react-babel
+[WebServer]   File: D:/typora/codex/web编程/期末大作业-校园活动管理平台/src/main.tsx:27:0
+[WebServer]   25 |      </BrowserRouter>
+[WebServer]   26 |    </React.StrictMode>,
+[WebServer]   27 |  );
+[WebServer]      |  ^
+[WebServer]   28 |  
+[WebServer]   29 |  const profiling = import.meta.env.DEV && new URLSearchParams(location.search).get('profile') === '1';
+[WebServer] 15:23:51 [vite] Internal server error: D:\typora\codex\web编程\期末大作业-校园活动管理平台\src\main.tsx: Unexpected token (27:0)
+[WebServer] 
+[WebServer]   25 |     </BrowserRouter>
+[WebServer]   26 |   </React.StrictMode>,
+[WebServer] > 27 | );
+[WebServer]      | ^
+[WebServer]   28 |
+[WebServer]   29 | const profiling = import.meta.env.DEV && new URLSearchParams(location.search).get('profile') === '1';
+[WebServer]   30 | createRoot(root).render(profiling
+[WebServer]   Plugin: vite:react-babel
+[WebServer]   File: D:/typora/codex/web编程/期末大作业-校园活动管理平台/src/main.tsx:27:0
+[WebServer]   25 |      </BrowserRouter>
+[WebServer]   26 |    </React.StrictMode>,
+[WebServer]   27 |  );
+[WebServer]      |  ^
+[WebServer]   28 |  
+[WebServer]   29 |  const profiling = import.meta.env.DEV && new URLSearchParams(location.search).get('profile') === '1';
+[WebServer]       at constructor (D:\typora\codex\web编程\期末大作业-校园活动管理平台\node_modules\@babel\parser\lib\index.js:369:19)
+[WebServer]       at TypeScriptParserMixin.raise (D:\typora\codex\web编程\期末大作业-校园活动管理平台\node_modules\@babel\parser\lib\index.js:6612:19)
+[WebServer]       at TypeScriptParserMixin.unexpected (D:\typora\codex\web编程\期末大作业-校园活动管理平台\node_modules\@babel\parser\lib\index.js:6632:16)
+[WebServer]       at TypeScriptParserMixin.parseParenAndDistinguishExpression (D:\typora\codex\web编程\期末大作业-校园活动管理平台\node_modules\@babel\parser\lib\index.js:8677:37)
+[WebServer]       at TypeScriptParserMixin.parseExprAtom (D:\typora\codex\web编程\期末大作业-校园活动管理平台\node_modules\@babel\parser\lib\index.js:8313:23)
+[WebServer]       at TypeScriptParserMixin.parseExprAtom (D:\typora\codex\web编程\期末大作业-校园活动管理平台\node_modules\@babel\parser\lib\index.js:4781:20)
+[WebServer]       at TypeScriptParserMixin.parseExprSubscripts (D:\typora\codex\web编程\期末大作业-校园活动管理平台\node_modules\@babel\parser\lib\index.js:8048:23)
+[WebServer]       at TypeScriptParserMixin.parseUpdate (D:\typora\codex\web编程\期末大作业-校园活动管理平台\node_modules\@babel\parser\lib\index.js:8033:21)
+[WebServer]       at TypeScriptParserMixin.parseMaybeUnary (D:\typora\codex\web编程\期末大作业-校园活动管理平台\node_modules\@babel\parser\lib\index.js:8013:23)
+[WebServer]       at TypeScriptParserMixin.parseMaybeUnary (D:\typora\codex\web编程\期末大作业-校园活动管理平台\node_modules\@babel\parser\lib\index.js:13891:18)
+[WebServer]       at TypeScriptParserMixin.parseMaybeUnaryOrPrivate (D:\typora\codex\web编程\期末大作业-校园活动管理平台\node_modules\@babel\parser\lib\index.js:7859:61)
+[WebServer]       at TypeScriptParserMixin.parseExprOps (D:\typora\codex\web编程\期末大作业-校园活动管理平台\node_modules\@babel\parser\lib\index.js:7864:23)
+[WebServer]       at TypeScriptParserMixin.parseMaybeConditional (D:\typora\codex\web编程\期末大作业-校园活动管理平台\node_modules\@babel\parser\lib\index.js:7841:23)
+[WebServer]       at TypeScriptParserMixin.parseMaybeConditional (D:\typora\codex\web编程\期末大作业-校园活动管理平台\node_modules\@babel\parser\lib\index.js:14100:20)
+[WebServer]       at TypeScriptParserMixin.parseMaybeAssign (D:\typora\codex\web编程\期末大作业-校园活动管理平台\node_modules\@babel\parser\lib\index.js:7789:21)
+[WebServer]       at TypeScriptParserMixin.tsParseMaybeAssign (D:\typora\codex\web编程\期末大作业-校园活动管理平台\node_modules\@babel\parser\lib\index.js:13813:20)
+[WebServer]       at TypeScriptParserMixin.parseMaybeAssign (D:\typora\codex\web编程\期末大作业-校园活动管理平台\node_modules\@babel\parser\lib\index.js:13723:19)
+[WebServer]       at D:\typora\codex\web编程\期末大作业-校园活动管理平台\node_modules\@babel\parser\lib\index.js:7753:39
+[WebServer]       at TypeScriptParserMixin.allowInAnd (D:\typora\codex\web编程\期末大作业-校园活动管理平台\node_modules\@babel\parser\lib\index.js:9411:16)
+[WebServer]       at TypeScriptParserMixin.parseMaybeAssignAllowIn (D:\typora\codex\web编程\期末大作业-校园活动管理平台\node_modules\@babel\parser\lib\index.js:7753:17)
+[WebServer]       at TypeScriptParserMixin.parseVar (D:\typora\codex\web编程\期末大作业-校园活动管理平台\node_modules\@babel\parser\lib\index.js:10405:91)
+[WebServer]       at TypeScriptParserMixin.parseVarStatement (D:\typora\codex\web编程\期末大作业-校园活动管理平台\node_modules\@babel\parser\lib\index.js:10250:10)
+[WebServer]       at TypeScriptParserMixin.parseVarStatement (D:\typora\codex\web编程\期末大作业-校园活动管理平台\node_modules\@babel\parser\lib\index.js:13338:31)
+[WebServer]       at TypeScriptParserMixin.parseStatementContent (D:\typora\codex\web编程\期末大作业-校园活动管理平台\node_modules\@babel\parser\lib\index.js:9859:23)
+[WebServer]       at TypeScriptParserMixin.parseStatementContent (D:\typora\codex\web编程\期末大作业-校园活动管理平台\node_modules\@babel\parser\lib\index.js:13438:18)
+[WebServer]       at TypeScriptParserMixin.parseStatementLike (D:\typora\codex\web编程\期末大作业-校园活动管理平台\node_modules\@babel\parser\lib\index.js:9774:17)
+[WebServer]       at TypeScriptParserMixin.parseModuleItem (D:\typora\codex\web编程\期末大作业-校园活动管理平台\node_modules\@babel\parser\lib\index.js:9751:17)
+[WebServer]       at TypeScriptParserMixin.parseBlockOrModuleBlockBody (D:\typora\codex\web编程\期末大作业-校园活动管理平台\node_modules\@babel\parser\lib\index.js:10337:36)
+[WebServer]       at TypeScriptParserMixin.parseBlockBody (D:\typora\codex\web编程\期末大作业-校园活动管理平台\node_modules\@babel\parser\lib\index.js:10330:10)
+[WebServer]       at TypeScriptParserMixin.parseProgram (D:\typora\codex\web编程\期末大作业-校园活动管理平台\node_modules\@babel\parser\lib\index.js:9613:10)
+[WebServer]       at TypeScriptParserMixin.parseTopLevel (D:\typora\codex\web编程\期末大作业-校园活动管理平台\node_modules\@babel\parser\lib\index.js:9603:25)
+[WebServer]       at TypeScriptParserMixin.parse (D:\typora\codex\web编程\期末大作业-校园活动管理平台\node_modules\@babel\parser\lib\index.js:14887:25)
+[WebServer]       at TypeScriptParserMixin.parse (D:\typora\codex\web编程\期末大作业-校园活动管理平台\node_modules\@babel\parser\lib\index.js:14211:18)
+[WebServer]       at parse (D:\typora\codex\web编程\期末大作业-校园活动管理平台\node_modules\@babel\parser\lib\index.js:14921:38)
+[WebServer]       at parser (D:\typora\codex\web编程\期末大作业-校园活动管理平台\node_modules\@babel\core\lib\parser\index.js:41:34)
+[WebServer]       at parser.next (<anonymous>)
+[WebServer]       at normalizeFile (D:\typora\codex\web编程\期末大作业-校园活动管理平台\node_modules\@babel\core\lib\transformation\normalize-file.js:51:37)
+[WebServer]       at normalizeFile.next (<anonymous>)
+[WebServer]       at run (D:\typora\codex\web编程\期末大作业-校园活动管理平台\node_modules\@babel\core\lib\transformation\index.js:22:50)
+[WebServer]       at run.next (<anonymous>)
+[WebServer]       at transform (D:\typora\codex\web编程\期末大作业-校园活动管理平台\node_modules\@babel\core\lib\transform.js:22:33)
+[WebServer]       at transform.next (<anonymous>)
+[WebServer]       at step (D:\typora\codex\web编程\期末大作业-校园活动管理平台\node_modules\gensync\index.js:261:32)
+[WebServer]       at D:\typora\codex\web编程\期末大作业-校园活动管理平台\node_modules\gensync\index.js:273:13
+[WebServer]       at async.call.result.err.err (D:\typora\codex\web编程\期末大作业-校园活动管理平台\node_modules\gensync\index.js:223:11)
+[WebServer]       at D:\typora\codex\web编程\期末大作业-校园活动管理平台\node_modules\gensync\index.js:189:28
+[WebServer]       at D:\typora\codex\web编程\期末大作业-校园活动管理平台\node_modules\@babel\core\lib\gensync-utils\async.js:67:7
+[WebServer]       at D:\typora\codex\web编程\期末大作业-校园活动管理平台\node_modules\gensync\index.js:113:33
+[WebServer]       at step (D:\typora\codex\web编程\期末大作业-校园活动管理平台\node_modules\gensync\index.js:287:14)
+[WebServer]       at D:\typora\codex\web编程\期末大作业-校园活动管理平台\node_modules\gensync\index.js:273:13

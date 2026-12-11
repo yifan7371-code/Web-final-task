@@ -1,0 +1,225 @@
+
+> campus-activity-hub@0.1.0 test
+> vitest run tests/unit/detail.test.tsx
+
+
+ RUN  v4.1.12 D:/typora/codex/web编程/期末大作业-校园活动管理平台
+
+TypeError: createActivity is not a function
+    at onClick (D:/typora/codex/web编程/期末大作业-校园活动管理平台/tests/unit/detail.test.tsx:158:35)
+    at HTMLUnknownElement.callCallback (D:\typora\codex\web编程\期末大作业-校园活动管理平台\node_modules\react-dom\cjs\react-dom.development.js:4164:14)
+    at HTMLUnknownElement.callTheUserObjectsOperation (D:\typora\codex\web编程\期末大作业-校园活动管理平台\node_modules\jsdom\lib\jsdom\living\generated\EventListener.js:26:30)
+    at innerInvokeEventListeners (D:\typora\codex\web编程\期末大作业-校园活动管理平台\node_modules\jsdom\lib\jsdom\living\events\EventTarget-impl.js:360:16)
+    at invokeEventListeners (D:\typora\codex\web编程\期末大作业-校园活动管理平台\node_modules\jsdom\lib\jsdom\living\events\EventTarget-impl.js:296:3)
+    at HTMLUnknownElementImpl._dispatch (D:\typora\codex\web编程\期末大作业-校园活动管理平台\node_modules\jsdom\lib\jsdom\living\events\EventTarget-impl.js:243:9)
+    at HTMLUnknownElementImpl.dispatchEvent (D:\typora\codex\web编程\期末大作业-校园活动管理平台\node_modules\jsdom\lib\jsdom\living\events\EventTarget-impl.js:114:17)
+    at HTMLUnknownElement.dispatchEvent (D:\typora\codex\web编程\期末大作业-校园活动管理平台\node_modules\jsdom\lib\jsdom\living\generated\EventTarget.js:241:34)
+    at Object.invokeGuardedCallbackDev (D:\typora\codex\web编程\期末大作业-校园活动管理平台\node_modules\react-dom\cjs\react-dom.development.js:4213:16)
+    at invokeGuardedCallback (D:\typora\codex\web编程\期末大作业-校园活动管理平台\node_modules\react-dom\cjs\react-dom.development.js:4277:31)
+ ❯ tests/unit/detail.test.tsx (12 tests | 11 failed) 158ms
+   × 详情展示完整图文、发起人、地点及两类可访问进度条 46ms
+   × 实时候补名单按 FIFO 显示，报名和候补分别有明确空状态 16ms
+   × 从详情报名后跳转日程仍看到该活动，返回后退出需确认 14ms
+   × 详情可候补并显示本人顺位，取消候补后恢复可候补状态 7ms
+   × 冲突提示指出具体活动名并拦阻报名；更换用户不会保留他人反馈 15ms
+   × 取消的活动高亮原因并关闭所有报名入口 19ms
+   × 非法或不存在的 ID not-exist 友好显示 404 6ms
+   × 非法或不存在的 ID bad.id 友好显示 404 5ms
+   × 图片失败回退默认图，二次失败不继续修改 src 5ms
+   × 已开始或候补满员时给出原因，不提供无效按钮 6ms
+   × StoreContext 新建、编辑、取消动作共享快照并真实持久化 9ms
+
+⎯⎯⎯⎯⎯⎯ Failed Tests 11 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/unit/detail.test.tsx > 详情展示完整图文、发起人、地点及两类可访问进度条
+AssertionError: expected '活动详情' to be '摄影社漫游校园' // Object.is equality
+
+Expected: "摄影社漫游校园"
+Received: "活动详情"
+
+ ❯ tests/unit/detail.test.tsx:69:37
+     67| test('详情展示完整图文、发起人、地点及两类可访问进度条', async () => {
+     68|   await render('/activities/activity-club');
+     69|   expect(element('h1').textContent).toBe('摄影社漫游校园');
+       |                                     ^
+     70|   expect(element('main').textContent).toContain('沿校园步道练习构图，结束后互评照片。');
+     71|   expect(element('main').textContent).toContain('主教学楼南门');
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/11]⎯
+
+ FAIL  tests/unit/detail.test.tsx > 实时候补名单按 FIFO 显示，报名和候补分别有明确空状态
+AssertionError: expected [] to deeply equal [ StringContaining "林子涵", …(1) ]
+
+- Expected
++ Received
+
+- [
+-   StringContaining "林子涵",
+-   StringContaining "陈悦",
+- ]
++ []
+
+ ❯ tests/unit/detail.test.tsx:80:6
+     78|   await render('/activities/activity-club');
+     79|   expect([...container.querySelectorAll('[aria-label="候补名单"] li')].map…
+     80|     .toEqual([expect.stringContaining('林子涵'), expect.stringContaining(…
+       |      ^
+     81|   await act(async () => element<HTMLAnchorElement>('a[href="/"]').clic…
+     82|   await act(async () => element<HTMLAnchorElement>('a[href="/activitie…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/11]⎯
+
+ FAIL  tests/unit/detail.test.tsx > 从详情报名后跳转日程仍看到该活动，返回后退出需确认
+Error: 缺少按钮 立即报名
+ ❯ click tests/unit/detail.test.tsx:53:22
+     51| async function click(label: string) {
+     52|   const target = [...container.querySelectorAll('button')].find((b) =>…
+     53|   if (!target) throw new Error(`缺少按钮 ${label}`);
+       |                      ^
+     54|   await act(async () => target.click());
+     55| }
+ ❯ tests/unit/detail.test.tsx:89:9
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/11]⎯
+
+ FAIL  tests/unit/detail.test.tsx > 详情可候补并显示本人顺位，取消候补后恢复可候补状态
+Error: 缺少按钮 排队候补
+ ❯ click tests/unit/detail.test.tsx:53:22
+     51| async function click(label: string) {
+     52|   const target = [...container.querySelectorAll('button')].find((b) =>…
+     53|   if (!target) throw new Error(`缺少按钮 ${label}`);
+       |                      ^
+     54|   await act(async () => target.click());
+     55| }
+ ❯ tests/unit/detail.test.tsx:102:9
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/11]⎯
+
+ FAIL  tests/unit/detail.test.tsx > 冲突提示指出具体活动名并拦阻报名；更换用户不会保留他人反馈
+AssertionError: expected '活动详情活动编号activity-sports返回活动大厅' to contain '校园讲坛：阅读与写作'
+
+Expected: "校园讲坛：阅读与写作"
+Received: "活动详情活动编号activity-sports返回活动大厅"
+
+ ❯ tests/unit/detail.test.tsx:111:39
+    109| test('冲突提示指出具体活动名并拦阻报名；更换用户不会保留他人反馈', async () => {
+    110|   await render('/activities/activity-sports');
+    111|   expect(element('main').textContent).toContain('校园讲坛：阅读与写作');
+       |                                       ^
+    112|   expect([...container.querySelectorAll('button')].some((b) => b.textC…
+    113|   await user('lin-zihan');
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/11]⎯
+
+ FAIL  tests/unit/detail.test.tsx > 取消的活动高亮原因并关闭所有报名入口
+Error: 缺少 [role="note"]
+ ❯ element tests/unit/detail.test.tsx:47:22
+     45| function element<T extends Element>(selector: string): T {
+     46|   const result = container.querySelector<T>(selector);
+     47|   if (!result) throw new Error(`缺少 ${selector}`);
+       |                      ^
+     48|   return result;
+     49| }
+ ❯ tests/unit/detail.test.tsx:123:10
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/11]⎯
+
+ FAIL  tests/unit/detail.test.tsx > 非法或不存在的 ID not-exist 友好显示 404
+ FAIL  tests/unit/detail.test.tsx > 非法或不存在的 ID bad.id 友好显示 404
+AssertionError: expected '活动详情' to contain '404'
+
+Expected: "404"
+Received: "活动详情"
+
+ ❯ tests/unit/detail.test.tsx:131:37
+    129| test.each(['not-exist', '%20', 'bad.id'])('非法或不存在的 ID %s 友好显示 404', as…
+    130|   await render(`/activities/${id}`);
+    131|   expect(element('h1').textContent).toContain('404');
+       |                                     ^
+    132|   expect(element<HTMLAnchorElement>('main a').getAttribute('href')).to…
+    133| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/11]⎯
+
+ FAIL  tests/unit/detail.test.tsx > 图片失败回退默认图，二次失败不继续修改 src
+Error: 缺少 img
+ ❯ element tests/unit/detail.test.tsx:47:22
+     45| function element<T extends Element>(selector: string): T {
+     46|   const result = container.querySelector<T>(selector);
+     47|   if (!result) throw new Error(`缺少 ${selector}`);
+       |                      ^
+     48|   return result;
+     49| }
+ ❯ tests/unit/detail.test.tsx:137:15
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/11]⎯
+
+ FAIL  tests/unit/detail.test.tsx > 已开始或候补满员时给出原因，不提供无效按钮
+AssertionError: expected '活动详情活动编号activity-club返回活动大厅' to contain '候补名额已满'
+
+Expected: "候补名额已满"
+Received: "活动详情活动编号activity-club返回活动大厅"
+
+ ❯ tests/unit/detail.test.tsx:149:39
+    147|   saveStoreSnapshot({ ...result.data, activities: result.data.activiti…
+    148|   await render('/activities/activity-club');
+    149|   expect(element('main').textContent).toContain('候补名额已满');
+       |                                       ^
+    150|   expect([...container.querySelectorAll('button')].some((b) => b.textC…
+    151| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/11]⎯
+
+ FAIL  tests/unit/detail.test.tsx > StoreContext 新建、编辑、取消动作共享快照并真实持久化
+AssertionError: expected '尚未新建' to be '1/open' // Object.is equality
+
+Expected: "1/open"
+Received: "尚未新建"
+
+ ❯ tests/unit/detail.test.tsx:166:41
+    164|   await act(async () => root.render(<SessionProvider><StoreProvider><W…
+    165|   await click('新建');
+    166|   expect(element('output').textContent).toBe('1/open');
+       |                                         ^
+    167|   await click('扩容');
+    168|   expect(element('output').textContent).toBe('2/open');
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[10/11]⎯
+
+⎯⎯⎯⎯⎯⎯ Unhandled Errors ⎯⎯⎯⎯⎯⎯
+
+Vitest caught 1 unhandled error during the test run.
+This might cause false positive tests. Resolve unhandled errors to make sure your tests are not affected.
+
+⎯⎯⎯⎯⎯ Uncaught Exception ⎯⎯⎯⎯⎯
+TypeError: createActivity is not a function
+ ❯ onClick tests/unit/detail.test.tsx:158:35
+    156|     const created = snapshot?.activities.find((a) => a.title === 'Cont…
+    157|     return <>
+    158|       <button onClick={() => void createActivity(activityInput({ title…
+       |                                   ^
+    159|       <button onClick={() => void updateActivity(created?.id ?? '', { …
+    160|       <button onClick={() => void cancelActivity(created?.id ?? '', '测…
+ ❯ HTMLUnknownElement.callCallback node_modules/react-dom/cjs/react-dom.development.js:4164:14
+ ❯ HTMLUnknownElement.callTheUserObjectsOperation node_modules/jsdom/lib/jsdom/living/generated/EventListener.js:26:30
+ ❯ innerInvokeEventListeners node_modules/jsdom/lib/jsdom/living/events/EventTarget-impl.js:360:16
+ ❯ invokeEventListeners node_modules/jsdom/lib/jsdom/living/events/EventTarget-impl.js:296:3
+ ❯ HTMLUnknownElementImpl._dispatch node_modules/jsdom/lib/jsdom/living/events/EventTarget-impl.js:243:9
+ ❯ HTMLUnknownElementImpl.dispatchEvent node_modules/jsdom/lib/jsdom/living/events/EventTarget-impl.js:114:17
+ ❯ HTMLUnknownElement.dispatchEvent node_modules/jsdom/lib/jsdom/living/generated/EventTarget.js:241:34
+ ❯ Object.invokeGuardedCallbackDev node_modules/react-dom/cjs/react-dom.development.js:4213:16
+ ❯ invokeGuardedCallback node_modules/react-dom/cjs/react-dom.development.js:4277:31
+
+This error originated in "tests/unit/detail.test.tsx" test file. It doesn't mean the error was thrown inside the file itself, but while it was running.
+The latest test that might've caused the error is "StoreContext 新建、编辑、取消动作共享快照并真实持久化". It might mean one of the following:
+- The error was thrown, while Vitest was running this test.
+- If the error occurred after the test had been completed, this was the last documented test before it was thrown.
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+
+
+ Test Files  1 failed (1)
+      Tests  11 failed | 1 passed (12)
+     Errors  1 error
+   Start at  15:17:06
+   Duration  1.66s (transform 309ms, setup 0ms, import 438ms, tests 158ms, environment 872ms)
+

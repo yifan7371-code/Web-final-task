@@ -1,0 +1,498 @@
+{
+  "config": {
+    "argv": [
+      "C:\\Program Files\\nodejs\\node.exe",
+      "D:\\typora\\codex\\web编程\\期末大作业-校园活动管理平台\\node_modules\\@playwright\\test\\cli.js",
+      "test"
+    ],
+    "configFile": "D:\\typora\\codex\\web编程\\期末大作业-校园活动管理平台\\playwright.config.ts",
+    "rootDir": "D:/typora/codex/web编程/期末大作业-校园活动管理平台/tests/e2e",
+    "failOnFlakyTests": false,
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "D:/typora/codex/web编程/期末大作业-校园活动管理平台/test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "",
+        "name": "",
+        "testDir": "D:/typora/codex/web编程/期末大作业-校园活动管理平台/tests/e2e",
+        "testIgnore": [],
+        "testMatch": [
+          "**/*.@(spec|test).?(c|m)[jt]s?(x)"
+        ],
+        "timeout": 20000
+      }
+    ],
+    "filteredProjects": [
+      {
+        "grep": {},
+        "grepInvert": null,
+        "outputDir": "D:\\typora\\codex\\web编程\\期末大作业-校园活动管理平台\\test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "name": "",
+        "testDir": "D:\\typora\\codex\\web编程\\期末大作业-校园活动管理平台\\tests\\e2e",
+        "snapshotDir": "D:\\typora\\codex\\web编程\\期末大作业-校园活动管理平台\\tests\\e2e",
+        "testIgnore": [],
+        "testMatch": "**/*.@(spec|test).?(c|m)[jt]s?(x)",
+        "timeout": 20000,
+        "use": {
+          "baseURL": "http://127.0.0.1:4173",
+          "channel": "msedge",
+          "headless": true,
+          "viewport": {
+            "width": 1440,
+            "height": 1100
+          },
+          "timezoneId": "Asia/Shanghai",
+          "locale": "zh-CN",
+          "trace": "on",
+          "screenshot": "only-on-failure"
+        },
+        "dependencies": [],
+        "ignoreSnapshots": false,
+        "webServer": [],
+        "__projectId": ""
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "list",
+        null
+      ],
+      [
+        "html",
+        {
+          "open": "never"
+        }
+      ],
+      [
+        "json",
+        {
+          "outputFile": "docs/xunan/evidence/21-browser-final.json"
+        }
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "default",
+    "updateSourceMethod": "patch",
+    "version": "1.66.0",
+    "workers": 1,
+    "webServer": {
+      "command": "node node_modules/vite/bin/vite.js --host 127.0.0.1 --port 4173 --strictPort",
+      "url": "http://127.0.0.1:4173",
+      "reuseExistingServer": false
+    }
+  },
+  "suites": [
+    {
+      "title": "flows.spec.ts",
+      "file": "flows.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "流程一 发布→大厅→详情报名→日程（等待发起表单联调）",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 20000,
+              "annotations": [
+                {
+                  "type": "skip",
+                  "description": "基线的发布表单为李本灏负责的占位页；本链路尚未通过，不使用 API 注入冒充 UI 发布。",
+                  "location": {
+                    "file": "D:\\typora\\codex\\web编程\\期末大作业-校园活动管理平台\\tests\\e2e\\flows.spec.ts",
+                    "line": 26,
+                    "column": 8
+                  }
+                }
+              ],
+              "expectedStatus": "skipped",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "skipped",
+                  "duration": 1615,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-11T07:28:41.589Z",
+                  "annotations": [
+                    {
+                      "type": "skip",
+                      "description": "基线的发布表单为李本灏负责的占位页；本链路尚未通过，不使用 API 注入冒充 UI 发布。",
+                      "location": {
+                        "file": "D:\\typora\\codex\\web编程\\期末大作业-校园活动管理平台\\tests\\e2e\\flows.spec.ts",
+                        "line": 26,
+                        "column": 8
+                      }
+                    }
+                  ],
+                  "attachments": [
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "D:\\typora\\codex\\web编程\\期末大作业-校园活动管理平台\\test-results\\flows-流程一-发布→大厅→详情报名→日程（等待发起表单联调）\\trace.zip"
+                    }
+                  ]
+                }
+              ],
+              "status": "skipped"
+            }
+          ],
+          "id": "86d6a544053f1eb9f224-14d5c01cb451cfd68499",
+          "file": "flows.spec.ts",
+          "line": 20,
+          "column": 1
+        },
+        {
+          "title": "流程二 满员候补→退出 FIFO 递补→日程与站内通知",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 20000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1161,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-11T07:28:44.270Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "D:\\typora\\codex\\web编程\\期末大作业-校园活动管理平台\\test-results\\flows-流程二-满员候补→退出-FIFO-递补→日程与站内通知\\trace.zip"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "86d6a544053f1eb9f224-c8517814ffd741769081",
+          "file": "flows.spec.ts",
+          "line": 51,
+          "column": 1
+        },
+        {
+          "title": "流程二分支 快进触发 1h 清退→候补消失→收到通知",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 20000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 895,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-11T07:28:45.489Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "D:\\typora\\codex\\web编程\\期末大作业-校园活动管理平台\\test-results\\flows-流程二分支-快进触发-1h-清退→候补消失→收到通知\\trace.zip"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "86d6a544053f1eb9f224-2aff66ccc83a9bafefad",
+          "file": "flows.spec.ts",
+          "line": 87,
+          "column": 1
+        },
+        {
+          "title": "流程三 冲突隐藏→显式查看→详情拦阻→退出原活动→改报与日程",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 20000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 986,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-11T07:28:46.424Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "D:\\typora\\codex\\web编程\\期末大作业-校园活动管理平台\\test-results\\flows-流程三-冲突隐藏→显式查看→详情拦阻→退出原活动→改报与日程\\trace.zip"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "86d6a544053f1eb9f224-76b3c16063b30597cad3",
+          "file": "flows.spec.ts",
+          "line": 112,
+          "column": 1
+        },
+        {
+          "title": "流程四 发起者取消→通知→冲突释放（等待管理台联调）",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 20000,
+              "annotations": [
+                {
+                  "type": "skip",
+                  "description": "基线管理台尚未接入本人活动和取消弹窗，不能宣称完整 UI 链路已经通过。",
+                  "location": {
+                    "file": "D:\\typora\\codex\\web编程\\期末大作业-校园活动管理平台\\tests\\e2e\\flows.spec.ts",
+                    "line": 150,
+                    "column": 8
+                  }
+                }
+              ],
+              "expectedStatus": "skipped",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "skipped",
+                  "duration": 632,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-11T07:28:47.463Z",
+                  "annotations": [
+                    {
+                      "type": "skip",
+                      "description": "基线管理台尚未接入本人活动和取消弹窗，不能宣称完整 UI 链路已经通过。",
+                      "location": {
+                        "file": "D:\\typora\\codex\\web编程\\期末大作业-校园活动管理平台\\tests\\e2e\\flows.spec.ts",
+                        "line": 150,
+                        "column": 8
+                      }
+                    }
+                  ],
+                  "attachments": [
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "D:\\typora\\codex\\web编程\\期末大作业-校园活动管理平台\\test-results\\flows-流程四-发起者取消→通知→冲突释放（等待管理台联调）\\trace.zip"
+                    }
+                  ]
+                }
+              ],
+              "status": "skipped"
+            }
+          ],
+          "id": "86d6a544053f1eb9f224-1247428bea71a4befca8",
+          "file": "flows.spec.ts",
+          "line": 147,
+          "column": 1
+        },
+        {
+          "title": "375px 详情无横向溢出，图片与 FIFO 名单可读，子路由刷新保留数据",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 20000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 945,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-11T07:28:48.120Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "D:\\typora\\codex\\web编程\\期末大作业-校园活动管理平台\\test-results\\flows-375px-详情无横向溢出，图片与-FIFO-名单可读，子路由刷新保留数据\\trace.zip"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "86d6a544053f1eb9f224-2c0e5595758d0ede051a",
+          "file": "flows.spec.ts",
+          "line": 176,
+          "column": 1
+        },
+        {
+          "title": "非法 ID 与不存在的活动返回友好 404",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 20000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1020,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-11T07:28:49.094Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "D:\\typora\\codex\\web编程\\期末大作业-校园活动管理平台\\test-results\\flows-非法-ID-与不存在的活动返回友好-404\\trace.zip"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "86d6a544053f1eb9f224-04c43c8de0044848418e",
+          "file": "flows.spec.ts",
+          "line": 200,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "performance.spec.ts",
+      "file": "performance.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "开发态显式开启 React Profiler 后产生真实渲染样本",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 20000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1619,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-11T07:28:50.162Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "D:\\typora\\codex\\web编程\\期末大作业-校园活动管理平台\\test-results\\performance-开发态显式开启-React-Profiler-后产生真实渲染样本\\trace.zip"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "b15d6361b2fc38288977-cf98244bec47a96e8da6",
+          "file": "performance.spec.ts",
+          "line": 5,
+          "column": 1
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-12-11T07:28:40.138Z",
+    "duration": 12665.679,
+    "expected": 6,
+    "skipped": 2,
+    "unexpected": 0,
+    "flaky": 0
+  }
+}

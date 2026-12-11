@@ -1,0 +1,46 @@
+
+> campus-activity-hub@0.1.0 test:perf
+> playwright test performance.spec.ts
+
+[WebServer] (node:41196) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 1 test using 1 worker
+
+(node:16004) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  1 tests\e2e\performance.spec.ts:3:1 › 开发态显式开启 React Profiler 后产生真实渲染样本 (1.7s)
+
+
+  1) tests\e2e\performance.spec.ts:3:1 › 开发态显式开启 React Profiler 后产生真实渲染样本 ──────────────────────────
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: true
+    Received: false
+
+       5 |   await expect(page.getByRole('heading', { name: '活动列表', exact: true })).toBeVisible();
+       6 |   const samples = await page.evaluate(() => Reflect.get(window, '__CAMPUS_PROFILE__'));
+    >  7 |   expect(Array.isArray(samples)).toBe(true);
+         |                                  ^
+       8 |   expect(samples.length).toBeGreaterThan(0);
+       9 | });
+      10 |
+        at D:\typora\codex\web编程\期末大作业-校园活动管理平台\tests\e2e\performance.spec.ts:7:34
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\performance-开发态显式开启-React-Profiler-后产生真实渲染样本\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\performance-开发态显式开启-React-Profiler-后产生真实渲染样本\error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\performance-开发态显式开启-React-Profiler-后产生真实渲染样本\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\performance-开发态显式开启-React-Profiler-后产生真实渲染样本\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    tests\e2e\performance.spec.ts:3:1 › 开发态显式开启 React Profiler 后产生真实渲染样本 ───────────────────────────

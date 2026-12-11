@@ -1,0 +1,76 @@
+
+> campus-activity-hub@0.1.0 test
+> vitest run
+
+
+ RUN  v4.1.12 D:/typora/codex/web编程/期末大作业-校园活动管理平台
+
+ ❯ tests/unit/enrollment.test.ts (19 tests | 1 failed) 27ms
+     × 队首撞期时保留其候补记录，并替补第二位 10ms
+ ❯ tests/unit/smoke.test.ts (3 tests | 1 failed) 81ms
+   × 活动详情通过动态路由参数显示活动编号 13ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/unit/enrollment.test.ts > 候补清退和替补 > 队首撞期时保留其候补记录，并替补第二位
+AssertionError: expected [ { …(7) }, { …(7) } ] to match object [ { userId: 'third', …(1) } ]
+
+- Expected
++ Received
+
+  [
+    {
++     "activityId": "target",
++     "createdAt": 1796781600000,
++     "id": "waitlist_skipped_conflict-enrollment-target-second",
++     "message": "《校园讲坛》本轮递补因与已报名的《校园讲坛》时间冲突而跳过。您的候补资格保留，可先退出冲突活动。",
++     "read": false,
++     "type": "waitlist_skipped_conflict",
++     "userId": "second",
++   },
++   {
++     "activityId": "target",
++     "createdAt": 1796781600000,
++     "id": "waitlist_promoted-enrollment-target-third",
++     "message": "您已替补报名《校园讲坛》。",
++     "read": false,
+      "type": "waitlist_promoted",
+      "userId": "third",
+    },
+  ]
+
+ ❯ tests/unit/enrollment.test.ts:235:43
+    233|       { userId: second.id, status: 'enrolled' },
+    234|     ]);
+    235|     expect(change.snapshot.notifications).toMatchObject([
+       |                                           ^
+    236|       { userId: third.id, type: 'waitlist_promoted' },
+    237|     ]);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  tests/unit/smoke.test.ts > 活动详情通过动态路由参数显示活动编号
+AssertionError: expected undefined to be 'demo-01' // Object.is equality
+
+- Expected:
+"demo-01"
+
++ Received:
+undefined
+
+ ❯ tests/unit/smoke.test.ts:48:61
+     46|   try {
+     47|     expect(container.querySelector('main h1')?.textContent).toBe('活动详情…
+     48|     expect(container.querySelector('main dd')?.textContent).toBe('demo…
+       |                                                             ^
+     49|   } finally {
+     50|     unmount();
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  2 failed | 8 passed (10)
+      Tests  2 failed | 103 passed (105)
+   Start at  15:26:37
+   Duration  2.61s (transform 1.63s, setup 0ms, import 2.53s, tests 935ms, environment 4.10s)
+

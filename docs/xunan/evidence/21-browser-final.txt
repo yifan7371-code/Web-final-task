@@ -1,0 +1,22 @@
+
+> campus-activity-hub@0.1.0 test:e2e
+> playwright test
+
+[WebServer] (node:39164) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 8 tests using 1 worker
+
+(node:18864) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  -  1 tests\e2e\flows.spec.ts:20:1 › 流程一 发布→大厅→详情报名→日程（等待发起表单联调）
+  ok 2 tests\e2e\flows.spec.ts:51:1 › 流程二 满员候补→退出 FIFO 递补→日程与站内通知 (1.2s)
+  ok 3 tests\e2e\flows.spec.ts:87:1 › 流程二分支 快进触发 1h 清退→候补消失→收到通知 (895ms)
+  ok 4 tests\e2e\flows.spec.ts:112:1 › 流程三 冲突隐藏→显式查看→详情拦阻→退出原活动→改报与日程 (986ms)
+  -  5 tests\e2e\flows.spec.ts:147:1 › 流程四 发起者取消→通知→冲突释放（等待管理台联调）
+  ok 6 tests\e2e\flows.spec.ts:176:1 › 375px 详情无横向溢出，图片与 FIFO 名单可读，子路由刷新保留数据 (945ms)
+  ok 7 tests\e2e\flows.spec.ts:200:1 › 非法 ID 与不存在的活动返回友好 404 (1.0s)
+  ok 8 tests\e2e\performance.spec.ts:5:1 › 开发态显式开启 React Profiler 后产生真实渲染样本 (1.6s)
+
+  2 skipped
+  6 passed (12.7s)

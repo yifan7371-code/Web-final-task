@@ -1,0 +1,136 @@
+
+> campus-activity-hub@0.1.0 test:e2e
+> playwright test
+
+[WebServer] (node:39208) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 8 tests using 1 worker
+
+(node:36132) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  1 tests\e2e\flows.spec.ts:20:1 › 流程一 发布→大厅→详情报名→日程（等待发起表单联调） (1.2s)
+(node:24328) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  2 tests\e2e\flows.spec.ts:48:1 › 流程二 满员候补→退出 FIFO 递补→日程与站内通知 (1.4s)
+(node:21916) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 3 tests\e2e\flows.spec.ts:81:1 › 流程二分支 快进触发 1h 清退→候补消失→收到通知 (1.4s)
+  ok 4 tests\e2e\flows.spec.ts:106:1 › 流程三 冲突隐藏→显式查看→详情拦阻→退出原活动→改报与日程 (1.4s)
+  -  5 tests\e2e\flows.spec.ts:141:1 › 流程四 发起者取消→通知→冲突释放（等待管理台联调）
+  ok 6 tests\e2e\flows.spec.ts:170:1 › 375px 详情无横向溢出，图片与 FIFO 名单可读，子路由刷新保留数据 (979ms)
+  ok 7 tests\e2e\flows.spec.ts:191:1 › 非法 ID 与不存在的活动返回友好 404 (1.1s)
+  x  8 tests\e2e\performance.spec.ts:5:1 › 开发态显式开启 React Profiler 后产生真实渲染样本 (6.3s)
+
+
+  1) tests\e2e\flows.spec.ts:20:1 › 流程一 发布→大厅→详情报名→日程（等待发起表单联调） ────────────────────────────────────
+
+    Error: locator.click: Error: strict mode violation: getByRole('link', { name: '发布活动', exact: true }) resolved to 2 elements:
+        1) <a data-discover="true" href="/organizer/new">…</a> aka getByRole('navigation', { name: '主导航' }).getByRole('link', { name: '发布活动' })
+        2) <a class="page-link" data-discover="true" href="/organizer/new">发布活动</a> aka locator('#main-content').getByRole('link', { name: '发布活动' })
+
+    Call log:
+      - waiting for getByRole('link', { name: '发布活动', exact: true })
+
+
+      20 | test('流程一 发布→大厅→详情报名→日程（等待发起表单联调）', async ({ page }) => {
+      21 |   await page.getByRole('link', { name: '发起管理', exact: true }).click();
+    > 22 |   await page.getByRole('link', { name: '发布活动', exact: true }).click();
+         |                                                               ^
+      23 |   test.skip(
+      24 |     await page.getByText('活动表单待接入。', { exact: true }).isVisible(),
+      25 |     '基线的发布表单为李本灏负责的占位页；本链路尚未通过，不使用 API 注入冒充 UI 发布。',
+        at D:\typora\codex\web编程\期末大作业-校园活动管理平台\tests\e2e\flows.spec.ts:22:63
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\flows-流程一-发布→大厅→详情报名→日程（等待发起表单联调）\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\flows-流程一-发布→大厅→详情报名→日程（等待发起表单联调）\error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\flows-流程一-发布→大厅→详情报名→日程（等待发起表单联调）\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\flows-流程一-发布→大厅→详情报名→日程（等待发起表单联调）\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) tests\e2e\flows.spec.ts:48:1 › 流程二 满员候补→退出 FIFO 递补→日程与站内通知 ────────────────────────────────────
+
+    Error: locator.click: Error: strict mode violation: getByRole('button', { name: '排队候补', exact: true }) resolved to 2 elements:
+        1) <button type="button" class="button button-primary">排队候补</button> aka getByRole('button', { name: '排队候补' }).first()
+        2) <button type="button" class="button button-primary">排队候补</button> aka getByRole('button', { name: '排队候补' }).nth(1)
+
+    Call log:
+      - waiting for getByRole('button', { name: '排队候补', exact: true })
+
+
+      48 | test('流程二 满员候补→退出 FIFO 递补→日程与站内通知', async ({ page }) => {
+      49 |   await page.getByRole('link', { name: '摄影社漫游校园', exact: true }).click();
+    > 50 |   await page.getByRole('button', { name: '排队候补', exact: true }).click();
+         |                                                                 ^
+      51 |   await expect(page.locator('.detail-personal-state')).toHaveText(
+      52 |     '当前状态：候补第 3 位',
+      53 |   );
+        at D:\typora\codex\web编程\期末大作业-校园活动管理平台\tests\e2e\flows.spec.ts:50:65
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\flows-流程二-满员候补→退出-FIFO-递补→日程与站内通知\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\flows-流程二-满员候补→退出-FIFO-递补→日程与站内通知\error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\flows-流程二-满员候补→退出-FIFO-递补→日程与站内通知\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\flows-流程二-满员候补→退出-FIFO-递补→日程与站内通知\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  3) tests\e2e\performance.spec.ts:5:1 › 开发态显式开启 React Profiler 后产生真实渲染样本 ──────────────────────────
+
+    Error: expect(locator).toContainText(expected) failed
+
+    Locator: getByRole('heading', { level: 1 })
+    Expected substring: "我的一周日程"
+    Received string:    "一周日程"
+    Timeout: 5000ms
+
+    Call log:
+      - Expect "toContainText" getByRole('heading', { level: 1 }) with timeout 5000ms
+      - waiting for getByRole('heading', { level: 1 })
+        14 × locator resolved to <h1>一周日程</h1>
+           - unexpected value "一周日程"
+
+
+      40 |   for (const visit of visits) {
+      41 |     await page.goto(`${visit.path}?profile=1`);
+    > 42 |     await expect(page.getByRole('heading', { level: 1 })).toContainText(
+         |                                                           ^
+      43 |       visit.title,
+      44 |     );
+      45 |     if (visit.path === '/') {
+        at D:\typora\codex\web编程\期末大作业-校园活动管理平台\tests\e2e\performance.spec.ts:42:59
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\performance-开发态显式开启-React-Profiler-后产生真实渲染样本\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\performance-开发态显式开启-React-Profiler-后产生真实渲染样本\error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\performance-开发态显式开启-React-Profiler-后产生真实渲染样本\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\performance-开发态显式开启-React-Profiler-后产生真实渲染样本\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  3 failed
+    tests\e2e\flows.spec.ts:20:1 › 流程一 发布→大厅→详情报名→日程（等待发起表单联调） ─────────────────────────────────────
+    tests\e2e\flows.spec.ts:48:1 › 流程二 满员候补→退出 FIFO 递补→日程与站内通知 ─────────────────────────────────────
+    tests\e2e\performance.spec.ts:5:1 › 开发态显式开启 React Profiler 后产生真实渲染样本 ───────────────────────────
+  1 skipped
+  4 passed (20.5s)
