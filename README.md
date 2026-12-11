@@ -91,9 +91,9 @@ campus-activity-hub/
 2. 提交前务必本地跑通 `npm run lint`、`npm run format:check`、`npm run test` 和 `npm run build`（全部退出码 0）。
 3. 本仓库启用了 ESLint `noInlineConfig: true`，禁止使用注释临时关闭规则；合并回 `main` 前需由对应组员完成交叉代码审查。
 
-### 徐楠首轮实现与留痕
+### 徐楠个人实现与验证
 
-需求对照、开发过程、ACU、实现决策、队友交接及全部原始证据见 [徐楠工作记录](docs/xunan/README.md)。
+模块、实现决策和队友交接见 [徐楠模块说明](docs/xunan/README.md)。开发过程与时间仅记在本地 `.local/徐楠工作留痕.md`，不上传 GitHub。
 
 最新 Vitest 为 **115 条通过**；浏览器套件为 **11 项通过、2 项待联调跳过**。其中两项通过用例使用 API 准备取消或扩容状态，仅验证页面展示；完整发布与取消按钮流程仍依赖李本灏的表单和管理台。当前没有线上部署验收结论。
 
@@ -105,8 +105,8 @@ npm run verify:xunan           # 一键检查并创建新的证据目录，待�
 npm run verify:team            # 完整团队验收门禁，未实现页面明确失败
 ```
 
-本机也可在 PowerShell 设置 `$env:PLAYWRIGHT_CHANNEL='msedge'` 后使用已安装的 Edge。测试依赖仅用于开发，不引入生产 UI 库。HTML 报告位于 `playwright-report/index.html`；每项测试的可回放轨迹位于 `test-results/`。第二轮一键验证证据位于 `docs/xunan/evidence/round-2-final/`；第一轮材料保留。
+本机也可在 PowerShell 设置 `$env:PLAYWRIGHT_CHANNEL='msedge'` 后使用已安装的 Edge。测试依赖仅用于开发，不引入生产 UI 库。HTML 报告位于 `playwright-report/index.html`，回放轨迹位于 `test-results/`，一键验证原始输出位于 `.local/evidence/`；这些本地文件均不上传。
 
-[徐楠个人报告阶段稿](docs/xunan/personal-report.md)与[答辩演示步骤](docs/xunan/defense-guide.md)已按实际实现和证据整理，完整状态说明见[第二轮验证记录](docs/xunan/verification-round-2.md)。
+[徐楠个人报告阶段稿](docs/xunan/personal-report.md)与[答辩演示步骤](docs/xunan/defense-guide.md)按实际实现整理，待联调事项见[接口交接](docs/xunan/handoff.md)。
 
 开发服务器通过 `/?profile=1` 显式开启编程式 React Profiler；正常生产构建会移除该采集分支。开发态与 StrictMode 有额外开销，测量结果仅代表本机种子数据场景。

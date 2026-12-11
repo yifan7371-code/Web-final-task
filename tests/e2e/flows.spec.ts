@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { mkdir } from 'node:fs/promises';
 
-const evidence = `${process.env.EVIDENCE_DIR || 'docs/xunan/evidence/round-2'}/screenshots`;
+const evidence = `${process.env.EVIDENCE_DIR || '.local/evidence/manual'}/screenshots`;
 
 function waitForTeamImplementation(placeholder: boolean, reason: string) {
   if (process.env.REQUIRE_TEAM_FLOWS === '1')

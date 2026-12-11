@@ -14,7 +14,7 @@ export default defineConfig({
       {
         outputFile:
           process.env.E2E_REPORT_PATH ||
-          'docs/xunan/evidence/round-2/e2e-results.json',
+          '.local/evidence/manual/e2e-results.json',
       },
     ],
   ],

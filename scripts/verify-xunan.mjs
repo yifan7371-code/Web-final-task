@@ -1,5 +1,5 @@
 import { spawn } from 'node:child_process';
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { appendFile, mkdir, readFile, writeFile } from 'node:fs/promises';
 import {
   delimiter,
   dirname,
@@ -26,12 +26,12 @@ const stamp = new Intl.DateTimeFormat('sv-SE', {
 })
   .format(new Date())
   .replace(/[^0-9]/g, '');
-const evidenceRoot = resolve(project, 'docs/xunan/evidence');
+const evidenceRoot = resolve(project, '.local/evidence');
 const output = resolve(
   project,
   evidenceOption >= 0
     ? parameters[evidenceOption + 1] || ''
-    : `docs/xunan/evidence/run-${stamp}`,
+    : `.local/evidence/run-${stamp}`,
 );
 const within = relative(evidenceRoot, output);
 if (
@@ -40,7 +40,7 @@ if (
   within.startsWith('..') ||
   resolve(evidenceRoot, within) !== output
 ) {
-  throw new Error('--evidence-dir 必须是 docs/xunan/evidence 内的子目录。');
+  throw new Error('--evidence-dir 必须是 .local/evidence 内的子目录。');
 }
 await mkdir(dirname(output), { recursive: true });
 await mkdir(output);
@@ -134,6 +134,20 @@ summary.finishedAt = new Date().toISOString();
 await writeFile(
   join(output, 'verification-summary.json'),
   JSON.stringify(summary, null, 2),
+);
+const traceFile = join(project, '.local', '徐楠工作留痕.md');
+const timestamp = new Intl.DateTimeFormat('sv-SE', {
+  timeZone: 'Asia/Shanghai',
+  dateStyle: 'short',
+  timeStyle: 'medium',
+  hourCycle: 'h23',
+}).format(new Date());
+const checkDetails = summary.checks
+  .map(({ name, exitCode }) => `- ${name}：退出码 ${exitCode}`)
+  .join('\n');
+await appendFile(
+  traceFile,
+  `\n## ${timestamp} 北京时间 自动验证\n\n作者：徐楠。\n\n${checkDetails}\n\n汇总：${summary.status}；浏览器通过 ${summary.browser?.expected || 0} 项、待联调 ${skipped} 项、失败 ${summary.browser?.unexpected || 0} 项。\n\n本地原始结果：${environment.EVIDENCE_DIR}。本条记录不上传 GitHub。\n`,
 );
 process.stdout.write(
   `\n结果：${summary.status}；浏览器待联调 ${skipped} 项。证据：${environment.EVIDENCE_DIR}\n`,

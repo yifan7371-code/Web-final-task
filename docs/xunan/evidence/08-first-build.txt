@@ -1,5 +1,0 @@
-
-> campus-activity-hub@0.1.0 build
-> tsc --noEmit && vite build
-
-src/components/NotificationPanel.tsx(9,7): error TS2741: Property 'waitlist_skipped_conflict' is missing in type '{ waitlist_promoted: string; waitlist_expired_1h: string; activity_cancelled: string; }' but required in type 'Record<NotificationType, string>'.

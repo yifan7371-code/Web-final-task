@@ -1,9 +1,0 @@
-
- RUN  v4.1.12 D:/typora/codex/web编程/期末大作业-校园活动管理平台
-
-
- Test Files  11 passed (11)
-      Tests  115 passed (115)
-   Start at  16:00:48
-   Duration  1.86s (transform 1.01s, setup 0ms, import 1.92s, tests 757ms, environment 3.81s)
-

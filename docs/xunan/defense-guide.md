@@ -4,7 +4,7 @@
 
 ## 一 讲清个人工作
 
-开场说明：我负责活动详情页、扩容 FIFO 递补和撞期跳过通知、StoreContext 三项写动作接入，以及跨页脚本与性能核查。大厅和周日程的基础模块由柳一帆负责；发起管理与表单由李本灏负责。本分支记录了 AI 辅助过程，提交作者为徐楠。
+开场说明：我负责活动详情页、扩容 FIFO 递补和撞期跳过通知、StoreContext 三项写动作接入，以及跨页脚本与性能核查。大厅和周日程的基础模块由柳一帆负责；发起管理与表单由李本灏负责。AI 辅助过程另行保存在本地，提交作者为徐楠。
 
 代码定位：
 
@@ -51,9 +51,9 @@ npm run test -- tests/unit/capacity-promotion.test.ts tests/unit/store-actions.t
 npm run verify:xunan
 ```
 
-展示 `evidence/round-2-final/verification-summary.json`：115 条单测通过，浏览器 11 通过、2 待联调，状态明确为 partial。`verify:team` 要求全部链路可用，当前会拦截两项未实现页面。不要将 partial 说成团队验收通过。
+在本地展示 `.local/evidence/round-2-final/verification-summary.json`：115 条单测通过，浏览器 11 通过、2 待联调，状态明确为 partial。`verify:team` 要求全部链路可用，当前会拦截两项未实现页面。不要将 partial 说成团队验收通过。
 
-展示 `evidence/round-2-final/performance/react-profiler.json` 和 DevTools 原始轨迹，说明它们是开发态编程式 Profiler 与 DevTools Protocol 采集，不是伪造的扩展面板截图。可在浏览器 Performance 面板导入轨迹查看。
+在本地展示 `.local/evidence/round-2-final/performance/react-profiler.json` 和 DevTools 原始轨迹，说明它们是开发态编程式 Profiler 与 DevTools Protocol 采集，不是伪造的扩展面板截图。可在浏览器 Performance 面板导入轨迹查看。原始结果与过程记录均不上传 GitHub。
 
 ## 五 常见追问
 

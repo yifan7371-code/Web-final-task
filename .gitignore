@@ -11,3 +11,5 @@ coverage/
 Thumbs.db
 playwright-report/
 test-results/
+/.local/
+/docs/xunan/evidence/

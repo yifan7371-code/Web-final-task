@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { mkdir } from 'node:fs/promises';
 
-const evidence = process.env.EVIDENCE_DIR || 'docs/xunan/evidence/round-2';
+const evidence = process.env.EVIDENCE_DIR || '.local/evidence/manual';
 
 async function capture(page: Page, name: string) {
   await mkdir(`${evidence}/screenshots`, { recursive: true });

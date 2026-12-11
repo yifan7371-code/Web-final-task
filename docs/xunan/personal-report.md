@@ -43,10 +43,6 @@
 
 ActivityCover 使用有意义的 alt，内置路径兼容构建基础路径，图片请求失败后回退默认封面；默认封面再次失败时不继续更新 src，避免错误循环。ActivityRoster 先筛出当前活动记录，再按 `createdAt` 稳定排序，分别展示有效报名和有效候补；取消、退出和到期记录不再占用有效名单。
 
-![真实详情页与候补顺位](evidence/round-2-final/screenshots/01-detail-waitlist.png)
-
-图 1 真实浏览器中的详情页，当前用户加入后位于候补第 3 位。
-
 ### 2.2 扩容递补与截止边界
 
 退出和编辑动作共用 `promoteAvailableSeats`。函数先判断距开场是否大于 60 分钟，再按入队时间遍历候补；名额填满即停止。每次检查候补人员是否与其已报名活动冲突，无冲突者转为已报名，并生成递补通知。
@@ -54,10 +50,6 @@ ActivityCover 使用有意义的 alt，内置路径兼容构建基础路径，�
 撞期者继续保留候补记录，当前轮次跳过并发出原因通知。通知标识由类型和报名记录 ID 构成，重复编辑同一活动不会反复发送同一条跳过通知。重新退出并入队会产生新记录，因此可以有新的告知。
 
 编辑前先执行到期清退，防止活动已进入开场前 60 分钟却通过扩容复活候补。时间判断使用显式 `now` 参数，因此可分别测试 61、60 和 59 分钟，而不需要等待真实时间经过。新增的 `waitlist_skipped_conflict` 同时进入 TypeScript 联合类型、运行时守卫和通知标题映射。
-
-![扩容后的实际名单](evidence/round-2-final/screenshots/08-capacity-roster.png)
-
-图 2 API 准备扩容状态后，真实详情页显示 3/3 人和一致的 FIFO 名单；本图不代表编辑表单已完成。
 
 ### 2.3 写动作与失败恢复
 
@@ -81,7 +73,7 @@ ActivityCover 使用有意义的 alt，内置路径兼容构建基础路径，�
 
 首次浏览器脚本没有区分导航与正文里的同名发布链接，也没有等待 React 路由完成切换。依据 Playwright 的真实页面快照，限定 main 作用域并等待目标 h1，没有用任意 `.first()` 或固定 sleep 规避严格定位。第二轮门禁命令又暴露 Windows 下 npm 脚本对管道字符的解释问题；不能把命令错误退出当成门禁正确拦截，必须进一步核对 JSON 中的失败用例及原因。
 
-完整的 5 条 ACU 见 [AI 协作记录](acu.md)，实现取舍见 [技术决策](decisions.md)。团队已有 ADR-01 至 ADR-05，本阶段补充共用递补与验证门禁的决策。
+完整的 5 条 ACU 保存在本地统一留痕文件中，实现取舍见 [技术决策](decisions.md)。团队已有 ADR-01 至 ADR-05，本阶段补充共用递补与验证门禁的决策。
 
 ## 四 测试与质量保障
 
@@ -98,17 +90,13 @@ ActivityCover 使用有意义的 alt，内置路径兼容构建基础路径，�
 | 浏览器测试       | 11 通过、2 待联调跳过、0 失败  | `browser.txt`、`browser-results.json` |
 | 完整团队流程门禁 | 两条未实现链路明确失败，0 跳过 | `round-2/04-team-gate.json`           |
 
-本表中的 `round-2-final` 文件均位于 `docs/xunan/evidence/round-2-final/`。一键验证汇总状态为 `partial`，并明确 `readyForTeamAcceptance: false`，因此不会把个人验证通过误写成全项目交付通过。
+本表中的 `round-2-final` 文件均位于本地 `.local/evidence/round-2-final/`，不随仓库上传。一键验证汇总状态为 `partial`，并明确 `readyForTeamAcceptance: false`，因此不会把个人验证通过误写成全项目交付通过。
 
 ### 4.2 重要边界
 
 领域测试覆盖扩容多席、FIFO、撞期顺延、通知去重、61/60/59 分钟、空候补与全部撞期。组件测试覆盖完整详情、人数进度、名单空状态、本人顺位、报名与退出、冲突、取消原因、图片回退、404、已开始禁用，以及读取和写入异常。
 
 浏览器测试实际操作了候补、退出、递补、日程、通知已读、冲突查看与改报，还核对 375px 无横向溢出、子路由刷新持久化、键盘确认与焦点返回、图片网络请求失败和精确 60 分钟清退。另有两项使用 API 准备状态，专门验证扩容后和取消后的界面联动，名称已明确范围。
-
-![取消后状态展示](evidence/round-2-final/screenshots/07-cancelled-detail.png)
-
-图 3 API 准备取消状态后，详情页显示原因、禁用参与操作并清空有效名单。
 
 ### 4.3 性能测量
 
@@ -143,9 +131,7 @@ npm run verify:team
 
 首次使用默认 Chromium 测试浏览器时运行 `npx playwright install chromium`。本机也可在 PowerShell 设置 `$env:PLAYWRIGHT_CHANNEL='msedge'` 使用已安装 Edge。`verify:xunan` 自动创建新的证据目录，不覆盖历史结果；完整团队验收使用 `verify:team`，当前会因两项未实现页面而失败。
 
-- [过程记录](worklog.md)
-- [最新验证说明](verification-round-2.md)
-- [性能测量](performance.md)
-- [AI 协作记录](acu.md)
 - [接口与联调交接](handoff.md)
 - [答辩演示步骤](defense-guide.md)
+
+开发过程、AI 协作记录、验证原始输出和真实截图均保存在本地。时间与过程统一记录在 `.local/徐楠工作留痕.md`，原始检查结果位于 `.local/evidence/`，不随仓库上传。

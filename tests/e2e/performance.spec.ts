@@ -3,7 +3,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import type { RenderSample } from '../../src/dev/renderProfile';
 
 test('开发态显式开启 React Profiler 后产生真实渲染样本', async ({ page }) => {
-  const directory = `${process.env.EVIDENCE_DIR || 'docs/xunan/evidence/round-2'}/performance`;
+  const directory = `${process.env.EVIDENCE_DIR || '.local/evidence/manual'}/performance`;
   await mkdir(directory, { recursive: true });
   const cdp = await page.context().newCDPSession(page);
   await cdp.send('Performance.enable');
