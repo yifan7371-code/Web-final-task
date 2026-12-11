@@ -1,0 +1,13 @@
+
+> campus-activity-hub@0.1.0 test
+> vitest run tests/unit/store-actions.test.tsx
+
+
+ RUN  v4.1.12 D:/typora/codex/web编程/期末大作业-校园活动管理平台
+
+
+ Test Files  1 passed (1)
+      Tests  5 passed (5)
+   Start at  15:56:39
+   Duration  2.58s (transform 134ms, setup 0ms, import 233ms, tests 39ms, environment 1.95s)
+

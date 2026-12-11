@@ -73,7 +73,7 @@ campus-activity-hub/
 │   ├── pages/             # 路由页面（大厅、详情、一周日程、发起管理、发布/编辑、404）
 │   └── styles/            # 原生 CSS（设计令牌、基础样式、布局与业务页面样式）
 └── tests/
-    ├── unit/              # Vitest 领域与组件交互测试（当前 10 组 110 条）
+    ├── unit/              # Vitest 领域与组件交互测试（当前 11 组 115 条）
     └── e2e/               # Playwright 跨页流程与 React Profiler / DevTools 轨迹采集
 ```
 
@@ -95,14 +95,18 @@ campus-activity-hub/
 
 需求对照、开发过程、ACU、实现决策、队友交接及全部原始证据见 [徐楠工作记录](docs/xunan/README.md)。
 
-本轮 Vitest 为 **110 条通过**；真实浏览器套件为 **6 项通过、2 项跳过待联调**。两项跳过分别依赖李本灏的发布表单与取消管理台，占位页不构成完整流程验收。当前没有线上部署验收结论。
+最新 Vitest 为 **115 条通过**；浏览器套件为 **11 项通过、2 项待联调跳过**。其中两项通过用例使用 API 准备取消或扩容状态，仅验证页面展示；完整发布与取消按钮流程仍依赖李本灏的表单和管理台。当前没有线上部署验收结论。
 
 ```bash
 npx playwright install chromium  # 首次使用下载测试浏览器
 npm run test:e2e                # 真实浏览器跨页流程，自动启动并关闭 Vite
 npm run test:perf               # 仅性能采集，保存 React Profiler 和 DevTools 原始轨迹
+npm run verify:xunan           # 一键检查并创建新的证据目录，待联调汇总为 partial
+npm run verify:team            # 完整团队验收门禁，未实现页面明确失败
 ```
 
-本机也可在 PowerShell 设置 `$env:PLAYWRIGHT_CHANNEL='msedge'` 后使用已安装的 Edge。测试依赖仅用于开发，不引入生产 UI 库。HTML 报告位于 `playwright-report/index.html`；每项测试的可回放轨迹位于 `test-results/`。留存的本轮结果、截图与性能原始文件位于 `docs/xunan/evidence/`。
+本机也可在 PowerShell 设置 `$env:PLAYWRIGHT_CHANNEL='msedge'` 后使用已安装的 Edge。测试依赖仅用于开发，不引入生产 UI 库。HTML 报告位于 `playwright-report/index.html`；每项测试的可回放轨迹位于 `test-results/`。第二轮一键验证证据位于 `docs/xunan/evidence/round-2-final/`；第一轮材料保留。
+
+[徐楠个人报告阶段稿](docs/xunan/personal-report.md)与[答辩演示步骤](docs/xunan/defense-guide.md)已按实际实现和证据整理，完整状态说明见[第二轮验证记录](docs/xunan/verification-round-2.md)。
 
 开发服务器通过 `/?profile=1` 显式开启编程式 React Profiler；正常生产构建会移除该采集分支。开发态与 StrictMode 有额外开销，测量结果仅代表本机种子数据场景。

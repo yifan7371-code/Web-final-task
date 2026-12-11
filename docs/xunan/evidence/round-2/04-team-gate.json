@@ -1,0 +1,280 @@
+{
+  "config": {
+    "argv": [
+      "C:\\Program Files\\nodejs\\node.exe",
+      "D:\\typora\\codex\\web编程\\期末大作业-校园活动管理平台\\node_modules\\@playwright\\test\\cli.js",
+      "test",
+      "--grep",
+      "流程[一四]"
+    ],
+    "configFile": "D:\\typora\\codex\\web编程\\期末大作业-校园活动管理平台\\playwright.config.ts",
+    "rootDir": "D:/typora/codex/web编程/期末大作业-校园活动管理平台/tests/e2e",
+    "failOnFlakyTests": false,
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "D:/typora/codex/web编程/期末大作业-校园活动管理平台/test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "",
+        "name": "",
+        "testDir": "D:/typora/codex/web编程/期末大作业-校园活动管理平台/tests/e2e",
+        "testIgnore": [],
+        "testMatch": [
+          "**/*.@(spec|test).?(c|m)[jt]s?(x)"
+        ],
+        "timeout": 20000
+      }
+    ],
+    "filteredProjects": [
+      {
+        "grep": {},
+        "grepInvert": null,
+        "outputDir": "D:\\typora\\codex\\web编程\\期末大作业-校园活动管理平台\\test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "name": "",
+        "testDir": "D:\\typora\\codex\\web编程\\期末大作业-校园活动管理平台\\tests\\e2e",
+        "snapshotDir": "D:\\typora\\codex\\web编程\\期末大作业-校园活动管理平台\\tests\\e2e",
+        "testIgnore": [],
+        "testMatch": "**/*.@(spec|test).?(c|m)[jt]s?(x)",
+        "timeout": 20000,
+        "use": {
+          "baseURL": "http://127.0.0.1:4173",
+          "channel": "msedge",
+          "headless": true,
+          "viewport": {
+            "width": 1440,
+            "height": 1100
+          },
+          "timezoneId": "Asia/Shanghai",
+          "locale": "zh-CN",
+          "trace": "on",
+          "screenshot": "only-on-failure"
+        },
+        "dependencies": [],
+        "ignoreSnapshots": false,
+        "webServer": [],
+        "__projectId": ""
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "list",
+        null
+      ],
+      [
+        "html",
+        {
+          "open": "never"
+        }
+      ],
+      [
+        "json",
+        {
+          "outputFile": "docs/xunan/evidence/round-2/04-team-gate.json"
+        }
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "default",
+    "updateSourceMethod": "patch",
+    "version": "1.66.0",
+    "workers": 1,
+    "webServer": {
+      "command": "node node_modules/vite/bin/vite.js --host 127.0.0.1 --port 4173 --strictPort",
+      "url": "http://127.0.0.1:4173",
+      "reuseExistingServer": false
+    }
+  },
+  "suites": [
+    {
+      "title": "flows.spec.ts",
+      "file": "flows.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "流程一 发布→大厅→详情报名→日程（等待发起表单联调）",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 20000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 1196,
+                  "error": {
+                    "message": "Error: 基线的发布表单为李本灏负责的占位页；本链路尚未通过，不使用 API 注入冒充 UI 发布。\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32mfalse\u001b[39m\nReceived: \u001b[31mtrue\u001b[39m",
+                    "stack": "Error: 基线的发布表单为李本灏负责的占位页；本链路尚未通过，不使用 API 注入冒充 UI 发布。\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32mfalse\u001b[39m\nReceived: \u001b[31mtrue\u001b[39m\n    at waitForTeamImplementation (D:\\typora\\codex\\web编程\\期末大作业-校园活动管理平台\\tests\\e2e\\flows.spec.ts:9:33)\n    at D:\\typora\\codex\\web编程\\期末大作业-校园活动管理平台\\tests\\e2e\\flows.spec.ts:32:3",
+                    "location": {
+                      "file": "D:\\typora\\codex\\web编程\\期末大作业-校园活动管理平台\\tests\\e2e\\flows.spec.ts",
+                      "column": 33,
+                      "line": 9
+                    },
+                    "snippet": " \u001b[90m  7 |\u001b[39m \u001b[36mfunction\u001b[39m waitForTeamImplementation(placeholder\u001b[33m:\u001b[39m boolean\u001b[33m,\u001b[39m reason\u001b[33m:\u001b[39m string) {\n \u001b[90m  8 |\u001b[39m   \u001b[36mif\u001b[39m (process\u001b[33m.\u001b[39menv\u001b[33m.\u001b[39m\u001b[33mREQUIRE_TEAM_FLOWS\u001b[39m \u001b[33m===\u001b[39m \u001b[32m'1'\u001b[39m)\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m  9 |\u001b[39m     expect(placeholder\u001b[33m,\u001b[39m reason)\u001b[33m.\u001b[39mtoBe(\u001b[36mfalse\u001b[39m)\u001b[33m;\u001b[39m\n \u001b[90m    |\u001b[39m                                 \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 10 |\u001b[39m   test\u001b[33m.\u001b[39mskip(placeholder\u001b[33m,\u001b[39m reason)\u001b[33m;\u001b[39m\n \u001b[90m 11 |\u001b[39m }\n \u001b[90m 12 |\u001b[39m"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "D:\\typora\\codex\\web编程\\期末大作业-校园活动管理平台\\tests\\e2e\\flows.spec.ts",
+                        "column": 33,
+                        "line": 9
+                      },
+                      "message": "Error: 基线的发布表单为李本灏负责的占位页；本链路尚未通过，不使用 API 注入冒充 UI 发布。\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32mfalse\u001b[39m\nReceived: \u001b[31mtrue\u001b[39m\n\n   7 | function waitForTeamImplementation(placeholder: boolean, reason: string) {\n   8 |   if (process.env.REQUIRE_TEAM_FLOWS === '1')\n>  9 |     expect(placeholder, reason).toBe(false);\n     |                                 ^\n  10 |   test.skip(placeholder, reason);\n  11 | }\n  12 |\n    at waitForTeamImplementation (D:\\typora\\codex\\web编程\\期末大作业-校园活动管理平台\\tests\\e2e\\flows.spec.ts:9:33)\n    at D:\\typora\\codex\\web编程\\期末大作业-校园活动管理平台\\tests\\e2e\\flows.spec.ts:32:3"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-11T07:59:36.977Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "screenshot",
+                      "contentType": "image/png",
+                      "path": "D:\\typora\\codex\\web编程\\期末大作业-校园活动管理平台\\test-results\\flows-流程一-发布→大厅→详情报名→日程（等待发起表单联调）\\test-failed-1.png"
+                    },
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "D:\\typora\\codex\\web编程\\期末大作业-校园活动管理平台\\test-results\\flows-流程一-发布→大厅→详情报名→日程（等待发起表单联调）\\error-context.md"
+                    },
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "D:\\typora\\codex\\web编程\\期末大作业-校园活动管理平台\\test-results\\flows-流程一-发布→大厅→详情报名→日程（等待发起表单联调）\\trace.zip"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "D:\\typora\\codex\\web编程\\期末大作业-校园活动管理平台\\tests\\e2e\\flows.spec.ts",
+                    "column": 33,
+                    "line": 9
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "86d6a544053f1eb9f224-14d5c01cb451cfd68499",
+          "file": "flows.spec.ts",
+          "line": 26,
+          "column": 1
+        },
+        {
+          "title": "流程四 发起者取消→通知→冲突释放（等待管理台联调）",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 20000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 941,
+                  "error": {
+                    "message": "Error: 基线管理台尚未接入本人活动和取消弹窗，不能宣称完整 UI 链路已经通过。\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32mfalse\u001b[39m\nReceived: \u001b[31mtrue\u001b[39m",
+                    "stack": "Error: 基线管理台尚未接入本人活动和取消弹窗，不能宣称完整 UI 链路已经通过。\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32mfalse\u001b[39m\nReceived: \u001b[31mtrue\u001b[39m\n    at waitForTeamImplementation (D:\\typora\\codex\\web编程\\期末大作业-校园活动管理平台\\tests\\e2e\\flows.spec.ts:9:33)\n    at D:\\typora\\codex\\web编程\\期末大作业-校园活动管理平台\\tests\\e2e\\flows.spec.ts:156:3",
+                    "location": {
+                      "file": "D:\\typora\\codex\\web编程\\期末大作业-校园活动管理平台\\tests\\e2e\\flows.spec.ts",
+                      "column": 33,
+                      "line": 9
+                    },
+                    "snippet": " \u001b[90m  7 |\u001b[39m \u001b[36mfunction\u001b[39m waitForTeamImplementation(placeholder\u001b[33m:\u001b[39m boolean\u001b[33m,\u001b[39m reason\u001b[33m:\u001b[39m string) {\n \u001b[90m  8 |\u001b[39m   \u001b[36mif\u001b[39m (process\u001b[33m.\u001b[39menv\u001b[33m.\u001b[39m\u001b[33mREQUIRE_TEAM_FLOWS\u001b[39m \u001b[33m===\u001b[39m \u001b[32m'1'\u001b[39m)\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m  9 |\u001b[39m     expect(placeholder\u001b[33m,\u001b[39m reason)\u001b[33m.\u001b[39mtoBe(\u001b[36mfalse\u001b[39m)\u001b[33m;\u001b[39m\n \u001b[90m    |\u001b[39m                                 \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 10 |\u001b[39m   test\u001b[33m.\u001b[39mskip(placeholder\u001b[33m,\u001b[39m reason)\u001b[33m;\u001b[39m\n \u001b[90m 11 |\u001b[39m }\n \u001b[90m 12 |\u001b[39m"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "D:\\typora\\codex\\web编程\\期末大作业-校园活动管理平台\\tests\\e2e\\flows.spec.ts",
+                        "column": 33,
+                        "line": 9
+                      },
+                      "message": "Error: 基线管理台尚未接入本人活动和取消弹窗，不能宣称完整 UI 链路已经通过。\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32mfalse\u001b[39m\nReceived: \u001b[31mtrue\u001b[39m\n\n   7 | function waitForTeamImplementation(placeholder: boolean, reason: string) {\n   8 |   if (process.env.REQUIRE_TEAM_FLOWS === '1')\n>  9 |     expect(placeholder, reason).toBe(false);\n     |                                 ^\n  10 |   test.skip(placeholder, reason);\n  11 | }\n  12 |\n    at waitForTeamImplementation (D:\\typora\\codex\\web编程\\期末大作业-校园活动管理平台\\tests\\e2e\\flows.spec.ts:9:33)\n    at D:\\typora\\codex\\web编程\\期末大作业-校园活动管理平台\\tests\\e2e\\flows.spec.ts:156:3"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-11T07:59:39.433Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "screenshot",
+                      "contentType": "image/png",
+                      "path": "D:\\typora\\codex\\web编程\\期末大作业-校园活动管理平台\\test-results\\flows-流程四-发起者取消→通知→冲突释放（等待管理台联调）\\test-failed-1.png"
+                    },
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "D:\\typora\\codex\\web编程\\期末大作业-校园活动管理平台\\test-results\\flows-流程四-发起者取消→通知→冲突释放（等待管理台联调）\\error-context.md"
+                    },
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "D:\\typora\\codex\\web编程\\期末大作业-校园活动管理平台\\test-results\\flows-流程四-发起者取消→通知→冲突释放（等待管理台联调）\\trace.zip"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "D:\\typora\\codex\\web编程\\期末大作业-校园活动管理平台\\tests\\e2e\\flows.spec.ts",
+                    "column": 33,
+                    "line": 9
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "86d6a544053f1eb9f224-1247428bea71a4befca8",
+          "file": "flows.spec.ts",
+          "line": 153,
+          "column": 1
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-12-11T07:59:36.118Z",
+    "duration": 5424.321,
+    "expected": 0,
+    "skipped": 0,
+    "unexpected": 2,
+    "flaky": 0
+  }
+}

@@ -33,3 +33,11 @@
 - AI 判断与依据：开发态 StrictMode 的 actualDuration 只解释当前 React 子树提交；EventDispatch 片段不等于完整响应或 INP；队友占位页的样本不能代表完成后的页面。
 - 徐楠的独立判断：待本人查看 `performance.md` 与原始 JSON，决定本轮不额外缓存是否合理，并提出后续大数据量测试方案。
 - 结果与验证：`10-profiler-red.txt` 保存初始失败；最终真实样本、轨迹和访问范围位于 `evidence/performance/`，测试结果位于 `21-browser-final.txt`。未虚构手动录制 React DevTools 扩展的过程。
+
+## ACU 05 验证脚本也要核对失败原因
+
+- 任务与情境：继续完成徐楠部分时，需要把本地检查变成可重复的过程证据，并避免将两项跳过当成团队完成。
+- AI 参与：添加一键验证，逐条保存命令、时间、退出码和 JSON；团队模式要求两项缺失页面明确失败，普通模式汇总为 partial。
+- AI 判断与依据：首个 Windows npm 门禁命令因管道字符解释失败，虽然非零退出，却并未真正运行用例，不能计为门禁验证成功。改用直接 Node CLI，并核对 JSON 中确实是两项占位页断言失败、0 项跳过。API 准备状态的页面测试单独命名，不能冒充真实表单 E2E。
+- 徐楠的独立判断：待本人说明如何区分工具启动失败、业务断言失败、测试跳过和通过，并复核一键汇总。
+- 结果与验证：`evidence/round-2/03-team-gate-cli-error.txt` 留存命令错误，`04-team-gate.json` 为两项实际门禁失败；`round-2-final/verification-summary.json` 为 115 条单测、浏览器 11 通过与 2 待联调的完整记录。

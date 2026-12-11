@@ -1,0 +1,936 @@
+{
+  "capturedAt": "2026-12-11T07:58:01.279Z",
+  "browser": "158.0.4370.61",
+  "mode": "React 18 development StrictMode; programmatic Profiler; DevTools Protocol timeline",
+  "visits": [
+    {
+      "path": "/",
+      "state": "已实现",
+      "title": "活动大厅"
+    },
+    {
+      "path": "/activities/activity-workshop",
+      "state": "已实现",
+      "title": "校园地图采集工作坊"
+    },
+    {
+      "path": "/schedule",
+      "state": "已实现",
+      "title": "一周日程"
+    },
+    {
+      "path": "/organizer",
+      "state": "队友占位页，仅记录基线",
+      "title": "发起管理"
+    },
+    {
+      "path": "/organizer/new",
+      "state": "队友占位页，仅记录基线",
+      "title": "发布活动"
+    }
+  ],
+  "samples": [
+    {
+      "id": "campus-app",
+      "path": "/",
+      "phase": "mount",
+      "actualDuration": 3.4000000059604645,
+      "baseDuration": 2.0000000298023224,
+      "startTime": 90.10000002384186,
+      "commitTime": 93.80000001192093
+    },
+    {
+      "id": "campus-app",
+      "path": "/",
+      "phase": "update",
+      "actualDuration": 5.4000000059604645,
+      "baseDuration": 3.4000000059604645,
+      "startTime": 120.30000001192093,
+      "commitTime": 125.80000001192093
+    },
+    {
+      "id": "campus-app",
+      "path": "/",
+      "phase": "update",
+      "actualDuration": 1.600000023841858,
+      "baseDuration": 2.5000000596046448,
+      "startTime": 178.40000000596046,
+      "commitTime": 180.2000000178814
+    },
+    {
+      "id": "campus-app",
+      "path": "/",
+      "phase": "update",
+      "actualDuration": 2.300000011920929,
+      "baseDuration": 3.3000000417232513,
+      "startTime": 185.7000000178814,
+      "commitTime": 188.2000000178814
+    },
+    {
+      "id": "campus-app",
+      "path": "/activities/activity-workshop",
+      "phase": "mount",
+      "actualDuration": 3.2000000178813934,
+      "baseDuration": 2.0000000298023224,
+      "startTime": 86.90000000596046,
+      "commitTime": 90.40000000596046
+    },
+    {
+      "id": "campus-app",
+      "path": "/activities/activity-workshop",
+      "phase": "update",
+      "actualDuration": 3.5999999940395355,
+      "baseDuration": 3.299999952316284,
+      "startTime": 94.2000000178814,
+      "commitTime": 98
+    },
+    {
+      "id": "campus-app",
+      "path": "/activities/activity-workshop",
+      "phase": "update",
+      "actualDuration": 0.10000002384185791,
+      "baseDuration": 3.2999999821186066,
+      "startTime": 143.5,
+      "commitTime": 143.80000001192093
+    },
+    {
+      "id": "campus-app",
+      "path": "/activities/activity-workshop",
+      "phase": "update",
+      "actualDuration": 1.5999999940395355,
+      "baseDuration": 2.2999999821186066,
+      "startTime": 144.40000000596046,
+      "commitTime": 146
+    },
+    {
+      "id": "campus-app",
+      "path": "/activities/activity-workshop",
+      "phase": "update",
+      "actualDuration": 0.7000000178813934,
+      "baseDuration": 2.300000011920929,
+      "startTime": 147.09999999403954,
+      "commitTime": 147.80000001192093
+    },
+    {
+      "id": "campus-app",
+      "path": "/schedule",
+      "phase": "mount",
+      "actualDuration": 3.5999999940395355,
+      "baseDuration": 2.1999999284744263,
+      "startTime": 84.19999998807907,
+      "commitTime": 87.7999999821186
+    },
+    {
+      "id": "campus-app",
+      "path": "/schedule",
+      "phase": "update",
+      "actualDuration": 2.5,
+      "baseDuration": 2.800000011920929,
+      "startTime": 89.2999999821186,
+      "commitTime": 92
+    },
+    {
+      "id": "campus-app",
+      "path": "/organizer",
+      "phase": "mount",
+      "actualDuration": 3.7999999821186066,
+      "baseDuration": 2.699999988079071,
+      "startTime": 88,
+      "commitTime": 91.7999999821186
+    },
+    {
+      "id": "campus-app",
+      "path": "/organizer",
+      "phase": "update",
+      "actualDuration": 0.8999999761581421,
+      "baseDuration": 1.9999999403953552,
+      "startTime": 96,
+      "commitTime": 96.89999997615814
+    },
+    {
+      "id": "campus-app",
+      "path": "/organizer/new",
+      "phase": "mount",
+      "actualDuration": 2.5999999940395355,
+      "baseDuration": 2,
+      "startTime": 90.80000001192093,
+      "commitTime": 93.5
+    },
+    {
+      "id": "campus-app",
+      "path": "/organizer/new",
+      "phase": "update",
+      "actualDuration": 0.9000000059604645,
+      "baseDuration": 1.9000000059604645,
+      "startTime": 94.80000001192093,
+      "commitTime": 95.90000000596046
+    }
+  ],
+  "metrics": [
+    {
+      "path": "/",
+      "state": "已实现",
+      "title": "活动大厅",
+      "cdp": {
+        "metrics": [
+          {
+            "name": "Timestamp",
+            "value": 168393.628683
+          },
+          {
+            "name": "AudioHandlers",
+            "value": 0
+          },
+          {
+            "name": "AudioWorkletProcessors",
+            "value": 0
+          },
+          {
+            "name": "Documents",
+            "value": 18
+          },
+          {
+            "name": "Frames",
+            "value": 13
+          },
+          {
+            "name": "JSEventListeners",
+            "value": 397
+          },
+          {
+            "name": "LayoutObjects",
+            "value": 790
+          },
+          {
+            "name": "MediaKeySessions",
+            "value": 0
+          },
+          {
+            "name": "MediaKeys",
+            "value": 0
+          },
+          {
+            "name": "Nodes",
+            "value": 1704
+          },
+          {
+            "name": "Resources",
+            "value": 50
+          },
+          {
+            "name": "ContextLifecycleStateObservers",
+            "value": 31
+          },
+          {
+            "name": "V8PerContextDatas",
+            "value": 6
+          },
+          {
+            "name": "WorkerGlobalScopes",
+            "value": 0
+          },
+          {
+            "name": "UACSSResources",
+            "value": 0
+          },
+          {
+            "name": "RTCPeerConnections",
+            "value": 0
+          },
+          {
+            "name": "ResourceFetchers",
+            "value": 18
+          },
+          {
+            "name": "AdSubframes",
+            "value": 0
+          },
+          {
+            "name": "DetachedScriptStates",
+            "value": 4
+          },
+          {
+            "name": "ArrayBufferContents",
+            "value": 0
+          },
+          {
+            "name": "LayoutCount",
+            "value": 8
+          },
+          {
+            "name": "RecalcStyleCount",
+            "value": 11
+          },
+          {
+            "name": "LayoutDuration",
+            "value": 0.00223
+          },
+          {
+            "name": "RecalcStyleDuration",
+            "value": 0.001868
+          },
+          {
+            "name": "DevToolsCommandDuration",
+            "value": 0.023975
+          },
+          {
+            "name": "ScriptDuration",
+            "value": 0.021517
+          },
+          {
+            "name": "V8CompileDuration",
+            "value": 0
+          },
+          {
+            "name": "TaskDuration",
+            "value": 0.124704
+          },
+          {
+            "name": "TaskOtherDuration",
+            "value": 0.075114
+          },
+          {
+            "name": "ThreadTime",
+            "value": 0.104305
+          },
+          {
+            "name": "ProcessTime",
+            "value": 0.442166
+          },
+          {
+            "name": "JSHeapUsedSize",
+            "value": 8390844
+          },
+          {
+            "name": "JSHeapTotalSize",
+            "value": 12730368
+          },
+          {
+            "name": "FirstMeaningfulPaint",
+            "value": 0
+          },
+          {
+            "name": "DomContentLoaded",
+            "value": 168393.49453
+          },
+          {
+            "name": "NavigationStart",
+            "value": 168393.405694
+          }
+        ]
+      }
+    },
+    {
+      "path": "/activities/activity-workshop",
+      "state": "已实现",
+      "title": "校园地图采集工作坊",
+      "cdp": {
+        "metrics": [
+          {
+            "name": "Timestamp",
+            "value": 168393.800146
+          },
+          {
+            "name": "AudioHandlers",
+            "value": 0
+          },
+          {
+            "name": "AudioWorkletProcessors",
+            "value": 0
+          },
+          {
+            "name": "Documents",
+            "value": 22
+          },
+          {
+            "name": "Frames",
+            "value": 17
+          },
+          {
+            "name": "JSEventListeners",
+            "value": 577
+          },
+          {
+            "name": "LayoutObjects",
+            "value": 997
+          },
+          {
+            "name": "MediaKeySessions",
+            "value": 0
+          },
+          {
+            "name": "MediaKeys",
+            "value": 0
+          },
+          {
+            "name": "Nodes",
+            "value": 2135
+          },
+          {
+            "name": "Resources",
+            "value": 51
+          },
+          {
+            "name": "ContextLifecycleStateObservers",
+            "value": 41
+          },
+          {
+            "name": "V8PerContextDatas",
+            "value": 8
+          },
+          {
+            "name": "WorkerGlobalScopes",
+            "value": 0
+          },
+          {
+            "name": "UACSSResources",
+            "value": 0
+          },
+          {
+            "name": "RTCPeerConnections",
+            "value": 0
+          },
+          {
+            "name": "ResourceFetchers",
+            "value": 22
+          },
+          {
+            "name": "AdSubframes",
+            "value": 0
+          },
+          {
+            "name": "DetachedScriptStates",
+            "value": 6
+          },
+          {
+            "name": "ArrayBufferContents",
+            "value": 0
+          },
+          {
+            "name": "LayoutCount",
+            "value": 6
+          },
+          {
+            "name": "RecalcStyleCount",
+            "value": 11
+          },
+          {
+            "name": "LayoutDuration",
+            "value": 0.008876
+          },
+          {
+            "name": "RecalcStyleDuration",
+            "value": 0.001747
+          },
+          {
+            "name": "DevToolsCommandDuration",
+            "value": 0.018873
+          },
+          {
+            "name": "ScriptDuration",
+            "value": 0.017096
+          },
+          {
+            "name": "V8CompileDuration",
+            "value": 0
+          },
+          {
+            "name": "TaskDuration",
+            "value": 0.07108
+          },
+          {
+            "name": "TaskOtherDuration",
+            "value": 0.024488
+          },
+          {
+            "name": "ThreadTime",
+            "value": 0.069753
+          },
+          {
+            "name": "ProcessTime",
+            "value": 0.545996
+          },
+          {
+            "name": "JSHeapUsedSize",
+            "value": 10582068
+          },
+          {
+            "name": "JSHeapTotalSize",
+            "value": 16736256
+          },
+          {
+            "name": "FirstMeaningfulPaint",
+            "value": 0
+          },
+          {
+            "name": "DomContentLoaded",
+            "value": 168393.720533
+          },
+          {
+            "name": "NavigationStart",
+            "value": 168393.635184
+          }
+        ]
+      }
+    },
+    {
+      "path": "/schedule",
+      "state": "已实现",
+      "title": "一周日程",
+      "cdp": {
+        "metrics": [
+          {
+            "name": "Timestamp",
+            "value": 168393.934566
+          },
+          {
+            "name": "AudioHandlers",
+            "value": 0
+          },
+          {
+            "name": "AudioWorkletProcessors",
+            "value": 0
+          },
+          {
+            "name": "Documents",
+            "value": 26
+          },
+          {
+            "name": "Frames",
+            "value": 21
+          },
+          {
+            "name": "JSEventListeners",
+            "value": 754
+          },
+          {
+            "name": "LayoutObjects",
+            "value": 1215
+          },
+          {
+            "name": "MediaKeySessions",
+            "value": 0
+          },
+          {
+            "name": "MediaKeys",
+            "value": 0
+          },
+          {
+            "name": "Nodes",
+            "value": 2596
+          },
+          {
+            "name": "Resources",
+            "value": 52
+          },
+          {
+            "name": "ContextLifecycleStateObservers",
+            "value": 51
+          },
+          {
+            "name": "V8PerContextDatas",
+            "value": 10
+          },
+          {
+            "name": "WorkerGlobalScopes",
+            "value": 0
+          },
+          {
+            "name": "UACSSResources",
+            "value": 0
+          },
+          {
+            "name": "RTCPeerConnections",
+            "value": 0
+          },
+          {
+            "name": "ResourceFetchers",
+            "value": 26
+          },
+          {
+            "name": "AdSubframes",
+            "value": 0
+          },
+          {
+            "name": "DetachedScriptStates",
+            "value": 8
+          },
+          {
+            "name": "ArrayBufferContents",
+            "value": 0
+          },
+          {
+            "name": "LayoutCount",
+            "value": 3
+          },
+          {
+            "name": "RecalcStyleCount",
+            "value": 4
+          },
+          {
+            "name": "LayoutDuration",
+            "value": 0.005207
+          },
+          {
+            "name": "RecalcStyleDuration",
+            "value": 0.001201
+          },
+          {
+            "name": "DevToolsCommandDuration",
+            "value": 0.012853
+          },
+          {
+            "name": "ScriptDuration",
+            "value": 0.011671
+          },
+          {
+            "name": "V8CompileDuration",
+            "value": 0
+          },
+          {
+            "name": "TaskDuration",
+            "value": 0.051754
+          },
+          {
+            "name": "TaskOtherDuration",
+            "value": 0.020822
+          },
+          {
+            "name": "ThreadTime",
+            "value": 0.049638
+          },
+          {
+            "name": "ProcessTime",
+            "value": 0.623153
+          },
+          {
+            "name": "JSHeapUsedSize",
+            "value": 12348584
+          },
+          {
+            "name": "JSHeapTotalSize",
+            "value": 20480000
+          },
+          {
+            "name": "FirstMeaningfulPaint",
+            "value": 0
+          },
+          {
+            "name": "DomContentLoaded",
+            "value": 168393.89047
+          },
+          {
+            "name": "NavigationStart",
+            "value": 168393.807852
+          }
+        ]
+      }
+    },
+    {
+      "path": "/organizer",
+      "state": "队友占位页，仅记录基线",
+      "title": "发起管理",
+      "cdp": {
+        "metrics": [
+          {
+            "name": "Timestamp",
+            "value": 168394.065068
+          },
+          {
+            "name": "AudioHandlers",
+            "value": 0
+          },
+          {
+            "name": "AudioWorkletProcessors",
+            "value": 0
+          },
+          {
+            "name": "Documents",
+            "value": 30
+          },
+          {
+            "name": "Frames",
+            "value": 25
+          },
+          {
+            "name": "JSEventListeners",
+            "value": 923
+          },
+          {
+            "name": "LayoutObjects",
+            "value": 1317
+          },
+          {
+            "name": "MediaKeySessions",
+            "value": 0
+          },
+          {
+            "name": "MediaKeys",
+            "value": 0
+          },
+          {
+            "name": "Nodes",
+            "value": 2866
+          },
+          {
+            "name": "Resources",
+            "value": 53
+          },
+          {
+            "name": "ContextLifecycleStateObservers",
+            "value": 61
+          },
+          {
+            "name": "V8PerContextDatas",
+            "value": 12
+          },
+          {
+            "name": "WorkerGlobalScopes",
+            "value": 0
+          },
+          {
+            "name": "UACSSResources",
+            "value": 0
+          },
+          {
+            "name": "RTCPeerConnections",
+            "value": 0
+          },
+          {
+            "name": "ResourceFetchers",
+            "value": 30
+          },
+          {
+            "name": "AdSubframes",
+            "value": 0
+          },
+          {
+            "name": "DetachedScriptStates",
+            "value": 10
+          },
+          {
+            "name": "ArrayBufferContents",
+            "value": 0
+          },
+          {
+            "name": "LayoutCount",
+            "value": 3
+          },
+          {
+            "name": "RecalcStyleCount",
+            "value": 4
+          },
+          {
+            "name": "LayoutDuration",
+            "value": 0.001278
+          },
+          {
+            "name": "RecalcStyleDuration",
+            "value": 0.000848
+          },
+          {
+            "name": "DevToolsCommandDuration",
+            "value": 0.012056
+          },
+          {
+            "name": "ScriptDuration",
+            "value": 0.011041
+          },
+          {
+            "name": "V8CompileDuration",
+            "value": 0
+          },
+          {
+            "name": "TaskDuration",
+            "value": 0.04691
+          },
+          {
+            "name": "TaskOtherDuration",
+            "value": 0.021687
+          },
+          {
+            "name": "ThreadTime",
+            "value": 0.047388
+          },
+          {
+            "name": "ProcessTime",
+            "value": 0.694718
+          },
+          {
+            "name": "JSHeapUsedSize",
+            "value": 15453460
+          },
+          {
+            "name": "JSHeapTotalSize",
+            "value": 21078016
+          },
+          {
+            "name": "FirstMeaningfulPaint",
+            "value": 0
+          },
+          {
+            "name": "DomContentLoaded",
+            "value": 168394.027225
+          },
+          {
+            "name": "NavigationStart",
+            "value": 168393.940794
+          }
+        ]
+      }
+    },
+    {
+      "path": "/organizer/new",
+      "state": "队友占位页，仅记录基线",
+      "title": "发布活动",
+      "cdp": {
+        "metrics": [
+          {
+            "name": "Timestamp",
+            "value": 168394.191874
+          },
+          {
+            "name": "AudioHandlers",
+            "value": 0
+          },
+          {
+            "name": "AudioWorkletProcessors",
+            "value": 0
+          },
+          {
+            "name": "Documents",
+            "value": 34
+          },
+          {
+            "name": "Frames",
+            "value": 29
+          },
+          {
+            "name": "JSEventListeners",
+            "value": 1092
+          },
+          {
+            "name": "LayoutObjects",
+            "value": 1416
+          },
+          {
+            "name": "MediaKeySessions",
+            "value": 0
+          },
+          {
+            "name": "MediaKeys",
+            "value": 0
+          },
+          {
+            "name": "Nodes",
+            "value": 3131
+          },
+          {
+            "name": "Resources",
+            "value": 54
+          },
+          {
+            "name": "ContextLifecycleStateObservers",
+            "value": 71
+          },
+          {
+            "name": "V8PerContextDatas",
+            "value": 14
+          },
+          {
+            "name": "WorkerGlobalScopes",
+            "value": 0
+          },
+          {
+            "name": "UACSSResources",
+            "value": 0
+          },
+          {
+            "name": "RTCPeerConnections",
+            "value": 0
+          },
+          {
+            "name": "ResourceFetchers",
+            "value": 34
+          },
+          {
+            "name": "AdSubframes",
+            "value": 0
+          },
+          {
+            "name": "DetachedScriptStates",
+            "value": 12
+          },
+          {
+            "name": "ArrayBufferContents",
+            "value": 0
+          },
+          {
+            "name": "LayoutCount",
+            "value": 3
+          },
+          {
+            "name": "RecalcStyleCount",
+            "value": 4
+          },
+          {
+            "name": "LayoutDuration",
+            "value": 0.001027
+          },
+          {
+            "name": "RecalcStyleDuration",
+            "value": 0.000775
+          },
+          {
+            "name": "DevToolsCommandDuration",
+            "value": 0.01054
+          },
+          {
+            "name": "ScriptDuration",
+            "value": 0.008115
+          },
+          {
+            "name": "V8CompileDuration",
+            "value": 0
+          },
+          {
+            "name": "TaskDuration",
+            "value": 0.039336
+          },
+          {
+            "name": "TaskOtherDuration",
+            "value": 0.018879
+          },
+          {
+            "name": "ThreadTime",
+            "value": 0.039263
+          },
+          {
+            "name": "ProcessTime",
+            "value": 0.758498
+          },
+          {
+            "name": "JSHeapUsedSize",
+            "value": 16463584
+          },
+          {
+            "name": "JSHeapTotalSize",
+            "value": 24297472
+          },
+          {
+            "name": "FirstMeaningfulPaint",
+            "value": 0
+          },
+          {
+            "name": "DomContentLoaded",
+            "value": 168394.160874
+          },
+          {
+            "name": "NavigationStart",
+            "value": 168394.071189
+          }
+        ]
+      }
+    }
+  ]
+}

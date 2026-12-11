@@ -1,0 +1,90 @@
+{
+  "startedAt": "2026-12-11T08:00:42.630Z",
+  "timezone": "Asia/Shanghai",
+  "requireTeam": false,
+  "node": "v24.21.0",
+  "author": "徐楠",
+  "evidenceDirectory": "docs/xunan/evidence/round-2-final",
+  "checks": [
+    {
+      "name": "lint",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "D:\\typora\\codex\\web编程\\期末大作业-校园活动管理平台\\node_modules\\eslint\\bin\\eslint.js",
+        "src",
+        "tests",
+        "--max-warnings=0"
+      ],
+      "startedAt": "2026-12-11T08:00:42.630Z",
+      "finishedAt": "2026-12-11T08:00:46.783Z",
+      "exitCode": 0
+    },
+    {
+      "name": "format",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "D:\\typora\\codex\\web编程\\期末大作业-校园活动管理平台\\node_modules\\prettier\\bin\\prettier.cjs",
+        "--check",
+        "."
+      ],
+      "startedAt": "2026-12-11T08:00:46.783Z",
+      "finishedAt": "2026-12-11T08:00:47.735Z",
+      "exitCode": 0
+    },
+    {
+      "name": "unit",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "D:\\typora\\codex\\web编程\\期末大作业-校园活动管理平台\\node_modules\\vitest\\vitest.mjs",
+        "run"
+      ],
+      "startedAt": "2026-12-11T08:00:47.735Z",
+      "finishedAt": "2026-12-11T08:00:50.057Z",
+      "exitCode": 0
+    },
+    {
+      "name": "typecheck",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "D:\\typora\\codex\\web编程\\期末大作业-校园活动管理平台\\node_modules\\typescript\\bin\\tsc",
+        "--noEmit"
+      ],
+      "startedAt": "2026-12-11T08:00:50.057Z",
+      "finishedAt": "2026-12-11T08:00:52.146Z",
+      "exitCode": 0
+    },
+    {
+      "name": "build",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "D:\\typora\\codex\\web编程\\期末大作业-校园活动管理平台\\node_modules\\vite\\bin\\vite.js",
+        "build"
+      ],
+      "startedAt": "2026-12-11T08:00:52.146Z",
+      "finishedAt": "2026-12-11T08:00:53.105Z",
+      "exitCode": 0
+    },
+    {
+      "name": "browser",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "D:\\typora\\codex\\web编程\\期末大作业-校园活动管理平台\\node_modules\\@playwright\\test\\cli.js",
+        "test"
+      ],
+      "startedAt": "2026-12-11T08:00:53.105Z",
+      "finishedAt": "2026-12-11T08:01:06.892Z",
+      "exitCode": 0
+    }
+  ],
+  "status": "partial",
+  "readyForTeamAcceptance": false,
+  "browser": {
+    "startTime": "2026-12-11T08:00:53.546Z",
+    "duration": 13263.863000000001,
+    "expected": 11,
+    "skipped": 2,
+    "unexpected": 0,
+    "flaky": 0
+  },
+  "finishedAt": "2026-12-11T08:01:06.893Z"
+}

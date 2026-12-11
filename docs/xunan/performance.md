@@ -1,5 +1,19 @@
 # 徐楠首轮性能测量
 
+## 第二轮复测
+
+第二轮由一键验证脚本重新采集，原始数据位于 `evidence/round-2-final/performance/`，没有覆盖下方首轮记录。
+
+| 页面           | React 提交数 | 平均 actualDuration ms | 最大 actualDuration ms |
+| -------------- | ------------ | ---------------------- | ---------------------- |
+| 活动大厅       | 4            | 2.75                   | 4.70                   |
+| 活动详情       | 5            | 1.40                   | 2.60                   |
+| 一周日程       | 2            | 3.65                   | 4.50                   |
+| 发起管理占位页 | 2            | 2.05                   | 3.60                   |
+| 发布占位页     | 2            | 1.65                   | 2.50                   |
+
+本轮未修改生产渲染逻辑。两轮差异是同机不同次运行的波动，不能声称完成了性能优化。已实现页面的搜索与报名交互重新采集成功；队友占位页、开发态与小样本限制继续适用。
+
 ## 方法与范围
 
 使用 React 18 的编程式 Profiler 和浏览器 DevTools Protocol 的 Performance / Tracing 接口，保留 `evidence/performance/react-profiler.json` 与 `devtools-trace.json`。采集在开发构建、StrictMode、无头 Edge 158.0.4370.61、本机默认种子数据下进行。未声称打开并手动录制过 React DevTools 扩展。
