@@ -2,7 +2,13 @@ import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { mkdir } from 'node:fs/promises';
 
-const evidence = 'docs/xunan/evidence/screenshots';
+const evidence = `${process.env.EVIDENCE_DIR || 'docs/xunan/evidence/round-2'}/screenshots`;
+
+function waitForTeamImplementation(placeholder: boolean, reason: string) {
+  if (process.env.REQUIRE_TEAM_FLOWS === '1')
+    expect(placeholder, reason).toBe(false);
+  test.skip(placeholder, reason);
+}
 
 async function capture(page: Page, name: string) {
   await mkdir(evidence, { recursive: true });
@@ -23,7 +29,7 @@ test('流程一 发布→大厅→详情报名→日程（等待发起表单联�
     .locator('main')
     .getByRole('link', { name: '发布活动', exact: true })
     .click();
-  test.skip(
+  waitForTeamImplementation(
     await page.getByText('活动表单待接入。', { exact: true }).isVisible(),
     '基线的发布表单为李本灏负责的占位页；本链路尚未通过，不使用 API 注入冒充 UI 发布。',
   );
@@ -147,7 +153,7 @@ test('流程三 冲突隐藏→显式查看→详情拦阻→退出原活动→�
 test('流程四 发起者取消→通知→冲突释放（等待管理台联调）', async ({ page }) => {
   await page.getByLabel('演示用户', { exact: true }).selectOption('xu-nan');
   await page.getByRole('link', { name: '发起管理', exact: true }).click();
-  test.skip(
+  waitForTeamImplementation(
     await page.getByText('暂无已发布活动。', { exact: true }).isVisible(),
     '基线管理台尚未接入本人活动和取消弹窗，不能宣称完整 UI 链路已经通过。',
   );
