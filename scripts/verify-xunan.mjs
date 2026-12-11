@@ -147,7 +147,7 @@ const checkDetails = summary.checks
   .join('\n');
 await appendFile(
   traceFile,
-  `\n## ${timestamp} 北京时间 自动验证\n\n作者：徐楠。\n\n${checkDetails}\n\n汇总：${summary.status}；浏览器通过 ${summary.browser?.expected || 0} 项、待联调 ${skipped} 项、失败 ${summary.browser?.unexpected || 0} 项。\n\n本地原始结果：${environment.EVIDENCE_DIR}。本条记录不上传 GitHub。\n`,
+  `\n## ${timestamp} 验证\n\n${checkDetails}\n\n结果：${summary.status}；浏览器通过 ${summary.browser?.expected || 0} 项、待联调 ${skipped} 项、失败 ${summary.browser?.unexpected || 0} 项。\n\n原始结果：${environment.EVIDENCE_DIR}。\n`,
 );
 process.stdout.write(
   `\n结果：${summary.status}；浏览器待联调 ${skipped} 项。证据：${environment.EVIDENCE_DIR}\n`,
