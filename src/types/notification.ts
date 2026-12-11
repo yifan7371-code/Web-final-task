@@ -1,5 +1,8 @@
 export type NotificationType =
-  'waitlist_promoted' | 'waitlist_expired_1h' | 'activity_cancelled';
+  | 'waitlist_promoted'
+  | 'waitlist_expired_1h'
+  | 'waitlist_skipped_conflict'
+  | 'activity_cancelled';
 
 export interface NotificationItem {
   id: string;

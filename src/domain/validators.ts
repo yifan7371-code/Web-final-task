@@ -233,6 +233,7 @@ function isNotificationType(value: unknown): value is NotificationType {
   return (
     value === 'waitlist_promoted' ||
     value === 'waitlist_expired_1h' ||
+    value === 'waitlist_skipped_conflict' ||
     value === 'activity_cancelled'
   );
 }

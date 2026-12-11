@@ -233,6 +233,7 @@ describe('候补清退和替补', () => {
       { userId: second.id, status: 'enrolled' },
     ]);
     expect(change.snapshot.notifications).toMatchObject([
+      { userId: second.id, type: 'waitlist_skipped_conflict' },
       { userId: third.id, type: 'waitlist_promoted' },
     ]);
   });

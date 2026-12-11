@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
 
-import { createElement } from 'react';
+import { act, createElement } from 'react';
 import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import { MemoryRouter } from 'react-router-dom';
 import { expect, test } from 'vitest';
 import { App } from '@/App';
+import { resetDemoData } from '@/services/mockApi';
 
 function renderRoute(path: string) {
   const container = document.createElement('div');
@@ -40,14 +41,24 @@ test('活动大厅渲染语义化布局和四个核心导航入口', () => {
   }
 });
 
-test('活动详情通过动态路由参数显示活动编号', () => {
-  const { container, unmount } = renderRoute('/activities/demo-01');
+test('活动详情通过动态路由加载真实活动内容', async () => {
+  localStorage.clear();
+  await resetDemoData(Date.now());
+  const { container, unmount } = renderRoute('/activities/activity-club');
 
   try {
-    expect(container.querySelector('main h1')?.textContent).toBe('活动详情');
-    expect(container.querySelector('main dd')?.textContent).toBe('demo-01');
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(container.querySelector('main h1')?.textContent).toBe(
+      '摄影社漫游校园',
+    );
+    expect(container.querySelector('main')?.textContent).toContain(
+      '实时报名与候补名单',
+    );
   } finally {
     unmount();
+    localStorage.clear();
   }
 });
 

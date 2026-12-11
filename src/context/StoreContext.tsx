@@ -9,16 +9,25 @@ import {
 import type { ReactNode } from 'react';
 import * as mockApi from '@/services/mockApi';
 import type {
+  Activity,
   ApiResult,
+  CreateActivityInput,
   EnrollmentRecord,
   NotificationItem,
   StoreSnapshot,
+  UpdateActivityPatch,
 } from '@/types';
 import { useSession } from './SessionContext';
 
 interface StoreContextValue {
   snapshot: StoreSnapshot | null;
   error: string;
+  createActivity: (input: CreateActivityInput) => Promise<ApiResult<Activity>>;
+  updateActivity: (
+    id: string,
+    patch: UpdateActivityPatch,
+  ) => Promise<ApiResult<Activity>>;
+  cancelActivity: (id: string, reason: string) => Promise<ApiResult<Activity>>;
   enrollOrWaitlist: (
     activityId: string,
   ) => Promise<ApiResult<EnrollmentRecord>>;
@@ -88,6 +97,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       value={{
         snapshot,
         error,
+        createActivity: (input) =>
+          mutate((at) => mockApi.createActivity(input, currentUser, at)),
+        updateActivity: (id, patch) =>
+          mutate((at) => mockApi.updateActivity(id, patch, currentUser, at)),
+        cancelActivity: (id, reason) =>
+          mutate((at) => mockApi.cancelActivity(id, reason, currentUser, at)),
         enrollOrWaitlist: (id) =>
           mutate((at) => mockApi.enrollOrWaitlist(id, currentUser, at)),
         withdrawEnrollment: (id) =>

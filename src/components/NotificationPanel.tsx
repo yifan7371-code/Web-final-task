@@ -9,6 +9,7 @@ import type { Feedback } from './FeedbackMessage';
 const notificationLabels: Record<NotificationType, string> = {
   waitlist_promoted: '候补替补成功',
   waitlist_expired_1h: '候补自动取消',
+  waitlist_skipped_conflict: '候补递补跳过',
   activity_cancelled: '活动取消',
 };
 

@@ -1,14 +1,12 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { countActivityEnrollments, isWaitlistOpen } from '@/domain/enrollment';
-import type { Activity, StoreSnapshot } from '@/types';
 import {
-  CATEGORY_LABELS,
-  formatActivityRange,
-  getWaitlistPosition,
-} from './activityPresentation';
+  getActivityAvailability,
+  getEnrollmentAction,
+} from './activityAvailability';
+import type { Activity, StoreSnapshot } from '@/types';
+import { CATEGORY_LABELS, formatActivityRange } from './activityPresentation';
 import { EnrollmentAction } from './EnrollmentAction';
-import type { EnrollmentActionKind } from './EnrollmentAction';
 import type { Feedback } from './FeedbackMessage';
 
 const defaultCover = `${import.meta.env.BASE_URL}covers/default.svg`;
@@ -28,73 +26,6 @@ interface ActivityCardProps {
   onFeedback: (feedback: Feedback) => void;
 }
 
-function getCardAvailability({
-  activity,
-  conflicts,
-  snapshot,
-  userId,
-  now,
-}: Omit<ActivityCardProps, 'onFeedback'>) {
-  const enrolled = countActivityEnrollments(snapshot, activity.id, 'enrolled');
-  const waitlisted = countActivityEnrollments(
-    snapshot,
-    activity.id,
-    'waitlisted',
-  );
-  const position = getWaitlistPosition(
-    snapshot.enrollments,
-    activity.id,
-    userId,
-  );
-  const isEnrolled = snapshot.enrollments.some(
-    (record) =>
-      record.activityId === activity.id &&
-      record.userId === userId &&
-      record.status === 'enrolled',
-  );
-  const hasStarted = now >= activity.startTime;
-  const hasConflict = conflicts.length > 0;
-  let label = enrolled >= activity.capacity ? '名额已满' : '可报名';
-
-  if (hasConflict) label = '时间冲突';
-  if (hasStarted) label = '已开始';
-  if (isEnrolled) label = '已报名';
-  if (position > 0) label = `候补第 ${position} 位`;
-  if (activity.status === 'cancelled') label = '已取消';
-
-  return {
-    enrolled,
-    waitlisted,
-    position,
-    isEnrolled,
-    hasStarted,
-    hasConflict,
-    label,
-  };
-}
-
-function getAction(
-  activity: Activity,
-  now: number,
-  state: ReturnType<typeof getCardAvailability>,
-): {
-  kind?: EnrollmentActionKind;
-  reason?: string;
-} {
-  if (activity.status === 'cancelled') {
-    return { reason: `取消原因：${activity.cancelReason ?? '未提供'}` };
-  }
-  if (state.hasStarted) return { reason: '活动已开始。' };
-  if (state.isEnrolled) return { kind: 'withdraw' };
-  if (state.position > 0) return { kind: 'leave-waitlist' };
-  if (state.hasConflict) return { reason: '退出冲突活动后可报名或候补。' };
-  if (state.enrolled < activity.capacity) return { kind: 'enroll' };
-  if (!isWaitlistOpen(activity, now)) return { reason: '候补已关闭。' };
-  if (state.waitlisted >= activity.waitlistLimit)
-    return { reason: '候补名额已满。' };
-  return { kind: 'waitlist' };
-}
-
 export function ActivityCard(props: ActivityCardProps) {
   const { activity, conflicts, now, onFeedback } = props;
   const [failedCover, setFailedCover] = useState<string | null>(null);
@@ -102,8 +33,8 @@ export function ActivityCard(props: ActivityCardProps) {
     failedCover === activity.coverUrl
       ? defaultCover
       : localCoverUrl(activity.coverUrl);
-  const availability = getCardAvailability(props);
-  const action = getAction(activity, now, availability);
+  const availability = getActivityAvailability(props);
+  const action = getEnrollmentAction(activity, now, availability);
 
   return (
     <article className="activity-card" data-state={activity.status}>

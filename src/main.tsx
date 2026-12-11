@@ -2,10 +2,12 @@ import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import { App } from '@/App';
+import { recordRender } from '@/dev/renderProfile';
 import '@/styles/tokens.css';
 import '@/styles/base.css';
 import '@/styles/layout.css';
 import '@/styles/activities.css';
+import '@/styles/detail.css';
 
 const root = document.getElementById('root');
 
@@ -16,10 +18,23 @@ if (!root) {
 const title = import.meta.env.VITE_APP_TITLE?.trim() || '校园活动管理平台';
 document.title = title;
 
-createRoot(root).render(
+const application = (
   <React.StrictMode>
     <BrowserRouter basename={import.meta.env.BASE_URL}>
       <App title={title} />
     </BrowserRouter>
-  </React.StrictMode>,
+  </React.StrictMode>
+);
+
+const profiling =
+  import.meta.env.DEV &&
+  new URLSearchParams(location.search).get('profile') === '1';
+createRoot(root).render(
+  profiling ? (
+    <React.Profiler id="campus-app" onRender={recordRender}>
+      {application}
+    </React.Profiler>
+  ) : (
+    application
+  ),
 );

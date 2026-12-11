@@ -113,7 +113,7 @@ function applyEnrollmentChanges(
   changes: EnrollmentRecord[],
   notifications: NotificationItem[],
 ): StoreSnapshot {
-  if (changes.length === 0) return snapshot;
+  if (changes.length === 0 && notifications.length === 0) return snapshot;
   const byId = new Map(changes.map((record) => [record.id, record]));
   return {
     ...snapshot,
@@ -229,21 +229,72 @@ export function enrollOrWaitlist(
   };
 }
 
-function findEligibleWaitlistRecord(
+function notifySkippedConflict(
   snapshot: StoreSnapshot,
   activity: Activity,
+  record: EnrollmentRecord,
+  conflicts: Activity[],
+  now: number,
 ) {
-  return snapshot.enrollments
+  const notification = makeNotification(
+    record,
+    'waitlist_skipped_conflict',
+    `《${activity.title}》本轮递补因与已报名的${conflicts.map(({ title }) => `《${title}》`).join('、')}时间冲突而跳过。您的候补资格保留，可先退出冲突活动。`,
+    now,
+  );
+  if (snapshot.notifications.some(({ id }) => id === notification.id))
+    return snapshot;
+  return applyEnrollmentChanges(snapshot, [], [notification]);
+}
+
+function promoteAvailableSeats(
+  snapshot: StoreSnapshot,
+  activity: Activity,
+  now: number,
+) {
+  if (!isWaitlistOpen(activity, now)) return snapshot;
+  const queue = snapshot.enrollments
     .filter(
       (record) =>
         record.activityId === activity.id && record.status === 'waitlisted',
     )
-    .sort((left, right) => left.createdAt - right.createdAt)
-    .find(
-      (record) =>
-        findConflictingActivities(snapshot, record.userId, activity).length ===
-        0,
+    .sort((left, right) => left.createdAt - right.createdAt);
+  let updated = snapshot;
+  for (const record of queue) {
+    if (
+      countActivityEnrollments(updated, activity.id, 'enrolled') >=
+      activity.capacity
+    )
+      break;
+    const conflicts = findConflictingActivities(
+      updated,
+      record.userId,
+      activity,
     );
+    if (conflicts.length > 0) {
+      updated = notifySkippedConflict(
+        updated,
+        activity,
+        record,
+        conflicts,
+        now,
+      );
+      continue;
+    }
+    updated = applyEnrollmentChanges(
+      updated,
+      [{ ...record, status: 'enrolled', updatedAt: now }],
+      [
+        makeNotification(
+          record,
+          'waitlist_promoted',
+          `您已替补报名《${activity.title}》。`,
+          now,
+        ),
+      ],
+    );
+  }
+  return updated;
 }
 
 export function withdrawEnrollment(
@@ -268,26 +319,13 @@ export function withdrawEnrollment(
     status: 'withdrawn',
     updatedAt: now,
   };
-  const candidate =
-    existing.status === 'enrolled' && isWaitlistOpen(activity.data, now)
-      ? findEligibleWaitlistRecord(snapshot, activity.data)
-      : undefined;
-  const changes: EnrollmentRecord[] = candidate
-    ? [withdrawn, { ...candidate, status: 'enrolled', updatedAt: now }]
-    : [withdrawn];
-  const notifications = candidate
-    ? [
-        makeNotification(
-          candidate,
-          'waitlist_promoted',
-          `您已替补报名《${activity.data.title}》。`,
-          now,
-        ),
-      ]
-    : [];
+  const updated = applyEnrollmentChanges(snapshot, [withdrawn], []);
 
   return {
-    snapshot: applyEnrollmentChanges(snapshot, changes, notifications),
+    snapshot:
+      existing.status === 'enrolled'
+        ? promoteAvailableSeats(updated, activity.data, now)
+        : updated,
     result: { ok: true, data: withdrawn },
   };
 }
@@ -315,12 +353,13 @@ export function createActivity(
 }
 
 export function updateActivity(
-  snapshot: StoreSnapshot,
+  beforeSweep: StoreSnapshot,
   id: string,
   patch: UpdateActivityPatch,
   user: DemoUser,
   now: number,
 ): StoreChange<Activity> {
+  const snapshot = sweepExpiredWaitlists(beforeSweep, now);
   const owned = getOwnedUpcomingActivity(snapshot, id, user, now);
   if (!owned.ok) return { snapshot, result: owned };
 
@@ -346,12 +385,16 @@ export function updateActivity(
 
   const activity = { ...owned.data, ...fields.data };
   return {
-    snapshot: {
-      ...snapshot,
-      activities: snapshot.activities.map((item) =>
-        item.id === id ? activity : item,
-      ),
-    },
+    snapshot: promoteAvailableSeats(
+      {
+        ...snapshot,
+        activities: snapshot.activities.map((item) =>
+          item.id === id ? activity : item,
+        ),
+      },
+      activity,
+      now,
+    ),
     result: { ok: true, data: activity },
   };
 }
