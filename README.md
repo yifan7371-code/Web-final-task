@@ -4,6 +4,7 @@
 
 - **小组成员**：柳一帆、徐楠、李本灏（3 人）
 - **仓库地址**：https://github.com/yifan7371-code/Web-final-task
+- [在线演示](https://komorebi-g.github.io/campus-activity-demo/) · [一周日程](https://komorebi-g.github.io/campus-activity-demo/schedule) · [校园讲坛详情](https://komorebi-g.github.io/campus-activity-demo/activities/1)
 
 ## 项目简介
 
@@ -16,7 +17,7 @@
 
 ## 技术栈（第 1—14 周课内范围）
 
-- **界面与路由**：React 18（函数组件、Hooks、自定义 Hook、拆分 Context）+ React Router（`BrowserRouter`）
+- **界面与路由**：React 18（函数组件、Hooks、自定义 Hook、拆分 Context）+ React Router（常规构建用 `BrowserRouter`，GitHub Pages 构建用 `HashRouter`）
 - **语言与样式**：TypeScript（`strict: true`）+ 原生 CSS3（CSS 变量、Flex、Grid、移动优先媒体查询）
 - **工程与数据**：Vite + 独立 Mock API（`localStorage` 持久化 + 手写运行时类型守卫与损坏恢复）
 - **规范与测试**：ESLint（`no-explicit-any`、`complexity <= 10`、`max-depth <= 3`、`noInlineConfig: true`）+ Prettier + Vitest（+ `jsdom`）+ React Profiler / DevTools
@@ -32,7 +33,7 @@
 ### 安装与运行
 
 ```bash
-npm install
+npm ci
 npm run dev
 ```
 
@@ -50,14 +51,26 @@ npm run format:check  # Prettier 格式检查
 npm run test          # Vitest 单元测试与组件交互测试
 npm run build         # TypeScript 类型检查 + Vite 生产构建（tsc --noEmit && vite build）
 npm run preview       # 本地预览 dist/ 构建产物
+npm run build:pages   # 生成部署到 /campus-activity-demo/ 的静态产物
 ```
 
 ## 演示与调试说明
 
-顶部导航栏内置了演示控制工具，方便测试多人并发场景和时间边界：
+每个浏览器用 localStorage 保存一份演示数据。请在同一标签页切换身份，其他设备无法看到本机新增的活动。演示身份没有真实鉴权。重置会清除本浏览器中的活动改动、报名和通知。
 
 - **演示用户切换**：支持在预设校园用户间一键切换，实时同步大厅冲突状态、一周日程与未读通知数。
 - **模拟时钟与重置**：支持快进 20 分钟 / 1 小时（可直接触发 75 分钟后开场的种子活动进入 1 小时清退边界）、恢复当前时间，以及一键重置演示数据（同步复位时钟为当前真实时间）。
+
+### 从发起管理演示两条流程
+
+1. 柳一帆发布一场明天举办、名额为 1 的活动。切换徐楠报名，再切陈悦候补。柳一帆把上限改为 2，展开名单确认两人已报名，切回陈悦检查递补通知和日程。若明天属于下一周，先翻周。
+2. 重置演示数据后，柳一帆在大厅勾选显示冲突活动，查看篮球训练与讲坛冲突。切徐楠在发起管理中取消讲坛，填写原因并确认。切回柳一帆，在一周日程查看通知和取消状态，再从大厅报名篮球训练。
+
+### 部署与刷新
+
+普通构建需把前端路由回退到 `index.html`。线上采用 02 文档 ADR-02 的备用方案。运行 `npm run build:pages` 后，只发布 `dist/` 内容（含 `.nojekyll`）到演示仓库根目录。该仓库与本仓库分离，推送源码不会自动更新线上版本。无需向仓库提交凭据、测试数据或个人报告。
+
+`vite.config.ts` 为日程、管理、预置活动等入口生成静态页面，进入后转到对应的哈希路由。`/activities/1` 指向预置讲坛。新建活动使用浏览器地址栏实际生成的 `/#/activities/…` 地址，刷新仍由站点首页加载。线上已验证日程、讲坛、管理台、发布、编辑及新建活动详情的打开与刷新。
 
 ## 目录结构
 
@@ -69,21 +82,22 @@ campus-activity-hub/
 │   ├── domain/            # 纯函数领域逻辑（冲突、报名候补、筛选、周日程、运行时校验）
 │   ├── services/          # Mock API 异步封装、种子数据与 localStorage 损坏降级
 │   ├── context/           # SessionContext（用户与时钟）与 StoreContext（业务共享状态）
+│   ├── hooks/             # 发布和编辑共用的受控表单、校验及保存逻辑
 │   ├── components/        # 公共导航、活动卡片、筛选栏、日程卡片、通知面板等组件
 │   ├── pages/             # 路由页面（大厅、详情、一周日程、发起管理、发布/编辑、404）
 │   └── styles/            # 原生 CSS（设计令牌、基础样式、布局与业务页面样式）
 └── tests/
-    ├── unit/              # Vitest 领域与组件交互测试（当前 11 组 115 条）
+    ├── unit/              # Vitest 领域与组件交互测试（当前 13 组 134 条）
     └── e2e/               # Playwright 跨页流程与 React Profiler / DevTools 轨迹采集
 ```
 
 ## 当前进度与团队分工
 
-| 成员       | 负责内容与分支                                                                                                                                                                                                                | 当前状态                                       | 交叉审查责任                                                 |
-| ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- | ------------------------------------------------------------ |
-| **柳一帆** | 工程骨架、ESLint/Prettier 规范门禁、TS 契约、领域/Mock API 持久化底座、双 Context、活动大厅筛选/防冲突、一周日程与通知及首批 86 条单测（`main`、`feature/domain-and-mock-api`、`feature/hall-and-schedule`）                  | 已完成并合入 `main`                            | 审查徐楠提交的详情页、扩容递补与自动化流程测试               |
-| **徐楠**   | 活动详情页（图文、进度条、FIFO 名单、冲突与取消原因、非法 `:id` 兜底）、`StoreContext` 新建/编辑/取消动作与扩容 FIFO 递补、跨页脚本及 React Profiler 核查（`codex/xunan-activity-detail`，Codex 辅助）                        | 首轮实现与本地验证完成，2 条 UI 链路待队友联调 | 审查李本灏的表单/配图、取消弹窗与部署：待对应实现可用        |
-| **李本灏** | 发起管理工作台、取消二次确认与原因弹窗、发布/编辑表单（自定义 Hook + 三合一封面图 ≤ 200KB）、对应样式与组件测试、全站 a11y 五条线/375px 适配核查及线上静态部署验收（`feature/organizer-and-form`、`feature/a11y-and-deploy`） | 待基于 `main` 切分支开发                       | 审查柳一帆提交的工程底座、大厅冲突开关、周日程与时钟重置联动 |
+| 成员       | 负责内容与分支                                                                                                                                                                                                                | 当前状态                          | 交叉审查责任                                             |
+| ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------- | -------------------------------------------------------- |
+| **柳一帆** | 工程骨架、ESLint/Prettier 规范门禁、TS 契约、领域/Mock API 持久化底座、双 Context、活动大厅筛选/防冲突、一周日程与通知及首批 86 条单测（`main`、`feature/domain-and-mock-api`、`feature/hall-and-schedule`）                  | 已完成并合入 `main`               | 审查徐楠提交的详情页、扩容递补与自动化流程测试           |
+| **徐楠**   | 活动详情页（图文、进度条、FIFO 名单、冲突与取消原因、非法 `:id` 兜底）、`StoreContext` 新建/编辑/取消动作与扩容 FIFO 递补、跨页脚本及 React Profiler 核查（`codex/xunan-activity-detail`，Codex 辅助）                        | 已合入 main，发布和取消流程已联调 | 审查李本灏的表单、配图、取消弹窗与部署，待复核           |
+| **李本灏** | 发起管理工作台、取消二次确认与原因弹窗、发布/编辑表单（自定义 Hook + 三合一封面图 ≤ 200KB）、对应样式与组件测试、全站 a11y 五条线/375px 适配核查及线上静态部署验收（`feature/organizer-and-form`、`feature/a11y-and-deploy`） | 代码和线上验收完成，待组内审查    | 核查大厅冲突开关、周日程、时钟重置与存储恢复，记录见下文 |
 
 ### 协作提交规范
 
@@ -91,18 +105,32 @@ campus-activity-hub/
 2. 提交前务必本地跑通 `npm run lint`、`npm run format:check`、`npm run test` 和 `npm run build`（全部退出码 0）。
 3. 本仓库启用了 ESLint `noInlineConfig: true`，禁止使用注释临时关闭规则；合并回 `main` 前需由对应组员完成交叉代码审查。
 
-### 徐楠个人实现与验证
+### 李本灏的实现与交叉核查（Codex 辅助，2026-12-22）
+
+`feature/a11y-and-deploy` 从 `feature/organizer-and-form` 接续开发，包含前一分支的全部提交。可对照 `main` 一次审查。发起管理与取消见 `f123873`，表单与封面见 `c28b609`，组件和真实按钮流程见 `a384c45`，改期保护见 `9560c1c`，窄屏、无障碍及存储提示见 `e306b33`，部署见 `a06c94c`。
+
+- 对照柳一帆的筛选、日程和会话逻辑，核查默认隐藏冲突、显式显示、日程跨周与已取消记录、快进和重置。发现损坏的缓存会自动恢复但页面没有告知。修正后写入无效 JSON 再刷新，页面仍可用并提示已恢复，重置后提示消失。见 `tests/e2e/accessibility.spec.ts`。
+- 编辑时间也会影响既有报名者。调整摄影社时间与已报名的分享会重叠时，保存失败且原时段保留。前一场结束的同一时刻开始允许保存。见 `tests/unit/reschedule.test.ts` 和 `tests/e2e/organizer.spec.ts`。
+- `npm run verify:team` 通过 ESLint、Prettier、类型检查、生产构建、134 条 Vitest 和 23 项 Playwright 检查，无跳过。覆盖发布、报名、候补递补、冲突改报、取消与通知。通过 Windows Edge 的 375、640、1360 像素视口核查 7 种页面及关键控件，另查取消和封面切换状态。视口模拟不能代替真机或读屏测试。
+
+### 测试命令与徐楠的阶段记录
 
 模块、实现决策和队友交接见 [徐楠模块说明](docs/xunan/README.md)。开发过程与时间仅记在本地 `.local/徐楠工作留痕.md`，不上传 GitHub。
 
-最新 Vitest 为 **115 条通过**；浏览器套件为 **11 项通过、2 项待联调跳过**。其中两项通过用例使用 API 准备取消或扩容状态，仅验证页面展示；完整发布与取消按钮流程仍依赖李本灏的表单和管理台。当前没有线上部署验收结论。
+徐楠阶段记录的 115 条 Vitest、11 项浏览器通过和 2 项待联调对应先前版本。当前集成结果见上文，两个原先依赖管理页面的流程已改用真实按钮操作。
 
 ```bash
-npx playwright install chromium  # 首次使用下载测试浏览器
-npm run test:e2e                # 真实浏览器跨页流程，自动启动并关闭 Vite
-npm run test:perf               # 仅性能采集，保存 React Profiler 和 DevTools 原始轨迹
-npm run verify:xunan           # 一键检查并创建新的证据目录，待联调汇总为 partial
-npm run verify:team            # 完整团队验收门禁，未实现页面明确失败
+npm run test:e2e      # 浏览器跨页流程，自动管理 Vite 服务器
+npm run test:perf     # 仅性能采集
+npm run verify:xunan  # 保留原有阶段核查入口
+npm run verify:team   # 完整集成检查，要求跨页流程全部可用
+```
+
+原生环境需先准备 Playwright 支持的浏览器。在 WSL 中使用独立的 Windows Edge 调试实例。已安装本机 Edge 启动工具时可运行以下命令，其他机器请将地址替换为自己已启动的专用 Edge 的 CDP 地址。
+
+```bash
+node "${CODEX_HOME:-$HOME/.codex}/skills/wsl-windows-edge/scripts/edge.mjs" start
+EDGE_CDP_URL=http://127.0.0.1:9334 npm run verify:team
 ```
 
 本机也可在 PowerShell 设置 `$env:PLAYWRIGHT_CHANNEL='msedge'` 后使用已安装的 Edge。测试依赖仅用于开发，不引入生产 UI 库。HTML 报告位于 `playwright-report/index.html`，回放轨迹位于 `test-results/`，一键验证原始输出位于 `.local/evidence/`；这些本地文件均不上传。
