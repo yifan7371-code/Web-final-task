@@ -71,3 +71,115 @@ test('管理台只显示本人发起的活动，名单按先后排列，键盘�
     await page.getByRole('link', { name: '发起管理' }).click();
   }
 });
+
+test('扩容前校验候补人数下限，实际保存后两人转正，缩容不能挤掉已报者', async ({
+  page,
+}) => {
+  const card = page.getByRole('article').filter({ hasText: '摄影社漫游校园' });
+  await card.getByRole('link', { name: '编辑活动' }).click();
+  const save = page.getByRole('button', { name: '保存修改' });
+  await page.getByLabel('候补人数上限').fill('1');
+  await save.click();
+  await expect(page.getByRole('alert')).toContainText('不能小于当前候补人数');
+  await page.getByLabel('候补人数上限').fill('3');
+  await page.getByLabel('报名人数上限').fill('3');
+  await save.click();
+  await expect(card).toContainText('报名 3/3');
+  await expect(card).toContainText('候补 0/3');
+  await card.locator('summary').click();
+  await expect(
+    card.getByRole('region', { name: '已报名名单' }).locator('li'),
+  ).toHaveText(['徐楠', '林子涵', '陈悦']);
+  await capture(page, 'expansion');
+  await card.getByRole('link', { name: '编辑活动' }).click();
+  await page.getByLabel('报名人数上限').fill('2');
+  await save.click();
+  await expect(page.getByRole('alert')).toContainText('不能小于当前已报名人数');
+  await capture(page, 'capacity-error');
+  await page.getByLabel('演示用户').selectOption('chen-yue');
+  await expect(page.getByRole('alert')).toContainText('只有活动发起者');
+  await expect(save).toHaveCount(0);
+  await page.getByRole('link', { name: /一周日程/ }).click();
+  await expect(page.locator('.notifications-panel')).toContainText(
+    '候补替补成功',
+  );
+  await expect(
+    page.locator('.schedule-card').filter({ hasText: '摄影社漫游校园' }),
+  ).toContainText('已报名');
+});
+
+test('375px 真正上传封面，拒绝伪图片和超限文件，恰好 200 KB 可保存和刷新', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.getByRole('main').getByRole('link', { name: '发布活动' }).click();
+  const submit = page.getByRole('button', { name: '发布活动' });
+  await submit.click();
+  await expect(page.getByLabel('活动标题')).toBeFocused();
+  await page.getByLabel('活动标题').fill('校园阅读交流会');
+  await page.getByLabel('活动地点').fill('图书馆一楼');
+  await page
+    .getByLabel('活动描述')
+    .fill('带上一本最近读过的书，分享一段喜欢的文字。');
+  const preview = page.locator('.cover-panel .detail-cover');
+  const image = await preview.screenshot();
+  const limit = 200 * 1024;
+  // 使用从真实图片截取的 PNG，补齐字节数以精确验证两侧的限制。
+  const png = Buffer.concat([image, Buffer.alloc(limit - image.length)]);
+  await page.getByRole('button', { name: '本地上传' }).click();
+  const upload = page.getByLabel('本地图片', { exact: true });
+  const file = { name: 'book.png', mimeType: 'image/png' };
+  await upload.setInputFiles({ ...file, buffer: Buffer.from('不是图片') });
+  await expect(page.getByRole('alert')).toContainText('损坏');
+  await upload.setInputFiles({
+    ...file,
+    buffer: Buffer.concat([png, Buffer.alloc(1)]),
+  });
+  await expect(page.getByRole('alert')).toContainText('超过 200 KB');
+  await submit.click();
+  await expect(upload).toBeFocused();
+  await capture(page, 'oversize-375');
+  await upload.setInputFiles({ ...file, buffer: png });
+  await expect(page.locator('.file-ready')).toBeVisible();
+  await page.getByLabel('封面替代文本（选填）').fill('打开的书本与蓝色书签');
+  await submit.click();
+  await expect(
+    page.getByRole('link', { name: '校园阅读交流会' }),
+  ).toBeVisible();
+  await page.reload();
+  const saved = page.getByRole('img', { name: '打开的书本与蓝色书签' });
+  await expect(saved).toHaveAttribute('src', /^data:image\/png;base64,/);
+  await expect
+    .poll(() => saved.evaluate((img: HTMLImageElement) => img.naturalWidth))
+    .toBeGreaterThan(0);
+  await capture(page, 'uploaded-375');
+});
+
+test('链接模式只收 HTTP(S)，图片加载失败时回退，编辑保留原链接和替代文本', async ({
+  page,
+}) => {
+  await page.goto('/organizer/activity-club/edit');
+  await page.getByRole('button', { name: '图片链接' }).click();
+  const url = page.getByLabel('封面图片链接');
+  const save = page.getByRole('button', { name: '保存修改' });
+  await url.fill('file:///tmp/club.jpg');
+  await save.click();
+  await expect(page.getByRole('alert')).toContainText('有效图片链接');
+  const address = 'https://img.example.invalid/missing.jpg';
+  await page.route(address, (route) => route.abort());
+  await url.fill(address);
+  await expect(page.getByText('图片未能加载', { exact: false })).toBeVisible();
+  await save.click();
+  await expect(
+    page.getByRole('img', { name: '《摄影社漫游校园》活动封面' }),
+  ).toHaveAttribute('src', '/covers/default.svg');
+  await page
+    .getByRole('article')
+    .filter({ hasText: '摄影社漫游校园' })
+    .getByRole('link', { name: '编辑活动' })
+    .click();
+  await expect(url).toHaveValue(address);
+  await expect(page.getByLabel('封面替代文本（选填）')).toHaveValue(
+    '《摄影社漫游校园》活动封面',
+  );
+});

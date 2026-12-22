@@ -4,12 +4,6 @@ import { mkdir } from 'node:fs/promises';
 
 const evidence = `${process.env.EVIDENCE_DIR || '.local/evidence/manual'}/screenshots`;
 
-function waitForTeamImplementation(placeholder: boolean, reason: string) {
-  if (process.env.REQUIRE_TEAM_FLOWS === '1')
-    expect(placeholder, reason).toBe(false);
-  test.skip(placeholder, reason);
-}
-
 async function capture(page: Page, name: string) {
   await mkdir(evidence, { recursive: true });
   await page.screenshot({ path: `${evidence}/${name}.png`, fullPage: true });
@@ -23,17 +17,13 @@ test.beforeEach(async ({ page }) => {
   ).toBeVisible();
 });
 
-test('流程一 发布→大厅→详情报名→日程（等待发起表单联调）', async ({ page }) => {
+test('流程一 发布→大厅→详情报名→日程', async ({ page }) => {
   await page.getByRole('link', { name: '发起管理', exact: true }).click();
   await page
     .locator('main')
     .getByRole('link', { name: '发布活动', exact: true })
     .click();
-  waitForTeamImplementation(
-    await page.getByText('活动表单待接入。', { exact: true }).isVisible(),
-    '基线的发布表单为李本灏负责的占位页；本链路尚未通过，不使用 API 注入冒充 UI 发布。',
-  );
-  await page.getByLabel('活动标题', { exact: true }).fill('E2E 新发布活动');
+  await page.getByLabel('活动标题', { exact: true }).fill('前端无障碍工作坊');
   await page.getByLabel('活动分类', { exact: true }).selectOption('tech');
   await page.getByLabel('开始时间', { exact: true }).fill('2026-12-14T14:00');
   await page.getByLabel('结束时间', { exact: true }).fill('2026-12-14T15:00');
@@ -43,15 +33,31 @@ test('流程一 发布→大厅→详情报名→日程（等待发起表单联�
     .fill('通过真实表单发布的测试活动');
   await page.getByLabel('报名人数上限', { exact: true }).fill('8');
   await page.getByLabel('候补人数上限', { exact: true }).fill('2');
+  await page.getByRole('button', { name: '技术分享', exact: true }).click();
   await page.getByRole('button', { name: '发布活动', exact: true }).click();
+  await expect(page.locator('main')).toContainText('已发布，可在活动大厅查看');
+  await page.getByLabel('演示用户').selectOption('chen-yue');
   await page.getByRole('link', { name: '活动大厅', exact: true }).click();
-  await page.getByRole('link', { name: 'E2E 新发布活动', exact: true }).click();
+  await page.getByLabel('搜索活动').fill('无障碍工作坊');
+  await page.getByLabel('活动分类').selectOption('tech');
+  await expect(page.locator('.activity-card')).toHaveCount(1);
+  await page
+    .getByRole('link', { name: '前端无障碍工作坊', exact: true })
+    .click();
+  await expect(
+    page.getByRole('img', { name: '前端无障碍工作坊' }),
+  ).toHaveAttribute('src', '/covers/tech.svg');
   await page.getByRole('button', { name: '立即报名', exact: true }).click();
   await page
     .getByRole('link', { name: '查看我的一周日程', exact: true })
     .click();
   await page.getByRole('button', { name: '下一周', exact: true }).click();
-  await expect(page.locator('main')).toContainText('E2E 新发布活动');
+  const entry = page
+    .locator('.schedule-card')
+    .filter({ hasText: '前端无障碍工作坊' });
+  await expect(entry).toContainText('已报名');
+  await expect(entry).toContainText('创新工坊');
+  await capture(page, 'publish-to-schedule');
 });
 
 test('流程二 满员候补→退出 FIFO 递补→日程与站内通知', async ({ page }) => {
@@ -150,13 +156,13 @@ test('流程三 冲突隐藏→显式查看→详情拦阻→退出原活动→�
   ).toHaveCount(0);
 });
 
-test('流程四 发起者取消→通知→冲突释放（等待管理台联调）', async ({ page }) => {
+test('流程四 发起者取消→通知→冲突释放', async ({ page }) => {
+  await expect(page.locator('.filter-summary')).toContainText(
+    '已自动隐藏 1 场',
+  );
+  await expect(page.getByRole('link', { name: '篮球基础训练' })).toHaveCount(0);
   await page.getByLabel('演示用户', { exact: true }).selectOption('xu-nan');
   await page.getByRole('link', { name: '发起管理', exact: true }).click();
-  waitForTeamImplementation(
-    await page.getByText('暂无已发布活动。', { exact: true }).isVisible(),
-    '基线管理台尚未接入本人活动和取消弹窗，不能宣称完整 UI 链路已经通过。',
-  );
   const card = page
     .getByRole('article')
     .filter({ hasText: '校园讲坛：阅读与写作' });
@@ -177,6 +183,10 @@ test('流程四 发起者取消→通知→冲突释放（等待管理台联调�
     .getByRole('link', { name: '查看我的一周日程', exact: true })
     .click();
   await expect(page.locator('.notifications-panel')).toContainText('下雨改期');
+  await expect(
+    page.locator('.schedule-card').filter({ hasText: '校园讲坛' }),
+  ).toContainText('已取消');
+  await capture(page, 'cancel-to-schedule');
 });
 
 test('375px 详情无横向溢出，图片与 FIFO 名单可读，子路由刷新保留数据', async ({
