@@ -90,11 +90,10 @@ button {
 }
 
 .demo-tools {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: 1fr auto;
   align-items: center;
-  justify-content: space-between;
-  gap: 0.625rem 1rem;
+  gap: 0.5rem;
   padding-block-start: 0.75rem;
   border-block-start: 1px solid var(--color-border);
   color: var(--color-muted);
@@ -102,7 +101,6 @@ button {
 }
 
 .demo-user,
-.demo-clock,
 .clock-reading {
   display: flex;
   flex-wrap: wrap;
@@ -121,7 +119,7 @@ button {
 }
 
 .clock-reading {
-  margin-inline-end: 0.375rem;
+  justify-content: end;
 }
 
 .demo-tools .button,
@@ -129,8 +127,23 @@ button {
   min-block-size: 2.25rem;
 }
 
+.demo-clock {
+  display: contents;
+}
+
+.demo-clock .control-group {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-column: 1 / -1;
+}
+
 .demo-tools .action-feedback {
+  grid-column: 1 / -1;
   flex-basis: 100%;
+}
+
+.demo-tools :is(.button, select) {
+  padding-inline: 0.375rem;
 }
 
 .activity-results,
@@ -499,6 +512,25 @@ button {
 }
 
 @media (min-width: 40rem) {
+  .demo-tools,
+  .demo-clock,
+  .demo-clock .control-group {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .demo-tools {
+    justify-content: space-between;
+    gap: 0.625rem 1rem;
+  }
+  .clock-reading {
+    margin-inline-end: 0.375rem;
+  }
+  .demo-tools :is(.button, select) {
+    padding-inline: 0.625rem;
+  }
+
   .activity-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -522,4 +554,13 @@ button {
   .weekly-grid {
     grid-template-columns: repeat(7, minmax(0, 1fr));
   }
+}
+
+.storage-notice {
+  flex-basis: 100%;
+  grid-column: 1 / -1;
+  padding: 0.5rem 0.75rem;
+  background: var(--color-warning-bg);
+  color: var(--color-warning);
+  border-inline-start: 3px solid currentColor;
 }

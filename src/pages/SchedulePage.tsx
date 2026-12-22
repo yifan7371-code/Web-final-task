@@ -65,17 +65,19 @@ export function SchedulePage() {
             </div>
           </div>
           <div className="control-group schedule-filters">
-            <label className="check-field">
+            <label className="check-field" htmlFor="schedule-waitlisted">
               <input
                 type="checkbox"
+                id="schedule-waitlisted"
                 checked={showWaitlisted}
                 onChange={(event) => setShowWaitlisted(event.target.checked)}
               />
               <span>显示候补中活动</span>
             </label>
-            <label className="check-field">
+            <label className="check-field" htmlFor="schedule-cancelled">
               <input
                 type="checkbox"
+                id="schedule-cancelled"
                 checked={showCancelled}
                 onChange={(event) => setShowCancelled(event.target.checked)}
               />

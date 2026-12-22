@@ -67,7 +67,7 @@ const summary = {
   timezone: 'Asia/Shanghai',
   requireTeam,
   node: process.version,
-  author: '徐楠',
+  author: requireTeam ? '团队集成验证' : '徐楠',
   evidenceDirectory: environment.EVIDENCE_DIR,
   checks: [],
   status: 'running',
@@ -135,7 +135,11 @@ await writeFile(
   join(output, 'verification-summary.json'),
   JSON.stringify(summary, null, 2),
 );
-const traceFile = join(project, '.local', '徐楠工作留痕.md');
+const traceFile = join(
+  project,
+  '.local',
+  requireTeam ? '团队验证.md' : '徐楠工作留痕.md',
+);
 const timestamp = new Intl.DateTimeFormat('sv-SE', {
   timeZone: 'Asia/Shanghai',
   dateStyle: 'short',

@@ -1,6 +1,43 @@
+import type { Page } from '@playwright/test';
 import { expect, test } from './browser';
 import { mkdir, writeFile } from 'node:fs/promises';
 import type { RenderSample } from '../../src/dev/renderProfile';
+
+async function exercisePage(page: Page, path: string) {
+  if (path === '/') {
+    await page
+      .getByLabel('搜索活动', { exact: true })
+      .pressSequentially('校园');
+    await expect(page.locator('.activity-results')).toContainText(
+      '校园地图采集工作坊',
+    );
+  }
+  if (path.startsWith('/activities/')) {
+    await page.getByRole('button', { name: '立即报名', exact: true }).click();
+    await expect(page.locator('.detail-personal-state')).toContainText(
+      '已报名',
+    );
+  }
+  if (path === '/organizer') {
+    await page.getByRole('button', { name: '取消活动' }).first().click();
+    await page.getByLabel('取消原因').fill('模拟取消，保留活动');
+    await page.getByRole('button', { name: '保留活动' }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+  }
+  if (path === '/organizer/new') {
+    await page.getByLabel('活动标题').fill('体验交互');
+    await page.getByRole('button', { name: '社团文化', exact: true }).click();
+    await expect(page.locator('.cover-panel .detail-cover')).toHaveAttribute(
+      'src',
+      '/covers/club.svg',
+    );
+  }
+  if (path.endsWith('/edit')) {
+    await page.getByLabel('报名人数上限').fill('3');
+    await page.getByRole('button', { name: '保存修改' }).click();
+    await expect(page.locator('main')).toContainText('报名 3/3');
+  }
+}
 
 test('开发态显式开启 React Profiler 后产生真实渲染样本', async ({ page }) => {
   const directory = `${process.env.EVIDENCE_DIR || '.local/evidence/manual'}/performance`;
@@ -27,11 +64,16 @@ test('开发态显式开启 React Profiler 后产生真实渲染样本', async (
       title: '校园地图采集工作坊',
     },
     { path: '/schedule', state: '已实现', title: '一周日程' },
-    { path: '/organizer', state: '队友占位页，仅记录基线', title: '发起管理' },
+    { path: '/organizer', state: '已实现', title: '发起管理' },
     {
       path: '/organizer/new',
-      state: '队友占位页，仅记录基线',
+      state: '已实现',
       title: '发布活动',
+    },
+    {
+      path: '/organizer/activity-club/edit',
+      state: '已实现',
+      title: '编辑活动',
     },
   ];
   const metrics = [];
@@ -40,20 +82,7 @@ test('开发态显式开启 React Profiler 后产生真实渲染样本', async (
     await expect(page.getByRole('heading', { level: 1 })).toContainText(
       visit.title,
     );
-    if (visit.path === '/') {
-      await page
-        .getByLabel('搜索活动', { exact: true })
-        .pressSequentially('校园');
-      await expect(page.locator('.activity-results')).toContainText(
-        '校园地图采集工作坊',
-      );
-    }
-    if (visit.path.startsWith('/activities/')) {
-      await page.getByRole('button', { name: '立即报名', exact: true }).click();
-      await expect(page.locator('.detail-personal-state')).toContainText(
-        '已报名',
-      );
-    }
+    await exercisePage(page, visit.path);
     const recorded = await page.evaluate(() => window.__CAMPUS_PROFILE__ ?? []);
     expect(recorded.length).toBeGreaterThan(0);
     allSamples.push(...recorded);

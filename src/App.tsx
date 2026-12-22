@@ -1,4 +1,5 @@
-import { Route, Routes } from 'react-router-dom';
+import { useEffect, useRef } from 'react';
+import { Route, Routes, useLocation } from 'react-router-dom';
 import { AppHeader } from '@/components/AppHeader';
 import { SessionProvider } from '@/context/SessionContext';
 import { StoreProvider } from '@/context/StoreContext';
@@ -24,13 +25,36 @@ export function App({ title }: AppProps) {
 }
 
 function AppLayout({ title }: AppProps) {
+  const main = useRef<HTMLElement>(null);
+  const { pathname } = useLocation();
+  const lastPath = useRef(pathname);
+  useEffect(() => {
+    if (lastPath.current === pathname) return;
+    lastPath.current = pathname;
+    main.current?.focus({ preventScroll: true });
+    document.scrollingElement?.scrollTo(0, 0);
+  }, [pathname]);
   return (
     <div className="app-shell">
-      <a className="skip-link" href="#main-content">
+      <a
+        className="skip-link"
+        href="#main-content"
+        onClick={(event) => {
+          // 静态站使用哈希路由，跳到正文时不改写当前地址。
+          event.preventDefault();
+          main.current?.focus();
+          main.current?.scrollIntoView({ block: 'start' });
+        }}
+      >
         跳至主要内容
       </a>
       <AppHeader title={title} />
-      <main className="container site-main" id="main-content" tabIndex={-1}>
+      <main
+        ref={main}
+        className="container site-main"
+        id="main-content"
+        tabIndex={-1}
+      >
         <Routes>
           <Route path="/" element={<HallPage />} />
           <Route path="/activities/:id" element={<ActivityDetailPage />} />

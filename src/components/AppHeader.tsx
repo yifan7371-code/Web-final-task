@@ -85,7 +85,7 @@ function DemoTools() {
     advanceClock,
     restoreClock,
   } = useSession();
-  const { error, resetDemoData } = useStore();
+  const { error, storageNotice, resetDemoData } = useStore();
   const userSelectId = useId();
   const [resetting, setResetting] = useState(false);
   const [feedback, setFeedback] = useState<Feedback | null>(null);
@@ -177,6 +177,11 @@ function DemoTools() {
           </button>
         </div>
       </div>
+      {storageNotice && (
+        <p role="status" className="storage-notice">
+          {storageNotice}
+        </p>
+      )}
       <FeedbackMessage
         feedback={
           error && error !== dismissedError

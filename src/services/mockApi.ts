@@ -18,6 +18,7 @@ import type {
   UpdateActivityPatch,
 } from '@/types';
 import { createSeedSnapshot } from './seed';
+export { getStorageNotice } from './storage';
 import {
   loadStoreSnapshot,
   readStoredSnapshot,

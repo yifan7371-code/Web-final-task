@@ -77,10 +77,11 @@ export function FilterBar({ filters, onChange, onReset }: FilterBarProps) {
   return (
     <div className="filter-panel">
       <div className="filter-fields">
-        <label className="field filter-search">
+        <label className="field filter-search" htmlFor="hall-search">
           <span>搜索活动</span>
           <input
             type="search"
+            id="hall-search"
             placeholder="标题、地点或描述"
             value={filters.keyword}
             onChange={(event) => onChange({ keyword: event.target.value })}
@@ -108,9 +109,10 @@ export function FilterBar({ filters, onChange, onReset }: FilterBarProps) {
           重置筛选
         </button>
       </div>
-      <label className="check-field">
+      <label className="check-field" htmlFor="show-conflicts">
         <input
           type="checkbox"
+          id="show-conflicts"
           checked={filters.showConflicts}
           onChange={(event) =>
             onChange({ showConflicts: event.target.checked })

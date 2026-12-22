@@ -45,6 +45,7 @@ describe('种子和存储恢复', () => {
   test('首次读取创建活动清单，75 分钟活动可通过快进触发清退', async () => {
     const base = NOW + 60 * MINUTE;
     const initial = readResult(await mockApi.fetchStoreSnapshot(base));
+    expect(mockApi.getStorageNotice()).toBe('');
     expect(DEMO_USERS.map(({ name }) => name)).toEqual([
       '柳一帆',
       '徐楠',
@@ -96,6 +97,7 @@ describe('种子和存储恢复', () => {
       ok: true,
       data: expected,
     });
+    expect(mockApi.getStorageNotice()).toContain('已恢复演示数据');
     expect(localStorage.getItem(STORE_STORAGE_KEY)).toBe(
       JSON.stringify(expected),
     );
@@ -119,9 +121,11 @@ describe('种子和存储恢复', () => {
     expect(
       readResult(await mockApi.fetchStoreSnapshot(NOW)).activities[0].title,
     ).toBe('校园讲坛：阅读与写作');
+    expect(mockApi.getStorageNotice()).toContain('刷新可能丢失');
     read.mockRestore();
     write.mockRestore();
     const recovered = readResult(await mockApi.fetchStoreSnapshot(NOW));
+    expect(mockApi.getStorageNotice()).toBe('');
     expect(localStorage.getItem(STORE_STORAGE_KEY)).toBe(
       JSON.stringify(recovered),
     );

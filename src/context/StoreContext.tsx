@@ -22,6 +22,7 @@ import { useSession } from './SessionContext';
 interface StoreContextValue {
   snapshot: StoreSnapshot | null;
   error: string;
+  storageNotice: string;
   createActivity: (input: CreateActivityInput) => Promise<ApiResult<Activity>>;
   updateActivity: (
     id: string,
@@ -55,6 +56,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const { now, currentUser, getEffectiveNow } = useSession();
   const [snapshot, setSnapshot] = useState<StoreSnapshot | null>(null);
   const [error, setError] = useState('');
+  const [storageNotice, setStorageNotice] = useState('');
   const requests = useRef<Promise<unknown>>(Promise.resolve());
 
   // 同一页面的读写依次执行，确保较早的快照不会覆盖后完成的操作。
@@ -66,6 +68,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const publish = useCallback((result: ApiResult<StoreSnapshot>) => {
     if (result.ok) setSnapshot(result.data);
+    setStorageNotice(mockApi.getStorageNotice());
     setError(result.ok ? '' : result.error);
     return result;
   }, []);
@@ -97,6 +100,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       value={{
         snapshot,
         error,
+        storageNotice,
         createActivity: (input) =>
           mutate((at) => mockApi.createActivity(input, currentUser, at)),
         updateActivity: (id, patch) =>
