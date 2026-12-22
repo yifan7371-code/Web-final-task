@@ -8,6 +8,7 @@ import '@/styles/base.css';
 import '@/styles/layout.css';
 import '@/styles/activities.css';
 import '@/styles/detail.css';
+import '@/styles/detail-organizer.css';
 
 const root = document.getElementById('root');
 

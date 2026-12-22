@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './browser';
 import { mkdir, writeFile } from 'node:fs/promises';
 import type { RenderSample } from '../../src/dev/renderProfile';
 

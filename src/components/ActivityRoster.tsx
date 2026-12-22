@@ -38,7 +38,7 @@ function RosterList({
   );
 }
 
-export function ActivityRoster({
+export function RosterColumns({
   activityId,
   enrollments,
   userId,
@@ -46,6 +46,23 @@ export function ActivityRoster({
   const records = enrollments
     .filter((r) => r.activityId === activityId)
     .sort((a, b) => a.createdAt - b.createdAt);
+  return (
+    <div className="detail-roster-columns">
+      <RosterList
+        records={records.filter((r) => r.status === 'enrolled')}
+        label="已报名名单"
+        userId={userId}
+      />
+      <RosterList
+        records={records.filter((r) => r.status === 'waitlisted')}
+        label="候补名单"
+        userId={userId}
+      />
+    </div>
+  );
+}
+
+export function ActivityRoster(props: RosterProps) {
   return (
     <section
       className="detail-roster content-section"
@@ -56,18 +73,7 @@ export function ActivityRoster({
         候补按入队先后排列；有空位且距开场大于 1
         小时时按序递补，撞期者将收到通知。
       </p>
-      <div className="detail-roster-columns">
-        <RosterList
-          records={records.filter((r) => r.status === 'enrolled')}
-          label="已报名名单"
-          userId={userId}
-        />
-        <RosterList
-          records={records.filter((r) => r.status === 'waitlisted')}
-          label="候补名单"
-          userId={userId}
-        />
-      </div>
+      <RosterColumns {...props} />
     </section>
   );
 }

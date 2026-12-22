@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './browser';
 import type { Page } from '@playwright/test';
 import { mkdir } from 'node:fs/promises';
 
