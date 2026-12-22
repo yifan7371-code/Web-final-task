@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { Route, Routes, useLocation } from 'react-router-dom';
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { AppHeader } from '@/components/AppHeader';
 import { SessionProvider } from '@/context/SessionContext';
 import { StoreProvider } from '@/context/StoreContext';
@@ -57,6 +57,11 @@ function AppLayout({ title }: AppProps) {
       >
         <Routes>
           <Route path="/" element={<HallPage />} />
+          {/* 需求清单的示例编号 1 对应预置的第一场讲坛。 */}
+          <Route
+            path="/activities/1"
+            element={<Navigate to="/activities/activity-lecture" replace />}
+          />
           <Route path="/activities/:id" element={<ActivityDetailPage />} />
           <Route path="/schedule" element={<SchedulePage />} />
           <Route path="/organizer" element={<OrganizerPage />} />
