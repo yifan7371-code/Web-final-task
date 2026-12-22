@@ -10,7 +10,7 @@ import type {
   StoreSnapshot,
 } from '@/types';
 
-const MAX_COVER_BYTES = 200 * 1024;
+export const MAX_COVER_BYTES = 200 * 1024;
 const MAX_BASE64_LENGTH = Math.ceil(MAX_COVER_BYTES / 3) * 4;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -41,7 +41,7 @@ function isPositiveInteger(value: unknown): value is number {
   return typeof value === 'number' && Number.isSafeInteger(value) && value > 0;
 }
 
-function isActivityCategory(value: unknown): value is ActivityCategory {
+export function isActivityCategory(value: unknown): value is ActivityCategory {
   return (
     value === 'lecture' ||
     value === 'club' ||

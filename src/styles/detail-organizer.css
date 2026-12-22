@@ -202,3 +202,163 @@ a.button {
     flex-direction: column;
   }
 }
+
+.activity-editor,
+.editor-fields,
+.field-row,
+.form-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.25rem;
+  align-items: start;
+}
+
+.form-panel,
+.cover-panel {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  min-inline-size: 0;
+  padding: clamp(1rem, 2vw, 1.5rem);
+}
+
+.field-row {
+  gap: 0.875rem;
+}
+
+.form-panel h2,
+.cover-panel h2 {
+  padding-block-end: 0.875rem;
+  border-block-end: 1px solid var(--color-border);
+}
+
+.activity-editor .field input,
+.activity-editor .field select {
+  min-block-size: 2.75rem;
+  padding: 0.45rem 0.625rem;
+}
+
+.field textarea::placeholder {
+  color: var(--color-muted);
+}
+
+.field-help,
+.file-ready {
+  font-size: 0.875rem;
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+
+.file-ready {
+  color: var(--color-success);
+}
+
+.cover-sources,
+.cover-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.cover-sources button,
+.cover-grid button {
+  font: inherit;
+  font-size: 0.875rem;
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-control-border);
+  color: var(--color-blue);
+  border-radius: 0.5rem;
+  padding: 0;
+  min-block-size: 2.75rem;
+  cursor: pointer;
+}
+
+.cover-sources button:hover,
+.cover-grid button:hover {
+  background-color: var(--color-blue-tint);
+}
+
+.cover-panel button[aria-pressed='true'] {
+  background-color: var(--color-blue);
+  color: white;
+  font-weight: 650;
+  border-color: var(--color-blue);
+  box-shadow: 0 0 0 1px var(--color-blue);
+}
+
+.cover-sources [aria-pressed='true']::after {
+  content: '';
+  display: block;
+  margin: 0.125rem auto 0;
+  inline-size: 1.25rem;
+  border-block-end: 2px solid currentColor;
+}
+
+.cover-grid img {
+  inline-size: 100%;
+  block-size: auto;
+  border-radius: 0.4rem 0.4rem 0 0;
+}
+
+.cover-grid button > span {
+  display: block;
+  padding: 0.25rem 0;
+  font-size: 0.8125rem;
+}
+
+.cover-panel .field input[type='file'] {
+  font-size: 0.875rem;
+  text-overflow: ellipsis;
+}
+
+.cover-panel input::file-selector-button {
+  border: none;
+  border-radius: 0.25rem;
+  background: var(--color-blue-tint);
+  color: var(--color-blue-dark);
+  padding: 0.25rem 0.5rem;
+  cursor: pointer;
+  font: inherit;
+}
+
+.form-actions {
+  grid-column: 1 / -1;
+  gap: 0.75rem;
+  padding-block-start: 1rem;
+  border-block-start: 1px solid var(--color-border);
+}
+
+.form-actions .control-group {
+  justify-content: end;
+  gap: 1.5rem;
+}
+
+.form-actions .button {
+  padding: 0.75rem 1.5rem;
+}
+
+.form-actions .field-error {
+  background: var(--color-error-bg);
+  padding: 0.75rem;
+  border-inline-start: 3px solid currentColor;
+}
+
+@media (min-width: 40rem) {
+  .field-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .cover-grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .cover-panel .detail-cover {
+    max-inline-size: 28rem;
+    justify-self: center;
+  }
+}
+@media (min-width: 62rem) {
+  .activity-editor {
+    grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+  }
+  .cover-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}

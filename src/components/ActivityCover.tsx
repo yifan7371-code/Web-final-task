@@ -3,7 +3,13 @@ import type { Activity } from '@/types';
 
 const fallback = `${import.meta.env.BASE_URL}covers/default.svg`;
 
-export function ActivityCover({ activity }: { activity: Activity }) {
+export function ActivityCover({
+  activity,
+  onFallback,
+}: {
+  activity: Pick<Activity, 'coverUrl' | 'coverAlt' | 'title'>;
+  onFallback?: () => void;
+}) {
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
   const url = activity.coverUrl.startsWith('/covers/')
     ? `${import.meta.env.BASE_URL}${activity.coverUrl.slice(1)}`
@@ -17,7 +23,10 @@ export function ActivityCover({ activity }: { activity: Activity }) {
       width="640"
       height="360"
       onError={() => {
-        if (src !== fallback) setFailedUrl(activity.coverUrl);
+        if (src !== fallback) {
+          setFailedUrl(activity.coverUrl);
+          onFallback?.();
+        }
       }}
     />
   );

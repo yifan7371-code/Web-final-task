@@ -68,7 +68,7 @@ function getUpcomingActivity(
   return { ok: true, data: activity };
 }
 
-function getOwnedUpcomingActivity(
+export function getOwnedUpcomingActivity(
   snapshot: StoreSnapshot,
   id: string,
   user: DemoUser,
