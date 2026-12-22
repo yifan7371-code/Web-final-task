@@ -352,6 +352,21 @@ export function createActivity(
   };
 }
 
+function rescheduleConflicts(
+  snapshot: StoreSnapshot,
+  before: Activity,
+  after: Activity,
+): boolean {
+  if (before.startTime === after.startTime && before.endTime === after.endTime)
+    return false;
+  return snapshot.enrollments.some(
+    (record) =>
+      record.activityId === after.id &&
+      record.status === 'enrolled' &&
+      findConflictingActivities(snapshot, record.userId, after).length > 0,
+  );
+}
+
 export function updateActivity(
   beforeSweep: StoreSnapshot,
   id: string,
@@ -384,17 +399,27 @@ export function updateActivity(
   }
 
   const activity = { ...owned.data, ...fields.data };
-  return {
-    snapshot: promoteAvailableSeats(
-      {
-        ...snapshot,
-        activities: snapshot.activities.map((item) =>
-          item.id === id ? activity : item,
-        ),
+  if (rescheduleConflicts(snapshot, owned.data, activity)) {
+    return {
+      snapshot,
+      result: {
+        ok: false,
+        error: '新时间与已报名人员的日程冲突，请选择其他时间。',
       },
-      activity,
-      now,
-    ),
+    };
+  }
+  // 改期本身也可能跨过候补截止线，不能依赖页面下一次读取才清退。
+  const updated = sweepExpiredWaitlists(
+    {
+      ...snapshot,
+      activities: snapshot.activities.map((item) =>
+        item.id === id ? activity : item,
+      ),
+    },
+    now,
+  );
+  return {
+    snapshot: promoteAvailableSeats(updated, activity, now),
     result: { ok: true, data: activity },
   };
 }

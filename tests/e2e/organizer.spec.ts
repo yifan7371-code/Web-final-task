@@ -183,3 +183,22 @@ test('链接模式只收 HTTP(S)，图片加载失败时回退，编辑保留原
     '《摄影社漫游校园》活动封面',
   );
 });
+
+test('修改时间不能让已报名用户在同一时段参加两场活动', async ({ page }) => {
+  // 徐楠已报名 08:15 的技术分享和 13:00 的摄影社，后者由柳一帆发起。
+  await page
+    .getByRole('article')
+    .filter({ hasText: '摄影社漫游校园' })
+    .getByRole('link', { name: '编辑活动' })
+    .click();
+  await page.getByLabel('开始时间').fill('2026-12-22T08:30');
+  await page.getByLabel('结束时间').fill('2026-12-22T09:30');
+  await page.getByRole('button', { name: '保存修改' }).click();
+  await expect(page.getByRole('alert')).toContainText('已报名人员的日程冲突');
+  await page.reload();
+  await expect(page.getByLabel('开始时间')).toHaveValue('2026-12-22T13:00');
+  await page.getByLabel('开始时间').fill('2026-12-22T09:00');
+  await page.getByLabel('结束时间').fill('2026-12-22T10:00');
+  await page.getByRole('button', { name: '保存修改' }).click();
+  await expect(page.locator('main')).toContainText('已保存修改');
+});
