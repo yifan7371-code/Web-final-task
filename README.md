@@ -6,6 +6,12 @@
 - **仓库地址**：https://github.com/yifan7371-code/Web-final-task
 - [在线演示](https://komorebi-g.github.io/campus-activity-demo/) · [一周日程](https://komorebi-g.github.io/campus-activity-demo/schedule) · [校园讲坛详情](https://komorebi-g.github.io/campus-activity-demo/activities/1)
 
+## A1 共享查询与原静态演示
+
+柳一帆的 [A1 交接说明](docs/liuyifan/A1.md) 包含本地 D1 初始化、真实查询响应、样例边界和复测命令。使用 Node 22.19+ 或 24，安装依赖后依次运行 `npm run db:init` 和 `npm run dev:shared`，打开 [本地活动大厅](http://127.0.0.1:8788/)。共享版仅开放活动查询，尚未进行公网验收。
+
+原版继续用 `npm run dev` 或 `npm run build:pages`。下文的报名、发布、身份切换与调时均指原版浏览器演示。
+
 ## 项目简介
 
 面向在校师生的校园活动发布、报名与个人日程管理应用，用户不区分固定账号角色，可自由兼任**发起者**与**报名人员**：
@@ -49,8 +55,9 @@ VITE_APP_TITLE=校园活动管理平台
 npm run lint          # ESLint 规范检查（0 warning）
 npm run format:check  # Prettier 格式检查
 npm run test          # Vitest 单元测试与组件交互测试
-npm run build         # TypeScript 类型检查 + Vite 生产构建（tsc --noEmit && vite build）
-npm run preview       # 本地预览 dist/ 构建产物
+npm run build         # TypeScript 类型检查 + Vite 生产构建，默认使用同域 HTTP
+npm run preview       # 仅预览静态文件，不提供 Functions 或 D1
+npm run dev:shared    # 强制 HTTP 构建并运行本地 Pages Functions，首次需先 db:init
 npm run build:pages   # 生成部署到 /campus-activity-demo/ 的静态产物
 ```
 

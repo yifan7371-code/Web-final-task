@@ -1,0 +1,81 @@
+{
+  "GET /api/activities": {
+    "ok": true,
+    "data": [
+      {
+        "id": "pickup-basketball",
+        "title": "周六篮球约球",
+        "category": "sports",
+        "description": "在东区篮球场集合，现场分队打半场。请穿运动鞋，自带饮用水。",
+        "location": "东区篮球场 2 号场",
+        "startTime": 1804316400000,
+        "endTime": 1804321800000,
+        "capacity": 10,
+        "waitlistLimit": 3,
+        "rev": 1,
+        "checkInEnabled": false,
+        "enrolled": 2,
+        "waitlisted": 0,
+        "remaining": 8,
+        "eligibility": "LOGIN_REQUIRED"
+      },
+      {
+        "id": "campus-lecture",
+        "title": "校园讲座：读懂夜空",
+        "category": "lecture",
+        "description": "从春季星图认识常见星座。请提前到场，在入口出示个人活动票。",
+        "location": "图书馆报告厅",
+        "startTime": 1804330800000,
+        "endTime": 1804336200000,
+        "capacity": 30,
+        "waitlistLimit": 5,
+        "rev": 1,
+        "checkInEnabled": true,
+        "enrolled": 1,
+        "waitlisted": 0,
+        "remaining": 29,
+        "eligibility": "LOGIN_REQUIRED"
+      }
+    ]
+  },
+  "GET /api/activities/pickup-basketball": {
+    "ok": true,
+    "data": {
+      "id": "pickup-basketball",
+      "title": "周六篮球约球",
+      "category": "sports",
+      "description": "在东区篮球场集合，现场分队打半场。请穿运动鞋，自带饮用水。",
+      "location": "东区篮球场 2 号场",
+      "startTime": 1804316400000,
+      "endTime": 1804321800000,
+      "capacity": 10,
+      "waitlistLimit": 3,
+      "rev": 1,
+      "checkInEnabled": false,
+      "enrolled": 2,
+      "waitlisted": 0,
+      "remaining": 8,
+      "eligibility": "LOGIN_REQUIRED"
+    }
+  },
+  "GET /api/activities/campus-lecture": {
+    "ok": true,
+    "data": {
+      "id": "campus-lecture",
+      "title": "校园讲座：读懂夜空",
+      "category": "lecture",
+      "description": "从春季星图认识常见星座。请提前到场，在入口出示个人活动票。",
+      "location": "图书馆报告厅",
+      "startTime": 1804330800000,
+      "endTime": 1804336200000,
+      "capacity": 30,
+      "waitlistLimit": 5,
+      "rev": 1,
+      "checkInEnabled": true,
+      "enrolled": 1,
+      "waitlisted": 0,
+      "remaining": 29,
+      "eligibility": "LOGIN_REQUIRED"
+    }
+  }
+}
