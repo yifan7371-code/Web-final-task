@@ -14,6 +14,7 @@ import {
   nicknameOf,
   rules,
   usernameOf,
+  validateNickname,
   validPassword,
   type Account,
 } from '@/types/account';
@@ -48,7 +49,7 @@ const labels = {
 
 function validate(field: Field, value: string, data: FormData) {
   if (field === 'username') return usernameOf(value) ? '' : rules.username;
-  if (field === 'nickname') return nicknameOf(value) ? '' : rules.nickname;
+  if (field === 'nickname') return validateNickname(value).error;
   if (field === 'confirmPassword') return confirm(value, data);
   if (field === 'newPassword' && value === data.get('currentPassword'))
     return '新密码不能与当前密码相同。';

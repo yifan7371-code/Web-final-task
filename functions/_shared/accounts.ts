@@ -1,5 +1,5 @@
 import {
-  nicknameOf,
+  validateNickname,
   usernameOf,
   validPassword,
   rules,
@@ -49,6 +49,12 @@ function passwordOf(value: unknown, confirmation?: unknown) {
   return value;
 }
 
+function requiredNickname(value: unknown) {
+  const { nickname, error } = validateNickname(value);
+  if (error) invalid(error);
+  return nickname;
+}
+
 function checkBinding(db: D1Database, mark: MarkStage) {
   mark('binding');
   if (!db || typeof db.prepare !== 'function' || typeof db.batch !== 'function')
@@ -66,8 +72,7 @@ const register: Handler = async (db, request, mark) => {
   ]);
   const username = usernameOf(input.username);
   if (!username) invalid(rules.username);
-  const nickname = nicknameOf(input.nickname);
-  if (!nickname) invalid(rules.nickname);
+  const nickname = requiredNickname(input.nickname);
   const password = passwordOf(input.password, input.confirmPassword);
   checkBinding(db, mark);
   mark('source_limit');
@@ -189,8 +194,7 @@ const rename: Handler = async (db, request) => {
   // 仅接受昵称，用户编号始终来自有效会话。历史资料可读不代表可以再次写入旧值。
   const input = await readFields(request, ['nickname']);
   const { hash, account } = await requireSession(db, request);
-  const nickname = nicknameOf(input.nickname);
-  if (!nickname) invalid(rules.nickname);
+  const nickname = requiredNickname(input.nickname);
   const result = await db
     .prepare('UPDATE users SET nickname=? WHERE id=? AND ' + active)
     .bind(nickname, account.id, hash, authNow())

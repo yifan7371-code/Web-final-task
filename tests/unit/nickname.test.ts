@@ -4,6 +4,7 @@ import {
   isAccount,
   isWrittenAccount,
   nicknameOf,
+  validateNickname,
 } from '@/types/account';
 
 const account = {
@@ -11,6 +12,33 @@ const account = {
   username: 'qa_class',
   nickname: '同学',
 };
+
+test('昵称先提示缺少可见内容，再提示夹杂非法字符，只有纯超长才要求缩短', () => {
+  const letters = 'CampusPhotography2026';
+  for (const text of ['', '　', '\u1160', '\u2800'.repeat(21)]) {
+    expect(validateNickname(text).error).toBe('请输入至少 1 个可见字符。');
+  }
+  for (const text of [
+    '李 王',
+    '林\u202e',
+    letters + '\u3164',
+    '\u2800' + letters,
+  ]) {
+    expect(validateNickname(text).error).toBe(
+      '请去掉昵称中的空白或不可见字符。',
+    );
+  }
+  for (const text of [letters, '👩🏽‍💻'.repeat(21)]) {
+    expect(validateNickname(text)).toEqual({
+      nickname: '',
+      error: '昵称最多 20 个可见字符，请缩短后再试。',
+    });
+  }
+  expect(validateNickname('　' + 'e\u0301'.repeat(20) + ' ')).toEqual({
+    nickname: 'e\u0301'.repeat(20),
+    error: '',
+  });
+});
 
 test('昵称的首尾空白会去除，按字素计算 1、20、21 个字符', () => {
   for (const unit of ['李', 'e\u0301', '👩🏽‍💻', '👍🏿', '🇨🇳', '👨‍👩‍👧‍👦']) {
