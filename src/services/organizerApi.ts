@@ -18,7 +18,74 @@ export type ManagementDraft = Readonly<{
   cmd: Readonly<ManagementCommand>;
 }>;
 
-// 这个作用域只属于当前页面和当前账号。跨标签切换、退出、改密及离开页面均丢弃旧回包。
+export class StaleManagementRead extends Error {
+  readonly code = 'STALE_MANAGEMENT';
+  constructor() {
+    super('已有更新的活动资料，请忽略本次读取。');
+  }
+}
+
+// 一场活动的预览和名单共用版本下限，但同版刷新只与同类读取比较顺序。
+// 例如改昵称不改变活动版本，较早发出的名单仍可能带有旧昵称。
+function managementVersions(signal: AbortSignal) {
+  let latest = 0;
+  let sequence = 0;
+  const delivered = { preview: 0, roster: 0 };
+  function remember(rev: number) {
+    signal.throwIfAborted();
+    // 原号查回或重放只证明当时保存成功。成功照常交付，不能倒退到历史版本。
+    latest = Math.max(latest, rev);
+  }
+  function begin(resource: keyof typeof delivered) {
+    signal.throwIfAborted();
+    const ticket = ++sequence;
+    return (rev: number) => {
+      signal.throwIfAborted();
+      if (rev < latest || (rev === latest && ticket < delivered[resource]))
+        return false;
+      remember(rev);
+      delivered[resource] = ticket;
+      return true;
+    };
+  }
+  async function read<T extends { rev: number }>(
+    resource: keyof typeof delivered,
+    load: () => Promise<T>,
+  ) {
+    const accept = begin(resource);
+    const result = await load();
+    if (!accept(result.rev)) throw new StaleManagementRead();
+    return result;
+  }
+  async function save(draft: ManagementDraft) {
+    const accept = begin('preview');
+    const result = await submitManagement(draft, signal);
+    signal.throwIfAborted();
+    if (result.state === 'saved') remember(result.result.rev);
+    // 409 所附的详情也是一次预览。即使它迟到，仍要把真实冲突和原草稿交还调用方。
+    if (
+      result.state === 'conflict' &&
+      result.latest &&
+      !accept(result.latest.rev)
+    ) {
+      return {
+        ...result,
+        latest: null,
+        message: '活动又有变化，请保留草稿并重新加载。',
+      };
+    }
+    return result;
+  }
+  async function confirm(draft: ManagementDraft) {
+    const result = await confirmManagement(draft, signal);
+    signal.throwIfAborted();
+    if (result.state === 'saved') remember(result.result.rev);
+    return result;
+  }
+  return { read, save, confirm };
+}
+
+// 每个账号、每场活动各建一个作用域。跨标签切换、退出、改密及离开页面均丢弃旧回包。
 export function managementScope(clear: () => void) {
   const controller = new AbortController();
   const channel =
@@ -34,7 +101,11 @@ export function managementScope(clear: () => void) {
   }
   if (channel) channel.onmessage = dispose;
   window.addEventListener('pagehide', dispose);
-  return { signal: controller.signal, dispose };
+  return {
+    signal: controller.signal,
+    dispose,
+    ...managementVersions(controller.signal),
+  };
 }
 
 function validate(draft: ManagementDraft): ManagementDraft {

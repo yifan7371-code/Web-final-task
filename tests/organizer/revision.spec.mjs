@@ -32,7 +32,7 @@ async function setup(page, day) {
 }
 
 // 只有交付时刻发生变化。先由真实服务完成读取并检查旧版本，正文原封不动交回浏览器。
-async function hold(page, id, resource, rev) {
+async function hold(page, id, resource, rev, display = false) {
   const url =
     local + '/api/activities/' + id + (resource === 'roster' ? '/roster' : '');
   let resume, arrived;
@@ -59,12 +59,24 @@ async function hold(page, id, resource, rev) {
     },
     { times: 1 },
   );
-  await page.evaluate((resource) => {
-    window.heldReads[resource] = window.management[resource]().then(
-      (x) => 'v' + (x.activity ?? x).rev,
-      (error) => (error.code === 'STALE_MANAGEMENT' ? 'ignored' : 'unexpected'),
-    );
-  }, resource);
+  await page.evaluate(
+    ({ resource, display }) => {
+      if (display) {
+        window.shown = [];
+        window.heldReads[resource] = window.managementExample.displayCurrent(
+          window.management[resource],
+          (row) => window.shown.push(row.rev),
+        );
+        return;
+      }
+      window.heldReads[resource] = window.management[resource]().then(
+        (x) => 'v' + (x.activity ?? x).rev,
+        (error) =>
+          error.code === 'STALE_MANAGEMENT' ? 'ignored' : 'unexpected',
+      );
+    },
+    { resource, display },
+  );
   check(await ready);
   return async () => {
     resume();
@@ -218,4 +230,65 @@ test('同一版反复刷新，只忽略同类迟到读取，另一类并行成�
   console.log('同版本后发先到，旧名单/旧预览', old.join('/'));
   await fresh(page, 3);
   check(old.every((v) => v === 'ignored'));
+});
+
+test('交接示例只呈现新版，冲突后重读若晚到仍要保留原草稿', async ({ page }) => {
+  const { id, host } = await setup(page, 13);
+  const release = await hold(page, id, 'roster', 3, true);
+  await submit(host, id, edit(3, { location: '另一端刚修改' }));
+  check(
+    await page.evaluate(() =>
+      window.managementExample.displayCurrent(window.management.roster, (row) =>
+        window.shown.push(row.rev),
+      ),
+    ),
+  );
+  check((await release()) === false);
+  check(await page.evaluate(() => window.shown.join() === '4'));
+  // 保存第 3 版会得到真实 409。只暂停随后的第 4 版详情，再让同一实例读到第 5 版。
+  let resume, arrived;
+  const ready = new Promise((resolve) => {
+    arrived = resolve;
+  });
+  const wait = new Promise((resolve) => {
+    resume = resolve;
+  });
+  const url = local + '/api/activities/' + id;
+  const intercept = async (route) => {
+    if (route.request().method() !== 'GET') return route.continue();
+    const response = await route.fetch();
+    arrived(
+      response.status() === 200 && (await response.json()).data.rev === 4,
+    );
+    await wait;
+    await route.fulfill({ response });
+  };
+  await page.route(url, intercept);
+  await page.evaluate(() => {
+    window.conflict = window.management.save(window.firstEdit);
+  });
+  try {
+    check(await ready);
+    await submit(host, id, edit(4, { location: '最新地点' }));
+    check(
+      await page.evaluate(
+        async () => (await window.management.roster()).rev === 5,
+      ),
+    );
+  } finally {
+    resume();
+  }
+  check(
+    await page.evaluate(async () => {
+      const r = await window.conflict;
+      return (
+        r.state === 'conflict' &&
+        r.code === 'VERSION_CONFLICT' &&
+        r.latest === null &&
+        r.draft.cmd.requestId === window.firstEdit.cmd.requestId
+      );
+    }),
+  );
+  await page.unroute(url, intercept);
+  await fresh(page, 5);
 });
