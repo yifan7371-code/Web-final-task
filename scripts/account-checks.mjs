@@ -29,14 +29,18 @@ export function device(origin, tag = 'review-a2') {
   return async function send(method, path, expected, data, override = {}) {
     const headers = { Origin: origin, ...override };
     if (cookie) headers.Cookie = cookie;
-    if (data) headers['Content-Type'] = 'application/json';
+    const binary = data instanceof Uint8Array;
+    if (data)
+      headers['Content-Type'] = binary
+        ? (override['Content-Type'] ?? 'image/jpeg')
+        : 'application/json';
     if (online) headers['X-Campus-Check'] = tag;
     const started = performance.now();
     const response = await fetch(origin + '/api/' + path, {
       method,
       redirect: 'error',
       headers,
-      body: data && JSON.stringify(data),
+      body: binary ? data : data && JSON.stringify(data),
       signal: AbortSignal.timeout(20000),
     });
     // 只展示服务端生成且形状符合要求的诊断关联号，不展开响应头或异常对象。
@@ -54,6 +58,7 @@ export function device(origin, tag = 'review-a2') {
         method,
         path
           .replace(/^activities\/requests\/.+$/, 'activities/requests/:key')
+          .replace(/^activities\/[^/]+\/cover.*$/, 'activities/:id/cover')
           .replace(/^activities\/[^/]+$/, 'activities/:id'),
         response.status,
         Math.round(performance.now() - started),
@@ -69,6 +74,7 @@ export function device(origin, tag = 'review-a2') {
     const result = await response.json();
     check(result.ok === response.ok);
     if (response.status === 503) {
+      const cover = /^activities\/[^/]+\/cover/.test(path);
       const activity =
         path === 'activities' ||
         path.startsWith('activities/requests/') ||
@@ -78,11 +84,17 @@ export function device(origin, tag = 'review-a2') {
           result.ok === false &&
           Object.keys(result).sort().join() === 'code,error,ok' &&
           result.code ===
-            (activity ? 'ACTIVITY_UNAVAILABLE' : 'ACCOUNT_UNAVAILABLE') &&
+            (cover
+              ? 'COVER_UNAVAILABLE'
+              : activity
+                ? 'ACTIVITY_UNAVAILABLE'
+                : 'ACCOUNT_UNAVAILABLE') &&
           result.error ===
-            (activity
-              ? '暂时无法确认活动数据，请稍后用原请求编号核对。'
-              : '暂时无法处理账号请求，请稍后重试。'),
+            (cover
+              ? '暂时无法确认封面，请用原文件和上传编号核对。'
+              : activity
+                ? '暂时无法确认活动数据，请稍后用原请求编号核对。'
+                : '暂时无法处理账号请求，请稍后重试。'),
       );
     }
     if (![expected].flat().includes(response.status))

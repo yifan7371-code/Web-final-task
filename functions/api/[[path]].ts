@@ -1,6 +1,7 @@
 import { findActivity, listActivities } from '../_shared/activities';
 import { accountRoute } from '../_shared/accounts';
 import { creationRoute } from '../_shared/activityCreation';
+import { coverRoute } from '../_shared/activityCover';
 import { currentSession } from '../_shared/sessions';
 import { isActivityId } from '../../src/domain/validators';
 import type { HttpResult } from '../../src/types/publicActivity';
@@ -34,6 +35,8 @@ export const onRequest: PagesFunction<{
     env.A2_SIGNUP_DIAGNOSTICS,
   );
   if (accountResponse) return accountResponse;
+  const cover = await coverRoute(env.DB, request, path);
+  if (cover) return cover;
   const creation = await creationRoute(env.DB, request, path);
   if (creation) return creation;
   return publicQuery(request, env.DB, path);

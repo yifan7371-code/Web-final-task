@@ -20,6 +20,8 @@
     "test:nickname": "npm run build:shared && playwright test --config playwright.nickname.config.ts",
     "review:nickname": "node scripts/review-nickname.mjs",
     "test:creation": "npm run build:shared && playwright test --config playwright.creation.config.ts",
+    "test:cover": "npm run build:shared && playwright test --config playwright.cover.config.ts",
+    "review:cover": "node scripts/review-cover.mjs",
     "review:creation": "node scripts/review-creation.mjs",
     "review:auth": "node scripts/review-accounts.mjs",
     "test:pages": "npm run build:pages && playwright test --config playwright.pages.config.ts",
@@ -36,6 +38,7 @@
     "node": "^20.19.0 || ^22.13.0 || >=24.0.0"
   },
   "dependencies": {
+    "jpeg-js": "0.4.4",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "react-router-dom": "^7.18.7"

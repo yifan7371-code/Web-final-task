@@ -25,10 +25,7 @@ function secureOrigin(url: URL) {
   );
 }
 
-export async function readFields(
-  request: Request,
-  allowed: string[],
-): Promise<Record<string, unknown>> {
+export function requireOrigin(request: Request) {
   const url = new URL(request.url);
   const site = request.headers.get('Sec-Fetch-Site');
   if (
@@ -37,6 +34,13 @@ export async function readFields(
     (site && site !== 'same-origin')
   )
     throw new AuthError(403, 'ORIGIN_DENIED', '请从本站页面提交。');
+}
+
+export async function readFields(
+  request: Request,
+  allowed: string[],
+): Promise<Record<string, unknown>> {
+  requireOrigin(request);
   if (request.method === 'DELETE') {
     if (!request.body) return {};
     return parseFields(request, []);
