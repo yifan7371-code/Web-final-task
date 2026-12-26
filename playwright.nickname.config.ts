@@ -5,5 +5,5 @@ import account from './playwright.account.config';
 export default defineConfig({
   ...account,
   testDir: './tests/nickname',
-  outputDir: '.local/evidence/a3-2/nickname-results-' + Date.now(),
+  outputDir: '.local/evidence/a3-2-r1/nickname-results-' + Date.now(),
 });
