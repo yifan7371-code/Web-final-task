@@ -3,6 +3,8 @@
   "name": "campus-activity-hub-local",
   "pages_build_output_dir": "./dist",
   "compatibility_date": "2026-12-01",
+  // 与本地探针及交接方的 Pages Functions 配置保持一致，使用原生 node:crypto。
+  "compatibility_flags": ["nodejs_compat"],
   "send_metrics": false,
   // 仅供本地 SQLite 模拟 D1 使用。部署前另配各环境的真实绑定。
   "d1_databases": [

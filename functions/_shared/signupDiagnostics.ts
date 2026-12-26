@@ -4,6 +4,9 @@ export type SignupStage =
   | 'binding'
   | 'source_limit'
   | 'user_id'
+  | 'password_select'
+  | 'password_verify'
+  | 'scrypt_derive'
   | 'password_salt'
   | 'password_import'
   | 'password_derive'
@@ -36,6 +39,7 @@ const known = [
     'RESOURCE_LIMIT',
   ],
   [/\b(?:sessions\.|into sessions\b)|session_write_failed/i, 'D1_SESSION'],
+  [/invalid scrypt params/i, 'KDF_PARAMETERS'],
   [/constraint failed|sqlite_constraint/i, 'D1_CONSTRAINT'],
   [/d1_error|sqlite_error|d1_exec_error|syntax error/i, 'D1_SQL'],
 ] as const;
@@ -48,11 +52,11 @@ function classify(stage: SignupStage, error: unknown) {
   const text =
     error.message +
     (error.cause instanceof Error ? ' ' + error.cause.message : '');
-  if (stage === 'password_derive' && /iteration|100,?000/i.test(text))
-    return 'KDF_PARAMETERS';
   for (const [pattern, category] of known) {
     if (pattern.test(text)) return category;
   }
+  if (stage === 'password_derive' && /iteration|100,?000/i.test(text))
+    return 'KDF_PARAMETERS';
   return runtimeCategory(error);
 }
 

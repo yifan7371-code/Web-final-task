@@ -1,8 +1,11 @@
+import * as native from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { accountRoute } from '../../functions/_shared/accounts';
 import { sample } from '../../scripts/account-checks.mjs';
+
+vi.mock('node:crypto', { spy: true });
 
 // 仅构造内存 Request，不发送网络请求。测试域、开关、观测头缺一不可。
 const testSite = 'https://6ddcb725.campus-hub-yf7371-test.pages.dev';
@@ -62,6 +65,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.restoreAllMocks();
+  vi.clearAllMocks();
   sql.close();
 });
 
@@ -143,30 +147,35 @@ test('限速表尚未迁移', async () => {
   await failure('source_limit', 'D1_SCHEMA');
 });
 
-test('运行时不能导入密码', async () => {
-  vi.spyOn(crypto.subtle, 'importKey').mockRejectedValueOnce(
-    new DOMException(secretMarker, 'NotSupportedError'),
-  );
-  await failure('password_import', 'NOT_SUPPORTED');
+// 模拟异步回调与同步拒绝两种原生接口失败，不在报告里展示参数。
+function rejectScrypt(error) {
+  native.scrypt.mockImplementationOnce((...args) => args.at(-1)(error));
+}
+
+test('运行时不支持原生派生', async () => {
+  native.scrypt.mockImplementationOnce(() => {
+    throw new DOMException(secretMarker, 'NotSupportedError');
+  });
+  await failure('scrypt_derive', 'NOT_SUPPORTED');
 });
 
 test('派生参数被拒时不降级', async () => {
-  const fn = vi
-    .spyOn(crypto.subtle, 'deriveBits')
-    .mockRejectedValueOnce(
-      new DOMException('iteration limit ' + secretMarker, 'OperationError'),
-    );
-  await failure('password_derive', 'KDF_PARAMETERS');
+  rejectScrypt(new Error('Invalid scrypt params ' + secretMarker));
+  await failure('scrypt_derive', 'KDF_PARAMETERS');
+  const calls = native.scrypt.mock.calls;
+  const options = calls[0][3];
   expect(
-    fn.mock.calls.length === 1 && fn.mock.calls[0][0].iterations === 600000,
+    calls.length === 1 &&
+      options.N === 16384 &&
+      options.r === 8 &&
+      options.p === 5 &&
+      options.maxmem === 33554432,
   ).toBe(true);
 });
 
 test('显式资源限制与不明错误分开', async () => {
-  vi.spyOn(crypto.subtle, 'deriveBits').mockRejectedValueOnce(
-    new Error('CPU time limit ' + secretMarker),
-  );
-  await failure('password_derive', 'RESOURCE_LIMIT');
+  rejectScrypt(new Error('CPU time limit ' + secretMarker));
+  await failure('scrypt_derive', 'RESOURCE_LIMIT');
 });
 
 test('生成会话的摘要异常发生在写入前', async () => {
