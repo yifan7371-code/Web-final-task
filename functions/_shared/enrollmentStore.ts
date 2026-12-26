@@ -5,6 +5,7 @@ import type {
   NotificationItem,
 } from '../../src/types';
 import type { EnrollmentResult } from '../../src/types/participation';
+import type { ManagementReceipt } from '../../src/types/organizer';
 import { sweepExpiredWaitlists } from '../../src/domain/enrollment';
 import { authNow, type currentSession } from './sessions';
 import { authJson, unauthorized } from './authHttp';
@@ -36,7 +37,8 @@ export interface State extends StoreSnapshot {
 }
 export interface Plan {
   snapshot: StoreSnapshot;
-  result?: EnrollmentResult;
+  result?: EnrollmentResult | ManagementReceipt;
+  management?: { event: Activity; recipients: number };
   hash?: string;
 }
 const sessionSql = `SELECT 1 FROM sessions s JOIN users u ON u.id=s.user_id
@@ -45,7 +47,7 @@ const eventsSql = `SELECT a.id,a.title,a.category,a.location,a.description,a.sta
   a.start_time startTime,a.end_time endTime,a.capacity,a.waitlist_limit waitlistLimit,
   a.rev,a.check_in_enabled checkInEnabled,COALESCE(c.version,0) coverVersion,
   COALESCE((SELECT MAX(queue_no) FROM enrollments WHERE activity_id=a.id),0) lastNo,
-  '' organizerId,'' organizerName,'' coverUrl,'' coverAlt,COALESCE(a.created_at,0) createdAt
+  COALESCE(a.organizer_id,'') organizerId,'' organizerName,'' coverUrl,'' coverAlt,COALESCE(a.created_at,0) createdAt
   FROM activities a LEFT JOIN activity_covers c ON c.activity_id=a.id ORDER BY a.start_time,a.id`;
 // 域内只使用有效记录。预览账号使用单独命名空间，不与真实用户共享身份。
 // 不读取账号资料、封面二进制、登录凭据或通知正文。
@@ -115,6 +117,9 @@ function difference(state: State, plan: Plan) {
       kind: n.type,
       message: n.message,
     }));
+  const activities = new Set(changes.map((r) => r.activityId));
+  // 同一场既改期又补位也只增加一次版本。原样确认同样有独立可查的回执。
+  if (plan.management) activities.add(plan.management.event.id);
   return JSON.stringify({
     insert: changes
       .filter((r) => !before.has(r.id))
@@ -127,7 +132,9 @@ function difference(state: State, plan: Plan) {
     update: changes
       .filter((r) => before.has(r.id))
       .map(({ id, status }) => ({ id, status })),
-    activities: [...new Set(changes.map((r) => r.activityId))],
+    activities: [...activities],
+    ...plan.management,
+    epoch: state.revision,
     notices,
     result: plan.result,
     hash: plan.hash,
@@ -136,10 +143,14 @@ function difference(state: State, plan: Plan) {
 
 // 版本比较与触发器在同一条写语句内。创建、上传和报名共用全局编号。
 // 仅内部清退可以不带用户。任何实际用户写操作均用真实时间重验会话与账号版本。
-const commitSql = `INSERT INTO enrollment_commits(ticket,plan,actor,stamp)
+function commitSql(management: boolean) {
+  // 表名来自服务端固定分支，不采用用户输入。管理写入还会在触发器里重验归属及版本。
+  const target = management ? 'organizer_commits' : 'enrollment_commits';
+  return `INSERT INTO ${target}(ticket,plan,actor,stamp)
   SELECT ?,?,?,? FROM enrollment_epoch WHERE revision=?
   AND NOT EXISTS(SELECT 1 FROM activity_requests WHERE request_id=?)
   AND (? IS NULL OR EXISTS(${sessionSql}))`;
+}
 async function commit(
   db: D1Database,
   state: State,
@@ -151,7 +162,7 @@ async function commit(
   const actor = viewer?.account.id ?? null;
   if (Boolean(key) !== Boolean(actor)) throw new Error();
   const write = db
-    .prepare(commitSql)
+    .prepare(commitSql(Boolean(plan.management)))
     .bind(
       ticket,
       difference(state, plan),
@@ -171,30 +182,32 @@ async function commit(
   return after.results[0].last_commit === ticket;
 }
 
+function success(plan: Plan) {
+  const created = !plan.management && plan.result?.operation !== 'withdraw';
+  return authJson(plan.result, undefined, created ? 201 : 200);
+}
+
 export async function withCurrentState(
   db: D1Database,
   viewer: Viewer,
   key: string | null,
   decide: (state: State) => Response | Plan,
   clock: () => number = Date.now,
+  manageWrite = false,
 ): Promise<Response> {
   // 过期处理在任何资格判断之前，清退本身是原子操作。争用后重新读、重新算，
   // 包括重查原回执。仅测试依赖能注入业务时钟，请求参数不能改变时间。
   for (let attempt = 0; attempt < 8; attempt++) {
     const state = await load(db, viewer, key, clock);
-    const swept = sweepExpiredWaitlists(state, state.now);
+    // 编辑和取消把原截止、变更后的新截止及跨场递补放在一次提交内。
+    const swept = manageWrite ? state : sweepExpiredWaitlists(state, state.now);
     if (swept !== state) {
       await commit(db, state, null, { snapshot: swept });
       continue;
     }
     const plan = decide(state);
     if (plan instanceof Response) return plan;
-    if (await commit(db, state, viewer, plan))
-      return authJson(
-        plan.result,
-        undefined,
-        plan.result?.operation === 'withdraw' ? 200 : 201,
-      );
+    if (await commit(db, state, viewer, plan)) return success(plan);
   }
   throw new Error();
 }

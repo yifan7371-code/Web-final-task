@@ -25,7 +25,13 @@ type Saved = {
   content_hash: string;
   result_rev: number;
 };
-type State = { organizer_id: string | null; version: number; active: number };
+type State = {
+  organizer_id: string | null;
+  version: number;
+  active: number;
+  status: string;
+  start_time: number;
+};
 
 function absent(): never {
   throw new AuthError(404, 'COVER_NOT_FOUND', '未找到该版本封面，请刷新活动。');
@@ -68,7 +74,7 @@ function allowed(state: State | null, actor: string) {
 function stateQuery(db: D1Database, id: string, session: Session) {
   return db
     .prepare(
-      `SELECT a.organizer_id,COALESCE(c.version,0) AS version,
+      `SELECT a.organizer_id,a.status,a.start_time,COALESCE(c.version,0) AS version,
     EXISTS(SELECT 1 FROM sessions s JOIN users u ON s.user_id=u.id AND s.auth_version=u.auth_version
       WHERE s.token_digest=? AND s.user_id=? AND s.expires_at>?) AS active
     FROM activities a LEFT JOIN activity_covers c ON c.activity_id=a.id WHERE a.id=?`,
@@ -149,6 +155,7 @@ async function persist(
   session: Session,
   u: Upload,
   bytes: ArrayBuffer,
+  businessTime: number,
 ) {
   const actor = session.account.id;
   const now = authNow();
@@ -161,6 +168,7 @@ async function persist(
     JOIN sessions s ON s.user_id=u.id AND s.auth_version=u.auth_version
     LEFT JOIN activity_covers c ON c.activity_id=a.id
     WHERE a.id=? AND a.organizer_id=? AND s.token_digest=? AND s.expires_at>?
+      AND a.status='open' AND a.start_time>?
       AND COALESCE(c.version,0)=? AND NOT EXISTS(SELECT 1 FROM activity_requests WHERE request_id=?)`,
     )
     .bind(
@@ -173,6 +181,7 @@ async function persist(
       actor,
       session.hash,
       now,
+      businessTime,
       u.expected,
       u.key,
     );
@@ -186,6 +195,14 @@ async function persist(
   const saved = result.results[0] as Saved | undefined;
   // 先认原回执再判断冲突。即使已换过图，重放也只返回历史版本，绝不回写。
   if (saved) return authJson(confirmed(saved, u, actor));
+  if (state?.status === 'cancelled')
+    throw new AuthError(
+      409,
+      'ACTIVITY_CANCELLED',
+      '活动已取消，不能修改封面。',
+    );
+  if (state && state.start_time <= businessTime)
+    throw new AuthError(409, 'ACTIVITY_STARTED', '活动已开始，不能修改封面。');
   if (state && state.version !== u.expected)
     throw new AuthError(
       409,
@@ -199,6 +216,7 @@ async function manage(
   db: D1Database,
   request: Request,
   id: string,
+  clock: () => number,
   receiptId?: string,
 ) {
   if (!receiptId) requireOrigin(request);
@@ -221,6 +239,7 @@ async function manage(
     session,
     { ...u, digest: await coverDigest(bytes) },
     bytes,
+    clock(),
   );
 }
 
@@ -228,6 +247,7 @@ export async function coverRoute(
   db: D1Database,
   request: Request,
   path: string,
+  clock: () => number = Date.now,
 ) {
   const route =
     /^\/api\/activities\/([^/]+)\/cover(?:\/requests\/([^/]+))?$/.exec(path);
@@ -243,7 +263,7 @@ export async function coverRoute(
         'METHOD_NOT_ALLOWED',
         '此操作不支持该请求方法。',
       );
-    return await manage(db, request, id, key);
+    return await manage(db, request, id, clock, key);
   } catch (error) {
     const e =
       error instanceof AuthError

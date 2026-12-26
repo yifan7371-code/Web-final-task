@@ -60,17 +60,23 @@ const base = ['operation', 'requestId', 'expectedRev'];
 export const editFields = [...base, ...mutable];
 export const cancelFields = [...base, 'reason', 'confirmed'];
 
+function timestamp(value: unknown) {
+  return isTimestamp(value) && value > 0 ? value : null;
+}
+function queueLimit(value: unknown) {
+  return isPositiveInteger(value) && value <= MAX_WAITLIST ? value : null;
+}
 function parseField(key: (typeof mutable)[number], value: unknown) {
   switch (key) {
     case 'capacity':
       return isPositiveInteger(value) ? value : null;
     case 'waitlistLimit':
-      return isPositiveInteger(value) && value <= MAX_WAITLIST ? value : null;
+      return queueLimit(value);
     case 'category':
       return isActivityCategory(value) ? value : null;
     case 'startTime':
     case 'endTime':
-      return isTimestamp(value) && value > 0 ? value : null;
+      return timestamp(value);
     default:
       return activityTextField(value) || null;
   }
@@ -178,14 +184,16 @@ function ordered(entries: RosterEntry[], cancelled: boolean) {
   }
   return true;
 }
+function validEntries(items: unknown): items is RosterEntry[] {
+  return Array.isArray(items) && items.every(validEntry);
+}
 export function isRoster(v: unknown): v is Roster {
   if (
     !isObject(v) ||
     Object.keys(v).length !== 5 ||
     !isActivityId(v.activityId) ||
     !isPositiveInteger(v.rev) ||
-    !Array.isArray(v.entries) ||
-    !v.entries.every(validEntry)
+    !validEntries(v.entries)
   )
     return false;
   if (v.status === 'open')

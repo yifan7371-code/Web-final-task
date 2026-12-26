@@ -65,6 +65,18 @@ export function PublicHeader({ title }: { title: string }) {
   );
 }
 
+function ActivityLabels({ activity: a }: { activity: PublicActivity }) {
+  return (
+    <div className="activity-labels">
+      <span className="category-label">{CATEGORY_LABELS[a.category]}</span>
+      {a.status === 'cancelled' && <span className="status-label">已取消</span>}
+      <span className="status-label" data-check-in={a.checkInEnabled}>
+        {a.checkInEnabled ? '现场扫码签到' : '无需签到'}
+      </span>
+    </div>
+  );
+}
+
 function ActivitySummary({
   activity,
   detail,
@@ -85,12 +97,7 @@ function ActivitySummary({
         }}
       />
       <div className="public-info">
-        <div className="activity-labels">
-          <span className="category-label">{CATEGORY_LABELS[a.category]}</span>
-          <span className="status-label" data-check-in={a.checkInEnabled}>
-            {a.checkInEnabled ? '现场扫码签到' : '无需签到'}
-          </span>
-        </div>
+        <ActivityLabels activity={a} />
         {detail ? (
           <h1>{a.title}</h1>
         ) : (

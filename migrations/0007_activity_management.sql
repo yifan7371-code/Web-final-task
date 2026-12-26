@@ -49,7 +49,8 @@ BEGIN
       'endTime',json_extract(NEW.plan,'$.event.endTime'),'location',json_extract(NEW.plan,'$.event.location'))
   FROM enrollments e JOIN activities a ON a.id=e.activity_id
   WHERE e.activity_id=json_extract(NEW.plan,'$.result.activityId')
-    AND e.account_id IS NOT NULL AND e.status IN ('enrolled','waitlisted')
+    AND e.account_id IS NOT NULL AND (e.status='enrolled' OR
+      (e.status='waitlisted' AND a.start_time-3600000>NEW.stamp))
     AND (a.start_time<>json_extract(NEW.plan,'$.event.startTime')
       OR a.end_time<>json_extract(NEW.plan,'$.event.endTime')
       OR a.location<>json_extract(NEW.plan,'$.event.location'));
@@ -76,5 +77,6 @@ BEGIN
   INSERT INTO enrollment_commits(ticket,plan,actor,stamp) VALUES(NEW.ticket,NEW.plan,NEW.actor,NEW.stamp);
   SELECT RAISE(ABORT,'management_missing') WHERE NOT EXISTS(
     SELECT 1 FROM enrollment_epoch WHERE singleton=1 AND last_commit=NEW.ticket
+      AND revision>json_extract(NEW.plan,'$.epoch')
   );
 END;
