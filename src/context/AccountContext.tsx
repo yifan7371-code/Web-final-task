@@ -17,6 +17,7 @@ interface AccountState {
 }
 
 interface Access extends AccountState {
+  saving: boolean;
   refresh: () => void;
   change: (
     action: () => Promise<Account | null>,
@@ -27,11 +28,17 @@ interface Access extends AccountState {
 const Context = createContext<Access | null>(null);
 const pending: AccountState = { account: null, status: 'checking' };
 
+function sessionEnded(error: unknown) {
+  return error instanceof ApiError && error.code === 'LOGIN_REQUIRED';
+}
+
 export function AccountProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<AccountState>(pending);
   const reads = useRef<AbortController | null>(null);
   const revision = useRef(0);
   const writing = useRef(false);
+  // ref 负责同一帧内的互斥，状态负责让所有可操作入口同步显示忙碌。
+  const [saving, setSaving] = useState(false);
   const channel = useRef<BroadcastChannel | null>(null);
 
   const refresh = useCallback(() => {
@@ -86,29 +93,33 @@ export function AccountProvider({ children }: { children: ReactNode }) {
     action: () => Promise<Account | null>,
     done?: () => void,
   ) {
-    if (writing.current) return;
+    if (writing.current) throw new Error('上一项操作还没完成，请稍后重试。');
     writing.current = true;
+    setSaving(true);
     reads.current?.abort();
     const version = ++revision.current;
     try {
       const account = await action();
+      // 跨标签退出或换号会提升版本，旧响应不得恢复资料或触发跳转。
       if (version !== revision.current) return;
       done?.();
       setState({ account, status: 'ready' });
       channel.current?.postMessage('refresh');
     } catch (error) {
-      if (error instanceof ApiError && error.code === 'LOGIN_REQUIRED') {
+      if (version !== revision.current) return;
+      if (sessionEnded(error)) {
         setState({ account: null, status: 'ready' });
       }
       throw error;
     } finally {
       writing.current = false;
+      setSaving(false);
       if (version !== revision.current) refresh();
     }
   }
 
   return (
-    <Context.Provider value={{ ...state, refresh, change }}>
+    <Context.Provider value={{ ...state, saving, refresh, change }}>
       {children}
     </Context.Provider>
   );

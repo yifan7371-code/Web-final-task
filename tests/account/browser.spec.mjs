@@ -1,13 +1,176 @@
 import { test, chromium } from '@playwright/test';
 import { check, local, sample } from '../../scripts/account-checks.mjs';
 
-const evidence = '.local/evidence/a2/';
+const evidence = '.local/evidence/a2-r1/';
 const by = (page, name) => page.locator('input[name="' + name + '"]');
 const button = (page, name) => page.getByRole('button', { name, exact: true });
 const link = (page, name) =>
   page.getByRole('link', { name, exact: true }).first();
 const visible = (page, text) =>
   page.getByText(text, { exact: true }).first().waitFor();
+
+// 先让请求在真实 D1 上完成，只扣住回包，确保每轮都能复现操作交叠。
+async function holdWrite(page, path, method) {
+  let release;
+  let arrived;
+  const waiting = new Promise((resolve) => {
+    release = resolve;
+  });
+  const captured = new Promise((resolve) => {
+    arrived = resolve;
+  });
+  await page.route('**/api/' + path, async (route) => {
+    if (route.request().method() !== method) return route.continue();
+    const response = await route.fetch();
+    arrived(response.status());
+    await waiting;
+    await route.fulfill({ response });
+  });
+  return { release, captured };
+}
+
+async function sessionStatus(page) {
+  return page.evaluate(
+    async () => (await fetch('/api/session', { cache: 'no-store' })).status,
+  );
+}
+
+test('保存昵称时明确禁用退出，完成后只注销一次并隔离回退', async () => {
+  await browsers(async (page, _, step) => {
+    const user = sample();
+    await register(page, user);
+    await link(page, '活动大厅').click();
+    await link(page, '个人中心').click();
+    await button(page, '修改昵称').click();
+    await by(page, 'nickname').fill('青石同学');
+    const delayed = await holdWrite(page, 'me', 'PATCH');
+    let deletes = 0;
+    page.on('request', (req) => {
+      if (req.method() === 'DELETE' && req.url() === local + '/api/session')
+        deletes++;
+    });
+    step('保存中退出的可用性和请求次数');
+    await button(page, '保存昵称').click();
+    check((await delayed.captured) === 200);
+    const logout = button(page, '退出登录');
+    const disabled = await logout.isDisabled();
+    // DOM 原生点击会服从 disabled；自动等待按钮恢复将错过本次复现。
+    await logout.evaluate((el) => el.click());
+    const status = await sessionStatus(page);
+    console.log(
+      'PATCH pending; disabled=%s DELETE=%d session=%d profile=%s',
+      disabled,
+      deletes,
+      status,
+      page.url() === local + '/me',
+    );
+    try {
+      check(
+        disabled &&
+          deletes === 0 &&
+          status === 200 &&
+          page.url() === local + '/me',
+      );
+      await visible(page, '正在保存昵称，请稍后再退出。');
+      check(await button(page, '取消').isDisabled());
+    } finally {
+      delayed.release();
+    }
+    step('保存完成后注销与回退');
+    await visible(page, '昵称已更新。');
+    await logout.click();
+    await page.waitForURL(local + '/');
+    check(deletes === 1 && (await sessionStatus(page)) === 401);
+    await page.goBack();
+    await page.waitForLoadState();
+    check(!(await page.locator('body').innerText()).includes(user.username));
+    await page.goto(local + '/me');
+    await by(page, 'username').waitFor();
+    check(new URL(page.url()).pathname === '/login');
+  });
+});
+
+test('退出断网可重试，退出等待期间禁止提交昵称与改密', async () => {
+  await browsers(async (page, _, step) => {
+    await register(page, sample());
+    step('退出失败保留重试入口');
+    await page.route('**/api/session', (route) => route.abort('failed'), {
+      times: 1,
+    });
+    await button(page, '退出登录').click();
+    await page.getByRole('alert').waitFor();
+    check((await sessionStatus(page)) === 200);
+    const delayed = await holdWrite(page, 'session', 'DELETE');
+    step('退出重试与改密互斥');
+    await button(page, '退出登录').click();
+    check((await delayed.captured) === 200);
+    try {
+      check(await button(page, '修改密码').isDisabled());
+      check(await button(page, '修改昵称').isDisabled());
+    } finally {
+      delayed.release();
+    }
+    await page.waitForURL(local + '/');
+    check((await sessionStatus(page)) === 401);
+  });
+});
+
+test('修改密码期间禁用退出与取消，成功只回重新登录页', async () => {
+  await browsers(async (page, _, step) => {
+    const user = sample();
+    await register(page, user);
+    step('改密与退出互斥');
+    const delayed = await holdWrite(page, 'me/password', 'PUT');
+    const next = sample().password;
+    await button(page, '修改密码').click();
+    await by(page, 'currentPassword').fill(user.password);
+    await by(page, 'newPassword').fill(next);
+    await by(page, 'confirmPassword').fill(next);
+    await button(page, '确认修改密码').click();
+    check((await delayed.captured) === 200);
+    try {
+      check(await button(page, '退出登录').isDisabled());
+      check(await button(page, '取消').isDisabled());
+      await visible(page, '正在修改密码，请稍后再退出。');
+    } finally {
+      delayed.release();
+    }
+    await page.waitForURL(local + '/login?changed=1');
+    check((await sessionStatus(page)) === 401);
+  });
+});
+
+test('同一浏览器另一标签换号，延迟的昵称响应不得恢复旧身份', async () => {
+  await browsers(async (page, _, step) => {
+    step('跨标签换号');
+    const first = sample();
+    const next = sample();
+    await register(page, first);
+    const other = await page.context().newPage();
+    other.setDefaultTimeout(8000);
+    await other.goto(local + '/me');
+    await visible(other, '@' + first.username);
+    const delayed = await holdWrite(page, 'me', 'PATCH');
+    await button(page, '修改昵称').click();
+    await by(page, 'nickname').fill('旧身份');
+    await button(page, '保存昵称').click();
+    check((await delayed.captured) === 200);
+    try {
+      await button(other, '退出登录').click();
+      await other.waitForURL(local + '/');
+      await register(other, next);
+      await page.waitForFunction(
+        () => !document.querySelector('.identity-name'),
+      );
+    } finally {
+      delayed.release();
+    }
+    step('迟到回包不得覆盖新身份');
+    await visible(page, '@' + next.username);
+    check(!(await page.locator('body').innerText()).includes(first.username));
+    check((await sessionStatus(page)) === 200);
+  });
+});
 
 async function login(page, user) {
   await by(page, 'username').fill(user.username);
@@ -34,10 +197,12 @@ async function browsers(task) {
         channel: process.env.PLAYWRIGHT_CHANNEL,
       });
       instances.push(browser);
-      const page = await browser.newPage({
+      // 显式创建上下文，既隔离两台设备，也允许同一设备打开第二个标签页。
+      const context = await browser.newContext({
         viewport: { width, height: 840 },
         locale: 'zh-CN',
       });
+      const page = await context.newPage();
       page.setDefaultTimeout(8000);
     }
     await task(

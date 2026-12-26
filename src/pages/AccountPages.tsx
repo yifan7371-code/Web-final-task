@@ -81,7 +81,7 @@ function save(mode: Mode, data: FormData) {
 }
 
 function AccountForm({ mode, done }: { mode: Mode; done?: () => void }) {
-  const { account, change } = useAccount();
+  const { account, change, saving } = useAccount();
   const ref = useRef<HTMLDivElement>(null);
   const id = useId();
   const [issue, setIssue] = useState<Field | null>(null);
@@ -121,6 +121,7 @@ function AccountForm({ mode, done }: { mode: Mode; done?: () => void }) {
   return (
     <div ref={ref}>
       <ActionForm
+        disabled={saving}
         submitLabel={labels[mode]}
         onSave={submit}
         errorId={id + '-error'}
@@ -134,6 +135,7 @@ function AccountForm({ mode, done }: { mode: Mode; done?: () => void }) {
               <label htmlFor={fieldId}>{label}</label>
               <input
                 id={fieldId}
+                readOnly={saving}
                 name={name}
                 aria-required="true"
                 autoComplete={autocomplete}
@@ -252,12 +254,13 @@ function Profile({
   account: Account;
   depart: (path: string) => void;
 }) {
-  const { change } = useAccount();
+  const { change, saving } = useAccount();
   const [edit, setEdit] = useState<'nickname' | 'password' | null>(null);
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   async function leave() {
+    setError('');
     setBusy(true);
     try {
       await change(accountApi.logout, () => depart('/'));
@@ -282,9 +285,16 @@ function Profile({
           <strong>{account.nickname}</strong>
           <p>@{account.username}</p>
         </div>
-        <ActionButton busy={busy} onClick={leave}>
+        <ActionButton busy={busy} disabled={saving} onClick={leave}>
           退出登录
         </ActionButton>
+        {saving && !busy && (
+          <p role="status">
+            {edit === 'nickname'
+              ? '正在保存昵称，请稍后再退出。'
+              : '正在修改密码，请稍后再退出。'}
+          </p>
+        )}
         {error && <p role="alert">{error}</p>}
       </section>
       <div className="profile-main">
@@ -293,10 +303,16 @@ function Profile({
           <h2 id="settings-title">账号设置</h2>
           {!edit && (
             <div className="entry-links">
-              <ActionButton onClick={() => setEdit('nickname')}>
+              <ActionButton
+                disabled={saving}
+                onClick={() => setEdit('nickname')}
+              >
                 修改昵称
               </ActionButton>
-              <ActionButton onClick={() => setEdit('password')}>
+              <ActionButton
+                disabled={saving}
+                onClick={() => setEdit('password')}
+              >
                 修改密码
               </ActionButton>
             </div>
@@ -308,6 +324,7 @@ function Profile({
               )}
               <AccountForm key={edit} mode={edit} done={finish} />
               <ActionButton
+                disabled={saving}
                 onClick={() => {
                   setEdit(null);
                   setMessage('');

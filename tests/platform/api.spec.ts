@@ -55,11 +55,11 @@ test('本地 D1 两类公开查询与人数一致，不返回名单、身份或�
     expect(detail.status()).toBe(200);
     expect(await detail.json()).toEqual({ ok: true, data: activity });
     await writeFile(
-      '.local/evidence/a2/' + activity.id + '.json',
+      '.local/evidence/a2-r1/' + activity.id + '.json',
       await detail.text(),
     );
   }
-  await writeFile('.local/evidence/a2/activities.json', await list.text());
+  await writeFile('.local/evidence/a2-r1/activities.json', await list.text());
 });
 
 test('API 404、未知子路径和禁用写操作均返回 JSON', async ({ request }) => {

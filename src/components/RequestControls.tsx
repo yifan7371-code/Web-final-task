@@ -51,6 +51,7 @@ export function FormField({
 }
 
 export function ActionForm({
+  disabled,
   children,
   submitLabel,
   errorId,
@@ -59,6 +60,7 @@ export function ActionForm({
   children: ReactNode;
   submitLabel: string;
   errorId?: string;
+  disabled?: boolean;
   onSave: (data: FormData) => Promise<void>;
 }) {
   const lock = useRef(false);
@@ -70,7 +72,7 @@ export function ActionForm({
       aria-busy={busy}
       onSubmit={async (event) => {
         event.preventDefault();
-        if (lock.current) return;
+        if (lock.current || disabled) return;
         lock.current = true;
         setBusy(true);
         setError('');
@@ -92,7 +94,12 @@ export function ActionForm({
           {error}
         </p>
       )}
-      <ActionButton className="button-primary" busy={busy} type="submit">
+      <ActionButton
+        className="button-primary"
+        disabled={disabled}
+        busy={busy}
+        type="submit"
+      >
         {submitLabel}
       </ActionButton>
     </form>
