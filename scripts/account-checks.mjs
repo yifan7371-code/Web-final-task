@@ -39,6 +39,15 @@ export function device(origin) {
       body: data && JSON.stringify(data),
       signal: AbortSignal.timeout(20000),
     });
+    // 只展示服务端生成且形状符合要求的诊断关联号，不展开响应头或异常对象。
+    const ref = response.headers.get('X-Campus-Reference');
+    if (
+      online &&
+      response.status === 503 &&
+      ref &&
+      /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(ref)
+    )
+      console.log('signup_failure reference', ref);
     if (online)
       console.log(
         new Date().toISOString(),
@@ -50,6 +59,7 @@ export function device(origin) {
       );
     if (![expected].flat().includes(response.status))
       throw new Error(method + ' ' + path + ' HTTP ' + response.status);
+    if (response.status === 503) check(!response.headers.has('set-cookie'));
     check(response.headers.get('cache-control')?.includes('no-store'));
     const result = await response.json();
     check(result.ok === response.ok);

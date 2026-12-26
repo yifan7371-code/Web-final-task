@@ -120,6 +120,54 @@ test('公网验收只接受获准的精确测试域，拒绝正式域和外部�
     check(!testOrigin(target));
 });
 
+test('临时 D1 中注册会话写入失败不会遗留账号或登录状态', async ({}, info) => {
+  const dir = info.config.metadata.dbDir;
+  check(/^\.local\/d1-tests\/\d+$/.test(dir));
+  const files = readdirSync(dir, { recursive: true }).filter(
+    (name) => name.endsWith('.sqlite') && name.includes('D1DatabaseObject'),
+  );
+  let exercised = false;
+  for (const file of files) {
+    const db = new DatabaseSync(join(dir, file));
+    try {
+      if (!db.prepare("SELECT 1 FROM sqlite_master WHERE name='users'").get())
+        continue;
+      // 只在这次 Playwright 创建的临时库模拟 D1 第二条语句失败，不提供线上故障开关。
+      const client = device(local);
+      const user = sample();
+      const before = db.prepare('SELECT count(*) n FROM sessions').get().n;
+      for (const action of ["ABORT, 'session_write_failed'", 'IGNORE']) {
+        db.exec(
+          `CREATE TRIGGER local_session_fault BEFORE INSERT ON sessions BEGIN SELECT RAISE(${action}); END`,
+        );
+        try {
+          const result = await client('POST', 'users', 503, user);
+          check(result.code === 'ACCOUNT_UNAVAILABLE');
+          await client('GET', 'session', 401);
+          check(
+            !db
+              .prepare('SELECT 1 FROM users WHERE username=?')
+              .get(user.username),
+          );
+          check(
+            db.prepare('SELECT count(*) n FROM sessions').get().n === before,
+          );
+        } finally {
+          db.exec('DROP TRIGGER local_session_fault');
+        }
+      }
+      // 去除故障后仍可用同一用户名正常注册，防止留下被占用的半成品。
+      await client('POST', 'users', 201, user);
+      await client('GET', 'session', 200);
+      await client('DELETE', 'session', 200);
+      exercised = true;
+    } finally {
+      db.close();
+    }
+  }
+  check(exercised);
+});
+
 test('独立本地 D1 记录采用独立盐，业务时间偏移不改变认证到期时间', async ({}, info) => {
   const dir = info.config.metadata.dbDir;
   check(/^\.local\/d1-tests\/\d+$/.test(dir));

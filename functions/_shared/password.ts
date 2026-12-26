@@ -1,4 +1,7 @@
+import type { MarkStage } from './signupDiagnostics';
+
 const utf8 = new TextEncoder();
+// 参数不随运行时或诊断开关降低。平台拒绝派生时必须中止本次注册。
 const rounds = 600000;
 const scheme = 'v1:pbkdf2-sha256:' + rounds;
 
@@ -16,7 +19,8 @@ export async function digest(value: string) {
   );
 }
 
-async function derive(password: string, salt: string) {
+async function derive(password: string, salt: string, mark?: MarkStage) {
+  mark?.('password_import');
   const key = await crypto.subtle.importKey(
     'raw',
     utf8.encode(password),
@@ -24,6 +28,7 @@ async function derive(password: string, salt: string) {
     false,
     ['deriveBits'],
   );
+  mark?.('password_derive');
   const output = await crypto.subtle.deriveBits(
     {
       name: 'PBKDF2',
@@ -37,9 +42,10 @@ async function derive(password: string, salt: string) {
   return hex(new Uint8Array(output));
 }
 
-export async function passwordRecord(password: string) {
+export async function passwordRecord(password: string, mark?: MarkStage) {
+  mark?.('password_salt');
   const salt = randomHex(16);
-  return [scheme, salt, await derive(password, salt)].join(':');
+  return [scheme, salt, await derive(password, salt, mark)].join(':');
 }
 
 export async function matchesPassword(password: string, record?: string) {

@@ -56,6 +56,7 @@ async function sessionHash(request: Request) {
 export async function currentSession(db: D1Database, request: Request) {
   const hash = await sessionHash(request);
   if (!hash) return null;
+  // 身份来自匹配的会话与用户版本。忽略客户端自报的用户编号和业务时间。
   const account = await db
     .prepare(
       `SELECT u.id, u.username, u.nickname FROM sessions s JOIN users u

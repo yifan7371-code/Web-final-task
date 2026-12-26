@@ -21,12 +21,17 @@ function missing() {
   );
 }
 
-export const onRequest: PagesFunction<{ DB: D1Database }> = async ({
-  request,
-  env,
-}) => {
+export const onRequest: PagesFunction<{
+  DB: D1Database;
+  A2_SIGNUP_DIAGNOSTICS?: string;
+}> = async ({ request, env }) => {
   const path = new URL(request.url).pathname;
-  const accountResponse = await accountRoute(env.DB, request, path);
+  const accountResponse = await accountRoute(
+    env.DB,
+    request,
+    path,
+    env.A2_SIGNUP_DIAGNOSTICS,
+  );
   if (accountResponse) return accountResponse;
   const route = /^\/api\/activities(?:\/([^/]+))?\/?$/.exec(path);
   if (!route)

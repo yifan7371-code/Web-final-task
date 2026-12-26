@@ -20,9 +20,18 @@ import {
   sessionCookie,
 } from './sessions';
 import { matchesPassword, passwordRecord } from './password';
+import {
+  reportSignupFailure,
+  type MarkStage,
+  type SignupStage,
+} from './signupDiagnostics';
 
 type Credentials = { password_record: string; auth_version: number };
-type Handler = (db: D1Database, request: Request) => Promise<Response>;
+type Handler = (
+  db: D1Database,
+  request: Request,
+  mark: MarkStage,
+) => Promise<Response>;
 
 function throttled(): never {
   throw new AuthError(429, 'RATE_LIMITED', '尝试次数过多，请在 5 分钟后重试。');
@@ -40,7 +49,9 @@ function passwordOf(value: unknown, confirmation?: unknown) {
   return value;
 }
 
-const register: Handler = async (db, request) => {
+const register: Handler = async (db, request, mark) => {
+  // 验证与限速先于密码计算。阶段只标明执行位置，不携带任何用户输入。
+  mark('input');
   const input = await readFields(request, [
     'username',
     'nickname',
@@ -52,23 +63,47 @@ const register: Handler = async (db, request) => {
   const nickname = nicknameOf(input.nickname);
   if (!nickname) invalid(rules.nickname);
   const password = passwordOf(input.password, input.confirmPassword);
+  mark('binding');
+  if (!db || typeof db.prepare !== 'function' || typeof db.batch !== 'function')
+    throw new Error();
+  mark('source_limit');
   await sourceLimit(db, request);
+  mark('user_id');
   const id = crypto.randomUUID();
-  const record = await passwordRecord(password);
+  const record = await passwordRecord(password, mark);
+  mark('session_prepare');
   const session = await newSession(db, request, id, 1);
-  const [created, signedIn] = await db.batch([
-    db
-      .prepare(
-        `INSERT INTO users (id, username, nickname, password_record, created_at)
+  // 先构造响应再提交事务。响应编码失败时不写用户，只有批量提交成功才会发出 Cookie。
+  mark('response_prepare');
+  const response = authJson({ id, username, nickname }, session.cookie, 201);
+  mark('user_prepare');
+  const createdAt = authNow();
+  const insertUser = db
+    .prepare(
+      `INSERT INTO users (id, username, nickname, password_record, created_at)
       VALUES (?,?,?,?,?) ON CONFLICT(username) DO NOTHING`,
-      )
-      .bind(id, username, nickname, record, authNow()),
+    )
+    .bind(id, username, nickname, record, createdAt);
+  // D1 批处理中任一句抛错都会回滚。额外处理触发器静默忽略会话写入的情况，
+  // 只清理本次生成的编号、时间和口令记录完全匹配且没有会话的新行。
+  const guard = db
+    .prepare(
+      `DELETE FROM users WHERE id=? AND created_at=? AND password_record=?
+      AND NOT EXISTS (SELECT 1 FROM sessions WHERE user_id=users.id)`,
+    )
+    .bind(id, createdAt, record);
+  mark('account_batch');
+  const [created, signedIn, undone] = await db.batch([
+    insertUser,
     session.insert,
+    guard,
   ]);
+  mark('batch_result');
   if (!created.meta.changes)
     throw new AuthError(409, 'USERNAME_TAKEN', '用户名已被使用，请换一个。');
-  if (!signedIn.meta.changes) unauthorized();
-  return authJson({ id, username, nickname }, session.cookie, 201);
+  if (!signedIn.meta.changes || undone.meta.changes)
+    throw new Error('session_write_failed');
+  return response;
 };
 
 async function verify(
@@ -131,6 +166,7 @@ const logout: Handler = async (db, request) => {
   return authJson(null, sessionCookie(request));
 };
 
+// 即使最初的会话校验成功，写入时也要再次确认它仍属于本人且没有过期。
 const active =
   'EXISTS (SELECT 1 FROM sessions WHERE token_digest=? AND user_id=users.id AND expires_at>?)';
 
@@ -192,12 +228,25 @@ export async function accountRoute(
   db: D1Database,
   request: Request,
   path: string,
+  diagnostics?: string,
 ) {
   const action = routes.get(request.method + ' ' + path);
   if (!action) return null;
+  let stage: SignupStage = 'input';
   try {
-    return await action(db, request);
+    return await action(db, request, (value) => {
+      stage = value;
+    });
   } catch (error) {
+    // 预期的输入错误与身份校验失败走原返回契约。意外失败不向客户端暴露内部原因。
+    const headers = new Headers({
+      'Cache-Control': 'private, no-store',
+      Vary: 'Cookie',
+    });
+    if (!(error instanceof AuthError) && action === register) {
+      const reference = reportSignupFailure(request, diagnostics, stage, error);
+      if (reference) headers.set('X-Campus-Reference', reference);
+    }
     const failure =
       error instanceof AuthError
         ? error
@@ -210,7 +259,7 @@ export async function accountRoute(
       { ok: false, code: failure.code, error: failure.message },
       {
         status: failure.status,
-        headers: { 'Cache-Control': 'private, no-store', Vary: 'Cookie' },
+        headers,
       },
     );
   }

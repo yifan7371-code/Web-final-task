@@ -15,6 +15,7 @@
     "check:functions": "tsc -p tsconfig.functions.json && eslint functions --max-warnings=0",
     "test:shared": "npm run build:shared && playwright test --config playwright.shared.config.ts",
     "probe:auth": "node scripts/probe-auth.mjs",
+    "test:diagnostics": "vitest run tests/unit/signup-diagnostics.test.mjs",
     "test:auth": "npm run build:shared && playwright test --config playwright.account.config.ts",
     "review:auth": "node scripts/review-accounts.mjs",
     "test:pages": "npm run build:pages && playwright test --config playwright.pages.config.ts",
