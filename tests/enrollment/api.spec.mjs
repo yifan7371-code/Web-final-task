@@ -42,7 +42,7 @@ test('两种签到设置都争最后一席、主动争候补和退出递补，�
     examples.push(output);
   });
   writeFileSync(
-    '.local/evidence/a3-4/samples.json',
+    '.local/evidence/a3-4-r1/samples.json',
     JSON.stringify(examples, null, 2),
   );
   check(

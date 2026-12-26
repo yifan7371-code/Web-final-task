@@ -100,6 +100,27 @@ test('允许撞期保留排队且仍有空位，开始后保留正式记录，�
   for (const item of good) expect(isActivityList([item])).toBe(true);
 });
 const cmd = { operation: 'waitlist', requestId: 'request', expectedRev: 1 };
+test('取消后保留原容量与登录语义，任何身份都不能带有效名额或旧顺位', () => {
+  for (const guest of [true, false]) {
+    const label = guest ? 'LOGIN_REQUIRED' : 'CANCELLED';
+    const event = {
+      status: 'cancelled',
+      eligibility: guest ? 'LOGIN_REQUIRED' : 'AUTHENTICATED',
+    };
+    expect(isActivityList([row(label, event, closed)])).toBe(true);
+    for (const invalid of [
+      row(label, { ...event, ...full }, closed),
+      row(label, { ...event, waitlisted: 1 }, closed),
+      row(label, { ...event, ...full }, { ...member, ...closed }),
+      row(label, { ...event, waitlisted: 1 }, { ...waiting, ...closed }),
+      row(label, event, { ...closed, position: 1 }),
+      row(guest ? 'CANCELLED' : 'LOGIN_REQUIRED', event, closed),
+    ]) {
+      expect(isActivityList([invalid])).toBe(false);
+      expect(isPublicActivity(invalid)).toBe(false);
+    }
+  }
+});
 const receipt = {
   activityId: 'activity',
   operation: 'waitlist',

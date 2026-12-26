@@ -87,6 +87,54 @@ test('名单可区分重名，拒绝重复报名编号、错误顺位、个人�
   ).toBe(true);
 });
 
+test('本场取消产生的历史只能出现在已取消的名单', () => {
+  for (const endedAs of ['enrolled', 'waitlisted', null]) {
+    const entries = [{ ...first, status: 'cancelled_by_activity', endedAs }];
+    expect(isRoster({ ...roster, entries })).toBe(false);
+    expect(
+      isRoster({
+        ...roster,
+        status: 'cancelled',
+        cancelReason: '下雨',
+        entries,
+      }),
+    ).toBe(true);
+  }
+});
+
+test('保留主动退出和清退历史，旧行未记录退出前的身份也能读', () => {
+  const old = {
+    enrollmentId: 'old',
+    nickname: '同学',
+    position: null,
+    status: 'withdrawn',
+  };
+  for (const prior of [
+    old,
+    { ...old, endedAs: null },
+    { ...old, endedAs: 'waitlisted' },
+  ]) {
+    const entries = [
+      first,
+      second,
+      prior,
+      {
+        ...first,
+        enrollmentId: 'expired',
+        status: 'waitlist_expired',
+        endedAs: null,
+      },
+    ];
+    expect(isRoster({ ...roster, entries })).toBe(true);
+  }
+  expect(
+    isRoster({ ...roster, entries: [{ ...old, status: 'enrolled' }] }),
+  ).toBe(false);
+  expect(isRoster({ ...roster, entries: [{ ...old, secret: 'extra' }] })).toBe(
+    false,
+  );
+});
+
 test('回执操作与最终状态匹配，排除私有字段', () => {
   const saved = {
     activityId: 'a',

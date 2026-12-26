@@ -398,9 +398,13 @@ test('同次改期扩容遇到队首撞期，保留顺位、跳过和递补通�
 
 test('发布编号与管理路径重名时仍能按原号查到创建回执', async () => {
   const host = await member(local);
+  const other = await member(local),
+    guest = device(local);
   let valid = 0;
-  for (const requestId of ['roster', 'cancel']) {
+  for (const requestId of ['roster', 'cancel', 'enrollments', 'cover']) {
     const id = await createEvent(host, { requestId });
+    await other('GET', 'activities/requests/' + requestId, 404);
+    await guest('GET', 'activities/requests/' + requestId, 401);
     const result = await host(
       'GET',
       'activities/requests/' + requestId,
@@ -414,7 +418,7 @@ test('发布编号与管理路径重名时仍能按原号查到创建回执', as
     )
       valid++;
   }
-  check(valid === 2);
+  check(valid === 4);
 });
 
 test('原号绑定账号、活动、内容与操作，乱序重放不覆盖新内容', async ({ db }) => {

@@ -1,58 +1,11 @@
 import { chromium } from '@playwright/test';
-import { resolve } from 'node:path';
-import { build } from 'vite';
+import { attach, device } from './browser-fixture.mjs';
 import { test } from '../nickname/fixtures.mjs';
 import { register } from '../enrollment/browser-client.mjs';
 import { member } from '../../scripts/creation-checks.mjs';
 import { check, local } from '../../scripts/account-checks.mjs';
 import { createEvent, act, command } from '../../scripts/enrollment-checks.mjs';
 
-// 直接打包交接示例。测试不需要也不在站点增加调试入口。
-async function attach(page, id) {
-  if (!(await page.evaluate(() => !!window.managementExample))) {
-    const bundle = await build({
-      configFile: false,
-      publicDir: false,
-      logLevel: 'silent',
-      resolve: { alias: { '@': resolve('src') } },
-      build: {
-        write: false,
-        lib: {
-          entry: resolve('docs/liuyifan/A3-4.examples.ts'),
-          formats: ['iife'],
-          name: 'managementExample',
-        },
-      },
-    });
-    const content = [bundle]
-      .flat()[0]
-      .output.find((item) => item.type === 'chunk' && item.isEntry).code;
-    await page.addScriptTag({ content });
-  }
-  await page.evaluate((id) => {
-    window.management?.dispose();
-    window.cleared = false;
-    window.management = window.managementExample.openManagement(id, () => {
-      window.cleared = true;
-    });
-  }, id);
-}
-function device(page) {
-  return (method, path, expected, data) =>
-    page.evaluate(
-      async ({ method, path, expected, data }) => {
-        const result = await fetch('/api/' + path, {
-          method,
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(data),
-        });
-        if (result.status !== expected)
-          throw Error('接口 HTTP ' + result.status);
-        return result.json();
-      },
-      { method, path, expected, data },
-    );
-}
 async function display(page, id, fields, scan, cancelled) {
   for (const path of ['/', '/activities/' + id]) {
     await page.goto(local + path);
