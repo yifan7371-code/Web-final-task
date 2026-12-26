@@ -1,5 +1,30 @@
 # A3.4 实现和复验依据
 
+## 第一轮返工
+
+基线 `e6ccf67`。本次仅修正取消提示、响应检查和管理读取顺序，没有新迁移，也未修改路由或业务写入。证据目录为 `.local/evidence/a3-4-r1/`，下方另保留首版记录。
+
+### 怎样区分这三件事
+
+1. **真实页面。** 建立容量 2、候补上限 1 的场次，2 人正式报名、1 人候补，再由发起人取消。在 375 和 1360 像素下，访客、发起人、原正式和原候补分别查看大厅和详情并刷新。修前 32 次取消后检查都显示余位，16 次详情检查还有报名按钮。修后 32 次均显示“报名已停止”，余位提示和报名按钮均为 0 次。开放场次仍核对人数、余位、本人状态和顺位。
+2. **本机模拟矛盾数据。** 从真实本地 D1 读取，浏览器仅替换几个字段。修前登录或访客列表与详情共 12 组没有拒绝旧占位。管理示例也接受了 4 组错误预览和开放名单中的取消历史。修后全部拒绝，原本已拦截的 2 组取消名单混入有效记录也继续拒绝。恢复真实响应后能重新读取，模拟前后业务表逐项一致。真实取消接口未返回这些错误数据。
+3. **真实回包延迟。** 先取得旧名单和预览，暂扣响应，实际编辑或取消并读到新版后再交付原文。修前已见第 4 版仍能收到第 3 版，取消后已见第 5 版仍能收到第 4 版。修后旧读取均被忽略。分别核对仅保存、仅查回执、冲突后刷新、名单和预览交错的情况。重复同版读取还用改昵称验证旧名单不回显。同版名单与预览可并行，旧回执重放成功也不会倒退版本。
+
+`a693a1d` 先提交修前测试，`163be4b` 修正显示与状态校验，`562d145` 处理迟到读取并实测 `displayCurrent`。初次两场同名导致测试定位不唯一，改用不同测试标题。一次按多个名称筛选的命令被 Windows 拆开，改为按文件运行。两份原始记录为 `cancel-before.txt` 和 `revision-before.txt`。自动生成的报错页面快照已遮去虚构昵称、账号名与编号，保留断言输出。
+
+### 如何复验
+
+- 在上述修前测试提交与修后版本分别执行 `npm run test:organizer -- cancelled.spec revision.spec`。同样 6 组从失败到通过，见 `repro-before.txt` 和 `repro-after.txt`。后续增加了单独一组实际调用显示函数和冲突晚到的验证。
+- `node node_modules/vitest/vitest.mjs run tests/unit/organizer.test.ts tests/unit/enrollment-replies.test.mjs` 从 3 失败、9 通过变为 12 通过，见 `unit-before.txt` 和 `unit-after.txt`。覆盖旧历史省略结束前身份、明确空值、已清退、已退出、重名、访客和撞期仍有空位的合法组合。单测包含在团队结果中。
+- `npm run test:organizer` 共 27 项通过，见 `organizer-1.txt`。编号 `roster`、`cancel`、`enrollments` 和 `cover` 都经真实创建和原号查询，返回本人活动。其他账号查询 404，访客 401。既有权限、变更提醒、时钟、迁移、失败回滚和跨标签换号继续验证。
+- `node node_modules/typescript/bin/tsc -p .local/evidence/a3-4-r1/example-tsconfig.json` 按下方相同配置严格编译示例。`npm run review:organizer` 缺授权或域名错误均在联网前退出。拦截 11 组无效输入，fetch 调用为 0。见 `example-1.txt`、`review-no-args.txt`、`review-wrong-domain.txt` 和 `review-no-fetch.txt`。未部署、未向测试站写入。
+
+### 返工后全量回归
+
+- 依次运行 `npm run test:enrollment`、`npm run test:creation`、`npm run test:cover`、`npm run test:auth`、`npm run test:nickname`、`npm run test:shared`、`npm run test:pages`，分别通过 15、10、9、13、11、8、1 项。球场和星空仍用原实拍文件参数。对应记录在本轮目录中，按专项名加 `-1.txt` 查找。
+- `npm run lint`、`npm run check:functions`、`npm run format:check`、`git diff --check` 分别见 `lint-2.txt`、`backend-1.txt`、`format-final.txt` 和 `diff-final.txt`。
+- `npm run verify:team -- --evidence-dir .local/evidence/a3-4-r1/team` 通过 212 项单测、23 项浏览器测试，零跳过。原始结果见 `team/unit.txt`、`team/verification-summary.json` 和 `verify-team.txt`。本次没有改动原有超时、重试或验收门槛。
+
 ## 保存一次改动时发生什么
 
 - 从 `0006` 升级到 `0007_activity_management.sql`。活动增加取消时间及原因，报名增加结束前的身份。旧数据没有记录这项时保留空值。原有通知先逐列复制再恢复，沿用原三种队列通知的去重方式。`activity_changed` 另按本次请求编号与参加者去重，保留 `before_event` 和 `after_event` 两组时间、地点。连续两次换地点是两次独立事件。
@@ -9,7 +34,7 @@
 - 原样保存按一次确认推进当前活动版本并保留回执，不产生变更提醒。仅换图走独立版本，上传时核对是否仍可编辑。旧图上传回执仍可查，取消和开始后不能换新图。当前活动版本每次管理写入只加一，跨场递补涉及的其他活动也分别更新。
 - 真实冲突只读最新详情。格式矛盾、丢包或服务端不能确认时，封装只查一次原号，附带规范化命令的 SHA-256 摘要 `X-Management-Content` 核对原草稿。身份仍取同源会话，摘要不参与授权。名单、管理回执均为私有且禁止缓存。
 
-## 本机实际结果
+## 首版本机实际结果
 
 证据保存在 `.local/evidence/a3-4/`，不进 Git。临时库由 Playwright 启动，调时只在独立 Miniflare D1 测试进程传入。浏览器采用 Edge，证据不保存请求正文、账号凭据或原始名单。
 
