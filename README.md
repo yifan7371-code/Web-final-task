@@ -12,7 +12,7 @@
 
 使用 Node 22.19+ 或 24，安装依赖后依次运行 `npm run db:init` 和 `npm run dev:shared`，打开 [本地活动大厅](http://127.0.0.1:8788/)。已有 A1 数据时只需先执行 `npm run db:migrate`。详见 [A2 账号交接](docs/liuyifan/A2.md) 与 [A1 公开查询交接](docs/liuyifan/A1.md)。
 
-[A1 固定版本](https://9efd071c.campus-hub-yf7371-test.pages.dev) 已由交接方部署，审核窗口完成公开查询复验。交接方在 [A2 首版](https://6ddcb725.campus-hub-yf7371-test.pages.dev) 实测注册返回 503，公网账号暂不可用。保存昵称期间退出会显示等待提示，本地回归已通过。注册故障仍待交接方部署诊断版定位，详见 [A2 第一轮复验](docs/liuyifan/A2-R1.md)。双真机及正式站均待验收。
+[A1 固定版本](https://9efd071c.campus-hub-yf7371-test.pages.dev) 已由交接方部署，审核窗口完成公开查询复验。A2 测试站注册返回 503，交接方在 [第一轮诊断版](https://f073dbdc.campus-hub-yf7371-test.pages.dev) 确认运行时拒绝旧密码派生参数。第二轮已在本地改用原生异步 scrypt，保留旧记录原参数验证和保存昵称期间的退出提示。公网账号仍待交接方部署复验，详见 [A2 第二轮复验](docs/liuyifan/A2-R2.md)。双真机及正式站均待验收。
 
 请先审 [A1 公共查询 #2](https://github.com/yifan7371-code/Web-final-task/pull/2)，再审依赖它的 [A2 账号 #1](https://github.com/yifan7371-code/Web-final-task/pull/1)。
 
