@@ -5,7 +5,7 @@ export default defineConfig({
   ...shared,
   testDir: './tests/account',
   testMatch: '**/*.spec.mjs',
-  outputDir: '.local/evidence/a3-2-r1/account-results',
+  outputDir: '.local/evidence/a3-3/account-results',
   reporter: [['list']],
   timeout: 90000,
   use: {

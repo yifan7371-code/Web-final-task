@@ -1,7 +1,7 @@
 import { defineConfig } from '@playwright/test';
 
 const baseURL = 'http://127.0.0.1:8791';
-const evidence = '.local/evidence/a3-2-r1';
+const evidence = '.local/evidence/a3-3';
 const dbDir = '.local/d1-tests/' + Date.now();
 const state = '--persist-to ' + dbDir;
 const wrangler = 'node node_modules/wrangler/bin/wrangler.js';

@@ -22,6 +22,8 @@
     "test:creation": "npm run build:shared && playwright test --config playwright.creation.config.ts",
     "test:cover": "npm run build:shared && playwright test --config playwright.cover.config.ts",
     "review:cover": "node scripts/review-cover.mjs",
+    "test:enrollment": "npm run build:shared && playwright test --config playwright.enrollment.config.ts",
+    "review:enrollment": "node scripts/review-enrollment.mjs",
     "review:creation": "node scripts/review-creation.mjs",
     "review:auth": "node scripts/review-accounts.mjs",
     "test:pages": "npm run build:pages && playwright test --config playwright.pages.config.ts",

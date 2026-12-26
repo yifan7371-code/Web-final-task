@@ -58,6 +58,10 @@ export function device(origin, tag = 'review-a2') {
         method,
         path
           .replace(/^activities\/requests\/.+$/, 'activities/requests/:key')
+          .replace(
+            /^activities\/[^/]+\/enrollments.*$/,
+            'activities/:id/enrollments',
+          )
           .replace(/^activities\/[^/]+\/cover.*$/, 'activities/:id/cover')
           .replace(/^activities\/[^/]+$/, 'activities/:id'),
         response.status,
@@ -75,6 +79,7 @@ export function device(origin, tag = 'review-a2') {
     check(result.ok === response.ok);
     if (response.status === 503) {
       const cover = /^activities\/[^/]+\/cover/.test(path);
+      const enrollment = /^activities\/[^/]+\/enrollments/.test(path);
       const activity =
         path === 'activities' ||
         path.startsWith('activities/requests/') ||
@@ -84,21 +89,34 @@ export function device(origin, tag = 'review-a2') {
           result.ok === false &&
           Object.keys(result).sort().join() === 'code,error,ok' &&
           result.code ===
-            (cover
-              ? 'COVER_UNAVAILABLE'
-              : activity
-                ? 'ACTIVITY_UNAVAILABLE'
-                : 'ACCOUNT_UNAVAILABLE') &&
+            (enrollment
+              ? 'ENROLLMENT_UNAVAILABLE'
+              : cover
+                ? 'COVER_UNAVAILABLE'
+                : activity
+                  ? 'ACTIVITY_UNAVAILABLE'
+                  : 'ACCOUNT_UNAVAILABLE') &&
           result.error ===
-            (cover
-              ? '暂时无法确认封面，请用原文件和上传编号核对。'
-              : activity
-                ? '暂时无法确认活动数据，请稍后用原请求编号核对。'
-                : '暂时无法处理账号请求，请稍后重试。'),
+            (enrollment
+              ? '操作结果待确认，请用原编号核对。'
+              : cover
+                ? '暂时无法确认封面，请用原文件和上传编号核对。'
+                : activity
+                  ? '暂时无法确认活动数据，请稍后用原请求编号核对。'
+                  : '暂时无法处理账号请求，请稍后重试。'),
       );
     }
     if (![expected].flat().includes(response.status))
-      throw new Error(method + ' ' + path + ' HTTP ' + response.status);
+      throw new Error(
+        method +
+          ' ' +
+          path.replace(
+            /^activities\/[^/]+\/enrollments.*$/,
+            'activities/:id/enrollments',
+          ) +
+          ' HTTP ' +
+          response.status,
+      );
     const set = response.headers.get('set-cookie');
     if (set) {
       check(
