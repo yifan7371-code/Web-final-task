@@ -147,7 +147,7 @@ type ActivityLimits = Pick<
   'startTime' | 'endTime' | 'capacity' | 'waitlistLimit'
 >;
 
-function validateActivityLimits(
+export function validateActivityLimits(
   value: Record<string, unknown>,
   now?: number,
 ): ApiResult<ActivityLimits> {
