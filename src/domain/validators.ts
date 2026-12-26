@@ -219,6 +219,7 @@ function isEnrollmentStatus(value: unknown): value is EnrollmentStatus {
 export function isEnrollmentRecord(value: unknown): value is EnrollmentRecord {
   return (
     isRecord(value) &&
+    validQueueNo(value.queueNo) &&
     isNonBlank(value.id) &&
     isActivityId(value.activityId) &&
     isNonBlank(value.userId) &&
@@ -226,6 +227,13 @@ export function isEnrollmentRecord(value: unknown): value is EnrollmentRecord {
     isEnrollmentStatus(value.status) &&
     isTimestamp(value.createdAt) &&
     isTimestamp(value.updatedAt)
+  );
+}
+
+function validQueueNo(n: unknown) {
+  return (
+    n === undefined ||
+    (typeof n === 'number' && Number.isSafeInteger(n) && n > 0)
   );
 }
 

@@ -11,7 +11,8 @@ export interface EnrollmentRecord {
   userId: string;
   userName: string;
   status: EnrollmentStatus;
-  /** 原始报名或入队时间戳，用于候补排序。 */
+  /** 退出、转正后仍保留序号。旧静态记录第一次参与排序时补号。 */
+  queueNo?: number;
   createdAt: number;
   updatedAt: number;
 }

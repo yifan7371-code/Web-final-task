@@ -1,4 +1,5 @@
 import type { Activity } from './activity';
+import { isParticipation, type Participation } from './participation';
 import { coverPath, validCoverVersion } from './activityCover';
 import {
   isActivityCategory,
@@ -28,6 +29,8 @@ export interface PublicActivity extends Pick<
   coverVersion: number;
   // 登录状态不等同于已具备报名资格。
   eligibility: 'LOGIN_REQUIRED' | 'AUTHENTICATED';
+  status: 'open' | 'cancelled';
+  participation: Participation;
 }
 
 export type HttpResult<T> =
@@ -92,11 +95,19 @@ export function isPublicActivity(value: unknown): value is PublicActivity {
     validCover(value) &&
     validCounts(value) &&
     validTimes(value) &&
+    validAccess(value) &&
     isCount(value.rev) &&
     value.rev > 0 &&
-    typeof value.checkInEnabled === 'boolean' &&
-    (value.eligibility === 'LOGIN_REQUIRED' ||
-      value.eligibility === 'AUTHENTICATED')
+    typeof value.checkInEnabled === 'boolean'
+  );
+}
+
+function validAccess(row: Record<string, unknown>) {
+  return (
+    (row.status === 'open' || row.status === 'cancelled') &&
+    (row.eligibility === 'LOGIN_REQUIRED' ||
+      row.eligibility === 'AUTHENTICATED') &&
+    isParticipation(row.participation, row)
   );
 }
 
