@@ -6,9 +6,13 @@
 - **仓库地址**：https://github.com/yifan7371-code/Web-final-task
 - [在线演示](https://komorebi-g.github.io/campus-activity-demo/) · [一周日程](https://komorebi-g.github.io/campus-activity-demo/schedule) · [校园讲坛详情](https://komorebi-g.github.io/campus-activity-demo/activities/1)
 
-## A1 共享查询与原静态演示
+## 共享站与原静态演示
 
-柳一帆的 [A1 交接说明](docs/liuyifan/A1.md) 包含本地 D1 初始化、真实查询响应、样例边界和复测命令。使用 Node 22.19+ 或 24，安装依赖后依次运行 `npm run db:init` 和 `npm run dev:shared`，打开 [本地活动大厅](http://127.0.0.1:8788/)。共享版仅开放活动查询，尚未进行公网验收。
+在本地共享版可以注册、登录，在个人中心改昵称、退出或凭当前密码改密。改密后各设备都要重新登录。按柳一帆的最新决定，本版不提供忘记密码入口、恢复码或自助重置。报名、发布、收藏与消息等共享业务尚未接通。
+
+使用 Node 22.19+ 或 24，安装依赖后依次运行 `npm run db:init` 和 `npm run dev:shared`，打开 [本地活动大厅](http://127.0.0.1:8788/)。已有 A1 数据时只需先执行 `npm run db:migrate`。详见 [A2 账号交接](docs/liuyifan/A2.md) 与 [A1 公开查询交接](docs/liuyifan/A1.md)。
+
+[独立测试站](https://campus-hub-yf7371-test.pages.dev) 已由交接方部署过 [A1 固定版本](https://9efd071c.campus-hub-yf7371-test.pages.dev)，审核窗口完成公网只读复验。A2 账号功能待交接方另行部署和验证 CPU 用量。请勿将本地结果当作双真机或正式站验收。
 
 原版继续用 `npm run dev` 或 `npm run build:pages`。下文的报名、发布、身份切换与调时均指原版浏览器演示。
 
