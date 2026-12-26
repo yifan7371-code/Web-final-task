@@ -72,7 +72,52 @@ export function profile(db, id) {
     .get(id);
 }
 
-export const fillers = ['\u3164', '\uffa0', '\u2800', '\u115f', '\u1160'];
+const fillers = ['\u3164', '\uffa0', '\u2800', '\u115f', '\u1160'];
+const required = '请输入至少 1 个可见字符。';
+const mixed = '请去掉昵称中的空白或不可见字符。';
+const long = '昵称最多 20 个可见字符，请缩短后再试。';
+export const latin = 'CampusPhotography2026';
+export const emoji = '👩🏽‍💻';
+
+// 独立写出预期文案，不能从产品代码导入，否则同一条错误文案可能在两端同时通过。
+export const messages = [
+  ...fillers.map((value) => [value, required]),
+  ['', required],
+  ['   ', required],
+  [' \u115f\u2800\u200d ', required],
+  ['\u0301', required],
+  ['\u200b', required],
+  ['\u1160'.repeat(21), required],
+  ['林\u202e', mixed],
+  ['李\u3164同学', mixed],
+  ['李 王', mixed],
+  [latin + '\u2800', mixed],
+  [latin, long],
+  [emoji.repeat(21), long],
+];
+
+// 失败证据只统计已知旧文案及正确文案的次数，不打印任意回包或用户资料。
+export function messageCheck() {
+  let correct = 0;
+  let previous = 0;
+  return {
+    compare(actual, expected) {
+      if (actual === expected) correct++;
+      if (actual === '昵称需为 1～20 个可见字符，请去掉空白或不可见字符。')
+        previous++;
+    },
+    matches(label) {
+      console.log(
+        label,
+        '提示 总数/准确/旧通用文案',
+        messages.length,
+        correct,
+        previous,
+      );
+      return correct === messages.length;
+    },
+  };
+}
 export const invalid = [
   ...fillers,
   ' \u115f\u1160\u2800\u200d ',

@@ -97,7 +97,13 @@ export function device(origin, tag = 'review-a2') {
       if (online) check(set.startsWith('__Host-') && set.includes('; Secure'));
       cookie = set.split(';')[0];
     }
-    return { status: response.status, data: result.data, code: result.code };
+    // 只在内存中比对输入错误的具体提示，日志仍只记录路径和状态。
+    return {
+      status: response.status,
+      data: result.data,
+      code: result.code,
+      inputError: result.code === 'INVALID_INPUT' ? result.error : undefined,
+    };
   };
 }
 

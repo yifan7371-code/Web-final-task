@@ -1,6 +1,13 @@
 import { check, device, local, sample } from '../../scripts/account-checks.mjs';
 import { reviewNickname } from '../../scripts/nickname-checks.mjs';
-import { historical, invalid, profile, test } from './fixtures.mjs';
+import {
+  historical,
+  invalid,
+  messageCheck,
+  messages,
+  profile,
+  test,
+} from './fixtures.mjs';
 
 function totals(db) {
   return db
@@ -9,6 +16,48 @@ function totals(db) {
     )
     .get();
 }
+
+test('直接注册和改名均返回准确的 400 提示，逐次核对账号及会话不变', async ({
+  db,
+}) => {
+  const user = sample();
+  const send = device(local);
+  const before = totals(db);
+  const signup = messageCheck();
+  const rename = messageCheck();
+  for (const [nickname, expected] of messages) {
+    const response = await send('POST', 'users', 400, { ...user, nickname });
+    check(response.code === 'INVALID_INPUT');
+    signup.compare(response.inputError, expected);
+    const after = totals(db);
+    check(after.users === before.users && after.sessions === before.sessions);
+  }
+  await send('GET', 'session', 401);
+  const id = (await send('POST', 'users', 201, user)).data.id;
+  const original = profile(db, id);
+  for (const [nickname, expected] of messages) {
+    const response = await send('PATCH', 'me', 400, { nickname });
+    check(response.code === 'INVALID_INPUT');
+    rename.compare(response.inputError, expected);
+    const row = profile(db, id);
+    const after = totals(db);
+    check(
+      after.users === before.users + 1 &&
+        after.sessions === before.sessions + 1 &&
+        row.nickname === original.nickname &&
+        row.auth_version === original.auth_version &&
+        row.password_record === original.password_record &&
+        row.sessions === 1,
+    );
+    check((await send('GET', 'session', 200)).data.id === id);
+  }
+  const results = [signup.matches('API 注册'), rename.matches('API 改名')];
+  console.log(
+    '非法请求 HTTP 400 INVALID_INPUT，逐次核对用户及会话不变',
+    messages.length * 2,
+  );
+  check(results.every(Boolean));
+});
 
 test('受控验收流程仅在本地 D1 复跑，新增一个虚构账号，退出后无新增会话', async ({
   db,

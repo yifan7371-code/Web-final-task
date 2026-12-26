@@ -1,6 +1,14 @@
 import { chromium } from '@playwright/test';
 import { check, local, sample } from '../../scripts/account-checks.mjs';
-import { fillers, historical, profile, test } from './fixtures.mjs';
+import {
+  emoji,
+  historical,
+  latin,
+  messageCheck,
+  messages,
+  profile,
+  test,
+} from './fixtures.mjs';
 
 const field = (page, name) => page.locator('input[name="' + name + '"]');
 const button = (page, name) => page.getByRole('button', { name, exact: true });
@@ -53,18 +61,12 @@ test('注册、改名均在发送前提示并定位到昵称，改正后可以�
     });
     await signupForm(page, user);
     const input = field(page, 'nickname');
-    const attempts = [
-      ...fillers,
-      ' \u115f\u2800\u200d ',
-      '\u0301',
-      '林\u202e',
-      '\u200b',
-      '👩🏽‍💻'.repeat(21),
-    ];
+    const results = [];
     let blocked = 0;
     for (const submit of ['创建账号', '保存昵称']) {
       stage = submit;
-      for (const nickname of attempts) {
+      const evidence = messageCheck();
+      for (const [nickname, expected] of messages) {
         const before = writes;
         await input.fill(nickname);
         await button(page, submit).click();
@@ -72,7 +74,9 @@ test('注册、改名均在发送前提示并定位到昵称，改正后可以�
         const alert = page.locator('form [role=alert]');
         await alert.or(button(page, '修改昵称')).waitFor();
         if (writes !== before) break;
-        check((await alert.innerText()).includes('可见字符'));
+        const actual = await alert.innerText();
+        check(actual.includes('可见字符'));
+        evidence.compare(actual, expected);
         check(
           await input.evaluate(
             (el) =>
@@ -82,6 +86,7 @@ test('注册、改名均在发送前提示并定位到昵称，改正后可以�
         );
         blocked++;
       }
+      results.push(evidence.matches('Edge ' + submit));
       if (await input.isVisible()) {
         await input.fill(
           '　' + (submit === '创建账号' ? '林' : 'e\u0301👩🏽‍💻🇨🇳') + ' ',
@@ -101,13 +106,66 @@ test('注册、改名均在发送前提示并定位到昵称，改正后可以�
       /[林e]/u.test(await identity(page).locator('strong').innerText()),
     );
     check(
-      blocked === attempts.length * 2 &&
+      results.every(Boolean) &&
+        blocked === messages.length * 2 &&
         writes === 2 &&
         statuses.join() === '201,200',
     );
     await verifyProfile(page, user, 'e\u0301👩🏽‍💻🇨🇳', false);
   } catch {
     throw new Error('昵称浏览器检查未通过：' + stage);
+  } finally {
+    for (const browser of browsers) await browser.close();
+  }
+});
+
+test('普通字符和连字表情从 21 缩短至 20，注册与改名均只提交一次且错误消失', async () => {
+  const browsers = [];
+  try {
+    const page = await open(375, browsers);
+    let writes = 0;
+    page.on('request', (req) => {
+      if (['POST', 'PATCH'].includes(req.method())) writes++;
+    });
+    const pairs = [
+      [latin, latin.slice(0, 20)],
+      [emoji.repeat(21), emoji.repeat(20)],
+    ];
+    // 两轮交换顺序，让改名真正写入不同的 20 字素昵称。
+    for (const [first, second] of [pairs, [...pairs].reverse()]) {
+      const user = sample();
+      await signupForm(page, user);
+      for (const submit of ['创建账号', '保存昵称']) {
+        const [tooLong, short] = submit === '创建账号' ? first : second;
+        const before = writes;
+        const input = field(page, 'nickname');
+        await input.fill(tooLong);
+        await button(page, submit).click();
+        const error = page.locator('form [role=alert]');
+        await error.waitFor();
+        check(
+          writes === before &&
+            (await input.evaluate((el) => document.activeElement === el)),
+        );
+        check(
+          (await error.innerText()) ===
+            '昵称最多 20 个可见字符，请缩短后再试。',
+        );
+        await input.fill(short);
+        await button(page, submit).click();
+        await button(page, '修改昵称').waitFor();
+        await verifyProfile(page, user, short, false);
+        check(
+          writes === before + 1 &&
+            (await page.getByRole('alert').count()) === 0,
+        );
+        if (submit === '创建账号') await button(page, '修改昵称').click();
+      }
+      await button(page, '退出登录').click();
+      await page.waitForURL(local + '/');
+    }
+  } catch {
+    throw new Error('21 到 20 个可见字素的错误提示与更正提交检查未通过');
   } finally {
     for (const browser of browsers) await browser.close();
   }
