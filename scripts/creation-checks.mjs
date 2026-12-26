@@ -77,6 +77,8 @@ export function confirmPublic(item, draft, id, version = 0) {
     'remaining',
     'rev',
     'eligibility',
+    'status',
+    'participation',
     'checkInEnabled',
     'coverUrl',
     'coverVersion',
@@ -91,6 +93,14 @@ export function confirmPublic(item, draft, id, version = 0) {
       item.coverAlt === '《' + item.title + '》活动封面',
   );
   check(Object.keys(item).sort().join() === allowed.sort().join());
+  check(
+    item.status === 'open' &&
+      item.participation.status === null &&
+      item.participation.position === null &&
+      item.participation.cutoff === item.startTime - 3600000 &&
+      Object.keys(item.participation).sort().join() ===
+        'choice,cutoff,position,status,waitlistOpen',
+  );
 }
 
 // 公网专用入口只向白名单测试域发送虚构数据。此流程也在临时本地 D1 回归。

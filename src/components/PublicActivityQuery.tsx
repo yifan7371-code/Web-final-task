@@ -73,6 +73,7 @@ function ActivitySummary({
   detail: boolean;
 }) {
   const a = activity;
+  const { account } = useAccount();
   const url = '/activities/' + a.id;
   return (
     <article className="public-activity" aria-label={a.title}>
@@ -117,13 +118,20 @@ function ActivitySummary({
             候补 {a.waitlisted}/{a.waitlistLimit}
           </span>
         </div>
+        {account && a.participation.status && (
+          <p>
+            {a.participation.status === 'enrolled'
+              ? '本人已报名'
+              : '本人候补第 ' + a.participation.position + ' 位'}
+          </p>
+        )}
         {detail ? (
           <>
             <p>
               {a.eligibility === 'LOGIN_REQUIRED'
                 ? '访客可查看活动详情。'
                 : '已登录。'}
-              本场暂未开放线上报名。
+              此页面暂未开放报名操作。
             </p>
             <ActionButton disabled>报名</ActionButton>
             <p className="public-reference">
