@@ -1,0 +1,146 @@
+.public-access a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 2.75rem;
+  font-weight: 650;
+  text-decoration: none;
+}
+.public-access a:hover {
+  text-decoration: underline;
+}
+.account-link {
+  color: var(--color-blue-dark);
+}
+.account-sheet,
+.profile-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin-inline: auto;
+  overflow-wrap: anywhere;
+}
+.account-sheet {
+  max-width: 56rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-panel);
+  background: var(--color-surface);
+  overflow: hidden;
+}
+.account-aside {
+  display: none;
+  background: #eaf0fa;
+}
+.account-aside img {
+  width: 100%;
+  height: auto;
+}
+.account-aside div {
+  padding: 2rem;
+  display: grid;
+  gap: 0.75rem;
+}
+.access-fields,
+.identity-panel,
+.settings,
+.personal-entries {
+  display: grid;
+  align-content: start;
+  gap: 1.25rem;
+  padding: clamp(1.25rem, 4vw, 2.5rem);
+}
+.access-fields h1,
+.identity-panel h1 {
+  font-size: 2rem;
+}
+.action-form .field input,
+.action-form .button {
+  min-height: 2.875rem;
+}
+.action-form .field input[aria-invalid='true'] {
+  border: 2px solid var(--color-error);
+}
+.field-hint {
+  font-size: 0.875rem;
+  font-weight: 400;
+}
+.profile-layout {
+  max-width: 60rem;
+  gap: 1.25rem;
+  align-items: start;
+}
+.identity-panel {
+  background: var(--color-blue-dark);
+  color: var(--color-surface);
+  border-radius: var(--radius-panel);
+  justify-items: start;
+}
+.identity-panel p {
+  color: var(--color-blue-tint);
+}
+.identity-name strong {
+  font-size: 1.375rem;
+}
+.profile-main {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-panel);
+  min-width: 0;
+}
+.personal-entries {
+  border-bottom: 1px solid var(--color-border);
+}
+.entry-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+}
+.entry-links button,
+.settings > .button,
+.identity-panel .button {
+  min-height: 2.75rem;
+}
+.settings > .button {
+  justify-self: start;
+}
+.personal-entries button {
+  background: transparent;
+  border: none;
+  padding: 0;
+  border-bottom: 3px solid transparent;
+  color: var(--color-muted);
+  cursor: pointer;
+}
+.personal-entries .entry-links {
+  column-gap: 0.75rem;
+  font-size: 0.9375rem;
+}
+.header-primary:has(.public-access a:only-child) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+}
+.site-main:has(.account-sheet):focus-visible {
+  outline-offset: -3px;
+  outline-width: 2px;
+}
+.personal-entries button[aria-pressed='true'] {
+  font-weight: 700;
+  color: var(--color-blue);
+  border-color: currentColor;
+}
+@media (min-width: 48rem) {
+  .account-sheet {
+    grid-template-columns: 42% minmax(0, 1fr);
+  }
+  .account-aside {
+    display: block;
+  }
+  .profile-layout {
+    grid-template-columns: minmax(15rem, 1fr) minmax(0, 2fr);
+  }
+}
+@media (max-width: 26rem) {
+  .public-access {
+    gap: 0.375rem 0.625rem;
+  }
+}

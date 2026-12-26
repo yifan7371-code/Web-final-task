@@ -1,0 +1,114 @@
+import { randomUUID } from 'node:crypto';
+
+export const local = 'http://127.0.0.1:8791';
+export function testOrigin(origin) {
+  return (
+    /^https:\/\/(?:[a-f0-9]{8}\.)?campus-hub-yf7371-test\.pages\.dev$/.test(
+      origin,
+    ) && new URL(origin).origin === origin
+  );
+}
+
+export function sample() {
+  return {
+    username: 'qa_' + randomUUID().replaceAll('-', '').slice(0, 13),
+    nickname: '试用同学',
+    password: ' ' + randomUUID() + ' ',
+  };
+}
+
+export function check(condition) {
+  if (!condition) throw new Error('检查未通过');
+}
+
+// 仅在内存里模拟不同设备。禁止打印请求头、请求数据或完整响应。
+export function device(origin) {
+  const online = origin !== local;
+  check(!online || testOrigin(origin));
+  let cookie = '';
+  return async function send(method, path, expected, data, override = {}) {
+    const headers = { Origin: origin, ...override };
+    if (cookie) headers.Cookie = cookie;
+    if (data) headers['Content-Type'] = 'application/json';
+    if (online) headers['X-Campus-Check'] = 'review-a2';
+    const started = performance.now();
+    const response = await fetch(origin + '/api/' + path, {
+      method,
+      redirect: 'error',
+      headers,
+      body: data && JSON.stringify(data),
+      signal: AbortSignal.timeout(20000),
+    });
+    if (online)
+      console.log(
+        new Date().toISOString(),
+        method,
+        path,
+        response.status,
+        Math.round(performance.now() - started),
+        'ms elapsed',
+      );
+    if (![expected].flat().includes(response.status))
+      throw new Error(method + ' ' + path + ' HTTP ' + response.status);
+    check(response.headers.get('cache-control')?.includes('no-store'));
+    const result = await response.json();
+    check(result.ok === response.ok);
+    const set = response.headers.get('set-cookie');
+    if (set) {
+      check(
+        set.includes('HttpOnly') &&
+          set.includes('SameSite=Lax') &&
+          set.includes('Max-Age='),
+      );
+      if (online) check(set.startsWith('__Host-') && set.includes('; Secure'));
+      cookie = set.split(';')[0];
+    }
+    return { status: response.status, data: result.data, code: result.code };
+  };
+}
+
+export async function review(origin) {
+  const first = device(origin);
+  const second = device(origin);
+  const outsider = device(origin);
+  const user = sample();
+  const credentials = { username: user.username, password: user.password };
+  const update = {
+    currentPassword: user.password,
+    newPassword: sample().password,
+  };
+  await first('GET', 'session', 401);
+  const registered = await first('POST', 'users', 201, user);
+  check(Object.keys(registered.data).sort().join() === 'id,nickname,username');
+  const id = registered.data.id;
+  check(id && (await first('GET', 'session', 200)).data.id === id);
+  await outsider('PUT', 'me/password', 401, update);
+  await second('POST', 'session', 401, {
+    ...credentials,
+    password: sample().password,
+  });
+  check((await second('POST', 'session', 200, credentials)).data.id === id);
+  await first('PATCH', 'me', 200, { nickname: '星图同学' });
+  const changed = (await second('GET', 'session', 200)).data;
+  check(changed.nickname === '星图同学' && changed.id === id);
+  await first('PUT', 'me/password', 401, {
+    ...update,
+    currentPassword: sample().password,
+  });
+  await first('GET', 'session', 200);
+  await second('DELETE', 'session', 200);
+  await second('GET', 'session', 401);
+  await first('GET', 'session', 200);
+  await second('POST', 'session', 200, credentials);
+  await first('PUT', 'me/password', 200, update);
+  await first('GET', 'session', 401);
+  await second('GET', 'session', 401);
+  await second('POST', 'session', 401, credentials);
+  const fresh = await first('POST', 'session', 200, {
+    ...credentials,
+    password: update.newPassword,
+  });
+  check(fresh.data.id === id);
+  await first('DELETE', 'session', 200);
+  await first('GET', 'session', 401);
+}

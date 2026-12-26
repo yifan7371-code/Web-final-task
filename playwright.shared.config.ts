@@ -1,11 +1,13 @@
 import { defineConfig } from '@playwright/test';
 
 const baseURL = 'http://127.0.0.1:8791';
-const evidence = '.local/evidence/a1';
-const state = '--persist-to .local/d1-tests/' + Date.now();
+const evidence = '.local/evidence/a2';
+const dbDir = '.local/d1-tests/' + Date.now();
+const state = '--persist-to ' + dbDir;
 const wrangler = 'node node_modules/wrangler/bin/wrangler.js';
 
 export default defineConfig({
+  metadata: { dbDir },
   testDir: './tests/platform',
   testMatch: ['**/api.spec.ts', '**/shared.spec.ts'],
   workers: 1,
@@ -19,8 +21,8 @@ export default defineConfig({
     baseURL,
     channel: process.env.PLAYWRIGHT_CHANNEL,
     locale: 'zh-CN',
-    screenshot: 'only-on-failure',
-    trace: 'retain-on-failure',
+    screenshot: 'off',
+    trace: 'off',
   },
   webServer: {
     command: [

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useLocation, useParams } from 'react-router-dom';
+import { useAccount } from '@/context/AccountContext';
 import { isActivityId } from '@/domain/validators';
 import { ApiError, getActivities, getActivity } from '@/services/httpApi';
 import type { PublicActivity } from '@/types/publicActivity';
@@ -19,6 +20,12 @@ const when = new Intl.DateTimeFormat('zh-CN', {
 });
 
 export function PublicHeader({ title }: { title: string }) {
+  const { account, status, refresh } = useAccount();
+  const location = useLocation();
+  const where = location.pathname + location.search;
+  const login = '/login?next=' + encodeURIComponent(where);
+  const publicView =
+    location.pathname === '/' || location.pathname.startsWith('/activities/');
   return (
     <header className="site-header">
       <div className="container header-layout">
@@ -27,10 +34,31 @@ export function PublicHeader({ title }: { title: string }) {
             <span className="brand-mark" aria-hidden="true" />
             {title}
           </Link>
-          <div className="public-access">
-            <span>访客只读，登录、报名和发布未开放</span>
-            <ActionButton disabled>发布活动</ActionButton>
-          </div>
+          <nav aria-label="主导航" className="public-access">
+            <Link to="/">活动大厅</Link>
+            {status === 'failed' && (
+              <ActionButton onClick={refresh}>重试登录状态</ActionButton>
+            )}
+            {publicView &&
+              status === 'ready' &&
+              (account ? (
+                <Link className="account-link" to="/me">
+                  个人中心
+                </Link>
+              ) : (
+                <>
+                  <Link to={login}>登录</Link>
+                  <Link className="account-link" to="/register">
+                    注册
+                  </Link>
+                </>
+              ))}
+            {publicView && (
+              <ActionButton disabled title="暂未开放发布">
+                发布活动
+              </ActionButton>
+            )}
+          </nav>
         </div>
       </div>
     </header>
@@ -91,7 +119,12 @@ function ActivitySummary({
         </div>
         {detail ? (
           <>
-            <p>访客需登录后报名，当前仅开放查询。</p>
+            <p>
+              {a.eligibility === 'LOGIN_REQUIRED'
+                ? '访客可查看活动详情。'
+                : '已登录。'}
+              本场暂未开放线上报名。
+            </p>
             <ActionButton disabled>报名</ActionButton>
             <p className="public-reference">
               活动编号 {a.id} · 版本 {a.rev}
@@ -165,6 +198,7 @@ function QueryResult({ id }: { id?: string }) {
 // 共享模式只挂载公开查询，不创建演示用户、时钟或本地报名快照。
 export function PublicActivityQuery() {
   const { id } = useParams<'id'>();
+  const { account } = useAccount();
   return (
     <section className="page-stack">
       {id ? (
@@ -180,7 +214,7 @@ export function PublicActivityQuery() {
       {id && !isActivityId(id) ? (
         <QueryNotice failed message="未找到这场活动，请检查链接。" />
       ) : (
-        <QueryResult key={id ?? '/'} id={id} />
+        <QueryResult key={(id ?? '/') + ':' + (account?.id ?? '')} id={id} />
       )}
     </section>
   );

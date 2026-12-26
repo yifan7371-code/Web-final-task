@@ -1,4 +1,6 @@
 import { findActivity, listActivities } from '../_shared/activities';
+import { accountRoute } from '../_shared/accounts';
+import { currentSession } from '../_shared/sessions';
 import { isActivityId } from '../../src/domain/validators';
 import type { HttpResult } from '../../src/types/publicActivity';
 
@@ -24,6 +26,8 @@ export const onRequest: PagesFunction<{ DB: D1Database }> = async ({
   env,
 }) => {
   const path = new URL(request.url).pathname;
+  const accountResponse = await accountRoute(env.DB, request, path);
+  if (accountResponse) return accountResponse;
   const route = /^\/api\/activities(?:\/([^/]+))?\/?$/.exec(path);
   if (!route)
     return json(
@@ -38,9 +42,15 @@ export const onRequest: PagesFunction<{ DB: D1Database }> = async ({
 
   const id = route[1];
   try {
-    if (!id) return json({ ok: true, data: await listActivities(env.DB) });
+    const session = await currentSession(env.DB, request);
+    const eligibility = session ? 'AUTHENTICATED' : 'LOGIN_REQUIRED';
+    if (!id)
+      return json({
+        ok: true,
+        data: await listActivities(env.DB, eligibility),
+      });
     if (!isActivityId(id)) return missing();
-    const activity = await findActivity(env.DB, id);
+    const activity = await findActivity(env.DB, id, eligibility);
     return activity ? json({ ok: true, data: activity }) : missing();
   } catch {
     return json(

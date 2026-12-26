@@ -5,11 +5,13 @@ const lecture = '校园讲座：读懂夜空';
 const ballPath = '/activities/pickup-basketball';
 const lecturePath = '/activities/campus-lecture';
 const back = (page: Page) => page.getByRole('link', { name: '返回活动大厅' });
-const evidence = '.local/evidence/a1/';
+const evidence = '.local/evidence/a2/';
 
 async function inspect(page: Page, size: string) {
   await page.goto('/');
-  await expect(page.getByText('访客只读', { exact: false })).toBeVisible();
+  await expect(
+    page.getByRole('link', { name: '登录', exact: true }),
+  ).toBeVisible();
   await expect(page.getByRole('button', { name: '发布活动' })).toBeDisabled();
   await expect(page.getByRole('article')).toHaveCount(2);
   await expect(page.getByRole('article', { name: ball })).toContainText(

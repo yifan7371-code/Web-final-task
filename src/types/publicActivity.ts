@@ -22,8 +22,8 @@ export interface PublicActivity extends Pick<
   remaining: number;
   rev: number;
   checkInEnabled: boolean;
-  // A1 未签发真实会话。是否有余位与访客能否报名是两件事。
-  eligibility: 'LOGIN_REQUIRED';
+  // 登录状态不等同于已具备报名资格。
+  eligibility: 'LOGIN_REQUIRED' | 'AUTHENTICATED';
 }
 
 export type HttpResult<T> =
@@ -78,7 +78,8 @@ export function isPublicActivity(value: unknown): value is PublicActivity {
     isCount(value.rev) &&
     value.rev > 0 &&
     typeof value.checkInEnabled === 'boolean' &&
-    value.eligibility === 'LOGIN_REQUIRED'
+    (value.eligibility === 'LOGIN_REQUIRED' ||
+      value.eligibility === 'AUTHENTICATED')
   );
 }
 

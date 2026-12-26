@@ -16,7 +16,11 @@ export class ApiError extends Error {
 }
 
 function invalidResponse(status: number) {
-  return new ApiError(status, 'INVALID_RESPONSE', '活动数据格式异常，请重试。');
+  return new ApiError(
+    status,
+    'INVALID_RESPONSE',
+    '返回的数据格式异常，请重试。',
+  );
 }
 
 async function readJson(response: Response): Promise<unknown> {

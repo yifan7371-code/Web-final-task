@@ -53,10 +53,12 @@ export function FormField({
 export function ActionForm({
   children,
   submitLabel,
+  errorId,
   onSave,
 }: {
   children: ReactNode;
   submitLabel: string;
+  errorId?: string;
   onSave: (data: FormData) => Promise<void>;
 }) {
   const lock = useRef(false);
@@ -86,7 +88,7 @@ export function ActionForm({
     >
       {children}
       {error && (
-        <p className="field-error" role="alert">
+        <p className="field-error" role="alert" id={errorId}>
           {error}
         </p>
       )}

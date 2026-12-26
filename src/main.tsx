@@ -10,6 +10,7 @@ import '@/styles/activities.css';
 import '@/styles/detail.css';
 import '@/styles/detail-organizer.css';
 import '@/styles/public-query.css';
+import '@/styles/account.css';
 
 const root = document.getElementById('root');
 

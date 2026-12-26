@@ -1,6 +1,8 @@
 import { useEffect, useRef } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { AppHeader } from '@/components/AppHeader';
+import { AccountProvider } from '@/context/AccountContext';
+import { AccessPage, ProfilePage } from '@/pages/AccountPages';
 import {
   PublicActivityQuery,
   PublicHeader,
@@ -21,7 +23,12 @@ interface AppProps {
 }
 
 export function App({ title }: AppProps) {
-  if (shared) return <AppLayout title={title} />;
+  if (shared)
+    return (
+      <AccountProvider>
+        <AppLayout title={title} />
+      </AccountProvider>
+    );
   return (
     <SessionProvider>
       <StoreProvider>
@@ -66,6 +73,9 @@ function AppLayout({ title }: AppProps) {
           <Routes>
             <Route path="/" element={<PublicActivityQuery />} />
             <Route path="/activities/:id" element={<PublicActivityQuery />} />
+            <Route path="/login" element={<AccessPage />} />
+            <Route path="/register" element={<AccessPage register />} />
+            <Route path="/me" element={<ProfilePage />} />
             <Route path="*" element={<NotFoundPage />} />
           </Routes>
         ) : (
