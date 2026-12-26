@@ -17,6 +17,8 @@
     "probe:auth": "node scripts/probe-auth.mjs",
     "test:diagnostics": "vitest run tests/unit/signup-diagnostics.test.mjs tests/unit/password.test.mjs tests/unit/account-checks.test.mjs",
     "test:auth": "npm run build:shared && playwright test --config playwright.account.config.ts",
+    "test:creation": "npm run build:shared && playwright test --config playwright.creation.config.ts",
+    "review:creation": "node scripts/review-creation.mjs",
     "review:auth": "node scripts/review-accounts.mjs",
     "test:pages": "npm run build:pages && playwright test --config playwright.pages.config.ts",
     "preview": "vite preview",

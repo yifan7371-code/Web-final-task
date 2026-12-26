@@ -6,6 +6,7 @@ import {
   QueryNotice,
 } from '@/components/RequestControls';
 import { useAccount } from '@/context/AccountContext';
+import { HostedActivities } from '@/components/HostedActivities';
 import { accountApi, safeDestination } from '@/services/accountApi';
 import { ApiError } from '@/services/httpApi';
 import {
@@ -240,9 +241,13 @@ function PersonalEntries() {
           </button>
         ))}
       </div>
-      <p role="status">
-        {selected}暂未开放。<Link to="/">浏览活动大厅</Link>
-      </p>
+      {selected === '发起管理' ? (
+        <HostedActivities />
+      ) : (
+        <p role="status">
+          {selected}暂未开放。<Link to="/">浏览活动大厅</Link>
+        </p>
+      )}
     </section>
   );
 }

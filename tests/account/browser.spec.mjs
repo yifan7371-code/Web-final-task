@@ -1,7 +1,7 @@
 import { test, chromium } from '@playwright/test';
 import { check, local, sample } from '../../scripts/account-checks.mjs';
 
-const evidence = '.local/evidence/a2-r2/';
+const evidence = '.local/evidence/a3-1/';
 const by = (page, name) => page.locator('input[name="' + name + '"]');
 const button = (page, name) => page.getByRole('button', { name, exact: true });
 const link = (page, name) =>

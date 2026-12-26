@@ -22,7 +22,7 @@ export function check(condition) {
 }
 
 // 仅在内存里模拟不同设备。禁止打印请求头、请求数据或完整响应。
-export function device(origin) {
+export function device(origin, tag = 'review-a2') {
   const online = origin !== local;
   check(!online || testOrigin(origin));
   let cookie = '';
@@ -30,7 +30,7 @@ export function device(origin) {
     const headers = { Origin: origin, ...override };
     if (cookie) headers.Cookie = cookie;
     if (data) headers['Content-Type'] = 'application/json';
-    if (online) headers['X-Campus-Check'] = 'review-a2';
+    if (online) headers['X-Campus-Check'] = tag;
     const started = performance.now();
     const response = await fetch(origin + '/api/' + path, {
       method,
@@ -52,7 +52,9 @@ export function device(origin) {
       console.log(
         new Date().toISOString(),
         method,
-        path,
+        path
+          .replace(/^activities\/requests\/.+$/, 'activities/requests/:key')
+          .replace(/^activities\/[^/]+$/, 'activities/:id'),
         response.status,
         Math.round(performance.now() - started),
         'ms elapsed',
@@ -67,12 +69,20 @@ export function device(origin) {
     const result = await response.json();
     check(result.ok === response.ok);
     if (response.status === 503) {
+      const activity =
+        path === 'activities' ||
+        path.startsWith('activities/requests/') ||
+        path === 'me/hosted-activities';
       check(
         cache.includes('private') &&
           result.ok === false &&
           Object.keys(result).sort().join() === 'code,error,ok' &&
-          result.code === 'ACCOUNT_UNAVAILABLE' &&
-          result.error === '暂时无法处理账号请求，请稍后重试。',
+          result.code ===
+            (activity ? 'ACTIVITY_UNAVAILABLE' : 'ACCOUNT_UNAVAILABLE') &&
+          result.error ===
+            (activity
+              ? '暂时无法确认活动数据，请稍后用原请求编号核对。'
+              : '暂时无法处理账号请求，请稍后重试。'),
       );
     }
     if (![expected].flat().includes(response.status))
