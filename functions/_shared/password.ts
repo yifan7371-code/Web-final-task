@@ -1,5 +1,5 @@
 import * as runtime from 'node:crypto';
-import type { MarkStage } from './signupDiagnostics';
+import type { MarkStage } from './authDiagnostics';
 
 const utf8 = new TextEncoder();
 const legacy = 'v1:pbkdf2-sha256:600000';
@@ -34,8 +34,13 @@ function bytes(hexadecimal: string) {
 }
 
 // 只调用运行时原生异步实现。参数由服务端固定，记录中的任何数字都不能调高成本或降低强度。
-async function deriveCurrent(password: string, salt: string, mark?: MarkStage) {
-  mark?.('scrypt_derive');
+async function deriveCurrent(
+  password: string,
+  salt: string,
+  stage: 'scrypt_derive' | 'scrypt_verify_derive',
+  mark?: MarkStage,
+) {
+  mark?.(stage);
   if (typeof runtime.scrypt !== 'function')
     throw new Error('scrypt_unavailable');
   return new Promise<Uint8Array>((resolve, reject) => {
@@ -81,7 +86,7 @@ async function deriveLegacy(password: string, salt: string, mark?: MarkStage) {
 export async function passwordRecord(password: string, mark?: MarkStage) {
   mark?.('password_salt');
   const salt = randomHex(16);
-  const result = await deriveCurrent(password, salt, mark);
+  const result = await deriveCurrent(password, salt, 'scrypt_derive', mark);
   return [current, salt, hex(result)].join(':');
 }
 
@@ -114,7 +119,7 @@ export async function matchesPassword(
   const result =
     scheme === legacy
       ? await deriveLegacy(password, salt, mark)
-      : await deriveCurrent(password, salt, mark);
+      : await deriveCurrent(password, salt, 'scrypt_verify_derive', mark);
   mark?.('password_verify');
   return (
     runtime.timingSafeEqual(result, bytes(expected)) && record !== undefined

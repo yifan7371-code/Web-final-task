@@ -2,6 +2,7 @@ import { test } from '@playwright/test';
 import { readdirSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { join } from 'node:path';
+import { legacyFixture } from './legacy-fixture.mjs';
 import {
   check,
   device,
@@ -190,8 +191,8 @@ test('独立本地 D1 记录采用独立盐，业务时间偏移不改变认证�
         continue;
       const counts = db
         .prepare(
-          `SELECT count(*) n, count(distinct substr(password_record,length('v1:pbkdf2-sha256:600000:')+1,32)) salts
-        FROM users WHERE password_record LIKE 'v1:pbkdf2-sha256:600000:%'`,
+          `SELECT count(*) n, count(distinct substr(password_record,length('v2:scrypt:16384:8:5:33554432:')+1,32)) salts
+        FROM users WHERE password_record LIKE 'v2:scrypt:16384:8:5:33554432:%'`,
         )
         .get();
       check(counts.n >= 2 && counts.n === counts.salts);
@@ -219,4 +220,62 @@ test('独立本地 D1 记录采用独立盐，业务时间偏移不改变认证�
     }
   }
   check(inspected);
+});
+
+test('隔离 D1 的 v1 账号仅在确认原密码并改密后才写入 v2', async ({}, info) => {
+  const dir = info.config.metadata.dbDir;
+  check(/^\.local\/d1-tests\/\d+$/.test(dir));
+  const files = readdirSync(dir, { recursive: true }).filter(
+    (name) => name.endsWith('.sqlite') && name.includes('D1DatabaseObject'),
+  );
+  let exercised = false;
+  for (const file of files) {
+    const db = new DatabaseSync(join(dir, file));
+    try {
+      if (!db.prepare("SELECT 1 FROM sqlite_master WHERE name='users'").get())
+        continue;
+      const { username, password, nickname } = sample();
+      const id = crypto.randomUUID();
+      const previous = legacyFixture(password);
+      const next = '📚' + sample().password;
+      // 用本轮虚构用户验证历史数据，不覆盖任何既有账号。
+      db.prepare(
+        'INSERT INTO users(id,username,nickname,password_record,created_at) VALUES(?,?,?,?,?)',
+      ).run(id, username, nickname, previous, Date.now());
+      const record = () =>
+        db.prepare('SELECT password_record FROM users WHERE id=?').get(id)
+          .password_record;
+      const one = device(local);
+      const two = device(local);
+      const login = { username, password };
+      await one('POST', 'session', 401, {
+        username,
+        password: password.trim(),
+      });
+      await one('POST', 'session', 200, login);
+      await two('POST', 'session', 200, login);
+      await one('PUT', 'me/password', 401, {
+        currentPassword: password.trim(),
+        newPassword: next,
+      });
+      check(record() === previous);
+      await one('PUT', 'me/password', 200, {
+        currentPassword: password,
+        newPassword: next,
+      });
+      check(record().startsWith('v2:scrypt:16384:8:5:33554432:'));
+      await one('GET', 'session', 401);
+      await two('GET', 'session', 401);
+      await two('POST', 'session', 401, login);
+      check(
+        (await two('POST', 'session', 200, { username, password: next })).data
+          .id === id,
+      );
+      await two('DELETE', 'session', 200);
+      exercised = true;
+    } finally {
+      db.close();
+    }
+  }
+  check(exercised);
 });

@@ -47,7 +47,7 @@ export function device(origin) {
       ref &&
       /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(ref)
     )
-      console.log('signup_failure reference', ref);
+      console.log('account_failure reference', ref);
     if (online)
       console.log(
         new Date().toISOString(),
@@ -57,12 +57,26 @@ export function device(origin) {
         Math.round(performance.now() - started),
         'ms elapsed',
       );
-    if (![expected].flat().includes(response.status))
-      throw new Error(method + ' ' + path + ' HTTP ' + response.status);
+    // 即使预期成功也先核验失败契约，防止状态不符提前退出而漏掉错误会话或敏感内容。
     if (response.status === 503) check(!response.headers.has('set-cookie'));
-    check(response.headers.get('cache-control')?.includes('no-store'));
+    const cache = response.headers
+      .get('cache-control')
+      ?.split(',')
+      .map((v) => v.trim().toLowerCase());
+    check(cache?.includes('no-store'));
     const result = await response.json();
     check(result.ok === response.ok);
+    if (response.status === 503) {
+      check(
+        cache.includes('private') &&
+          result.ok === false &&
+          Object.keys(result).sort().join() === 'code,error,ok' &&
+          result.code === 'ACCOUNT_UNAVAILABLE' &&
+          result.error === '暂时无法处理账号请求，请稍后重试。',
+      );
+    }
+    if (![expected].flat().includes(response.status))
+      throw new Error(method + ' ' + path + ' HTTP ' + response.status);
     const set = response.headers.get('set-cookie');
     if (set) {
       check(

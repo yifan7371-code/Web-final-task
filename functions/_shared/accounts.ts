@@ -21,10 +21,10 @@ import {
 } from './sessions';
 import { matchesPassword, passwordRecord } from './password';
 import {
-  reportSignupFailure,
+  reportAuthFailure,
   type MarkStage,
-  type SignupStage,
-} from './signupDiagnostics';
+  type AuthStage,
+} from './authDiagnostics';
 
 type Credentials = { password_record: string; auth_version: number };
 type Handler = (
@@ -49,6 +49,12 @@ function passwordOf(value: unknown, confirmation?: unknown) {
   return value;
 }
 
+function checkBinding(db: D1Database, mark: MarkStage) {
+  mark('binding');
+  if (!db || typeof db.prepare !== 'function' || typeof db.batch !== 'function')
+    throw new Error();
+}
+
 const register: Handler = async (db, request, mark) => {
   // 验证与限速先于密码计算。阶段只标明执行位置，不携带任何用户输入。
   mark('input');
@@ -63,9 +69,7 @@ const register: Handler = async (db, request, mark) => {
   const nickname = nicknameOf(input.nickname);
   if (!nickname) invalid(rules.nickname);
   const password = passwordOf(input.password, input.confirmPassword);
-  mark('binding');
-  if (!db || typeof db.prepare !== 'function' || typeof db.batch !== 'function')
-    throw new Error();
+  checkBinding(db, mark);
   mark('source_limit');
   await sourceLimit(db, request);
   mark('user_id');
@@ -110,34 +114,45 @@ async function verify(
   db: D1Database,
   key: string,
   value: string,
-  record?: string,
+  record: string | undefined,
+  mark: MarkStage,
 ) {
+  // 所有账号都先占用限速名额。只有服务端已验证密码时才释放本次记录。
+  mark('credential_limit');
   const slot = await limit(db, key, 5);
   if (!slot) throttled();
-  if (!(await matchesPassword(value, record)))
+  if (!(await matchesPassword(value, record, mark)))
     throw new AuthError(401, 'INVALID_CREDENTIALS', '用户名或密码不正确。');
+  mark('limit_clear');
   await db
     .prepare('DELETE FROM auth_limits WHERE bucket=? AND until_ms=?')
     .bind(slot.bucket, slot.until)
     .run();
 }
 
-const login: Handler = async (db, request) => {
+const login: Handler = async (db, request, mark) => {
   const input = await readFields(request, ['username', 'password']);
   const username = usernameOf(input.username);
   if (!username) invalid(rules.username);
   const password = passwordOf(input.password);
+  checkBinding(db, mark);
+  mark('source_limit');
   await sourceLimit(db, request);
+  mark('user_read');
   const row = await db
     .prepare(
       'SELECT id, username, nickname, password_record, auth_version FROM users WHERE username=?',
     )
     .bind(username)
     .first<Account & Credentials>();
-  await verify(db, 'login:' + username, password, row?.password_record);
+  await verify(db, 'login:' + username, password, row?.password_record, mark);
   if (!row) unauthorized();
   const { id, nickname } = row;
+  mark('session_prepare');
   const session = await newSession(db, request, id, row.auth_version);
+  mark('response_prepare');
+  const response = authJson({ id, username, nickname }, session.cookie);
+  mark('session_write');
   const now = authNow();
   const [result] = await db.batch([
     session.insert,
@@ -153,7 +168,7 @@ const login: Handler = async (db, request) => {
       .bind(now),
   ]);
   if (!result.meta.changes) unauthorized();
-  return authJson({ id, username, nickname }, session.cookie);
+  return response;
 };
 
 const logout: Handler = async (db, request) => {
@@ -183,23 +198,36 @@ const rename: Handler = async (db, request) => {
   return authJson({ ...account, nickname });
 };
 
-const changePassword: Handler = async (db, request) => {
+const changePassword: Handler = async (db, request, mark) => {
   const input = await readFields(request, [
     'currentPassword',
     'newPassword',
     'confirmPassword',
   ]);
+  checkBinding(db, mark);
+  mark('session_read');
   const { hash, account } = await requireSession(db, request);
   const previous = passwordOf(input.currentPassword);
   const password = passwordOf(input.newPassword, input.confirmPassword);
   if (previous === password) invalid('新密码不能与当前密码相同。');
+  mark('user_read');
   const row = await db
     .prepare('SELECT password_record, auth_version FROM users WHERE id=?')
     .bind(account.id)
     .first<Credentials>();
   if (!row) unauthorized();
-  await verify(db, 'password:' + account.id, previous, row.password_record);
-  const record = await passwordRecord(password);
+  await verify(
+    db,
+    'password:' + account.id,
+    previous,
+    row.password_record,
+    mark,
+  );
+  // 确认旧密码后才生成新记录。任一次派生失败都必须在更新与撤销会话之前结束。
+  const record = await passwordRecord(password, mark);
+  mark('response_prepare');
+  const response = authJson(null, sessionCookie(request));
+  mark('password_write');
   const result = await db
     .prepare(
       `UPDATE users SET password_record=?,auth_version=auth_version+1
@@ -208,7 +236,7 @@ const changePassword: Handler = async (db, request) => {
     .bind(record, account.id, row.auth_version, hash, authNow())
     .run();
   if (!result.meta.changes) unauthorized();
-  return authJson(null, sessionCookie(request));
+  return response;
 };
 
 const routes = new Map<string, Handler>([
@@ -232,7 +260,7 @@ export async function accountRoute(
 ) {
   const action = routes.get(request.method + ' ' + path);
   if (!action) return null;
-  let stage: SignupStage = 'input';
+  let stage: AuthStage = 'input';
   try {
     return await action(db, request, (value) => {
       stage = value;
@@ -243,8 +271,8 @@ export async function accountRoute(
       'Cache-Control': 'private, no-store',
       Vary: 'Cookie',
     });
-    if (!(error instanceof AuthError) && action === register) {
-      const reference = reportSignupFailure(request, diagnostics, stage, error);
+    if (!(error instanceof AuthError)) {
+      const reference = reportAuthFailure(request, diagnostics, stage, error);
       if (reference) headers.set('X-Campus-Reference', reference);
     }
     const failure =

@@ -5,6 +5,8 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { accountRoute } from '../../functions/_shared/accounts';
 import { sample } from '../../scripts/account-checks.mjs';
 
+import { legacyFixture } from '../account/legacy-fixture.mjs';
+
 vi.mock('node:crypto', { spy: true });
 
 // 仅构造内存 Request，不发送网络请求。测试域、开关、观测头缺一不可。
@@ -69,8 +71,17 @@ afterEach(() => {
   sql.close();
 });
 
-async function failure(stage, category, req = request()) {
-  const res = await accountRoute(db, req, '/api/users', '1');
+async function failure(
+  stage,
+  category,
+  req = request(),
+  event = 'signup_failure',
+) {
+  // 登录与改密失败时，原账号和已存在的会话也必须原样保留。
+  const count = (table) =>
+    sql.prepare('SELECT count(*) n FROM ' + table).get().n;
+  const before = [count('users'), count('sessions')];
+  const res = await accountRoute(db, req, new URL(req.url).pathname, '1');
   expect(res.status).toBe(503);
   expect(res.headers.has('set-cookie')).toBe(false);
   const exposed = await res.json();
@@ -87,15 +98,14 @@ async function failure(stage, category, req = request()) {
   expect(Object.keys(item).sort().join()).toBe(
     'category,event,reference,stage,status',
   );
-  expect(item.event === 'signup_failure' && item.status === 503).toBe(true);
+  expect(item.event === event && item.status === 503).toBe(true);
   expect(item.stage === stage && item.category === category).toBe(true);
   expect(
     /^[a-f0-9-]{36}$/.test(item.reference) &&
       item.reference === res.headers.get('X-Campus-Reference'),
   ).toBe(true);
   expect(line.includes(secretMarker)).toBe(false);
-  for (const table of ['users', 'sessions'])
-    expect(sql.prepare('SELECT count(*) n FROM ' + table).get().n).toBe(0);
+  expect([count('users'), count('sessions')]).toEqual(before);
 }
 
 test('默认关闭，非测试域、缺少标记和开关关闭时只返回统一错误', async () => {
@@ -218,4 +228,205 @@ test('无可识别原因的错误不能猜测为 CPU 超限', async () => {
     throw new Error(secretMarker);
   };
   await failure('account_batch', 'UNCLASSIFIED');
+});
+
+test('明确内存错误优先于泛化的参数错误，禁止降级重试', async () => {
+  rejectScrypt(
+    new Error('Invalid scrypt params: memory limit exceeded ' + secretMarker),
+  );
+  await failure('scrypt_derive', 'RESOURCE_LIMIT');
+  expect(native.scrypt.mock.calls.length).toBe(1);
+});
+
+test('派生结果长度错误不会写入数据', async () => {
+  native.scrypt.mockImplementationOnce((...args) =>
+    args.at(-1)(null, new Uint8Array(1)),
+  );
+  await failure('scrypt_derive', 'KDF_OPERATION');
+});
+
+function authRequest(path, data, cookie) {
+  return new Request(testSite + path, {
+    method: path === '/api/session' ? 'POST' : 'PUT',
+    headers: {
+      Origin: testSite,
+      'Content-Type': 'application/json',
+      'X-Campus-Check': 'review-a2',
+      ...(cookie ? { Cookie: cookie } : {}),
+    },
+    body: JSON.stringify(data),
+  });
+}
+
+function loginFixture(corrupt = false) {
+  const { username, nickname, password } = sample();
+  const record = corrupt ? 'v1:damaged' : legacyFixture(password);
+  sql
+    .prepare(
+      'INSERT INTO users(id,username,nickname,password_record,created_at) VALUES(?,?,?,?,?)',
+    )
+    .run(crypto.randomUUID(), username, nickname, record, Date.now());
+  return { req: authRequest('/api/session', { username, password }), record };
+}
+
+test('旧版密码导入不可用时登录安全失败', async () => {
+  const { req } = loginFixture();
+  vi.spyOn(crypto.subtle, 'importKey').mockRejectedValueOnce(
+    new DOMException(secretMarker, 'NotSupportedError'),
+  );
+  await failure('password_import', 'NOT_SUPPORTED', req, 'login_failure');
+  expect(native.scrypt.mock.calls.length).toBe(0);
+});
+
+test('旧参数被拒时仅尝试一次原强度校验，不转换、不发会话', async () => {
+  const { req, record } = loginFixture();
+  const derive = vi
+    .spyOn(crypto.subtle, 'deriveBits')
+    .mockRejectedValueOnce(
+      new DOMException('iteration limit ' + secretMarker, 'OperationError'),
+    );
+  await failure('password_derive', 'KDF_PARAMETERS', req, 'login_failure');
+  expect(
+    derive.mock.calls.length === 1 &&
+      derive.mock.calls[0][0].iterations === 600000,
+  ).toBe(true);
+  expect(native.scrypt.mock.calls.length).toBe(0);
+  expect(
+    sql.prepare('SELECT password_record FROM users').get().password_record ===
+      record,
+  ).toBe(true);
+});
+
+test('损坏的旧密码记录只记录固定错误，不尝试备用算法', async () => {
+  const { req } = loginFixture(true);
+  await failure('password_select', 'RECORD_FORMAT', req, 'login_failure');
+  expect(native.scrypt.mock.calls.length).toBe(0);
+});
+
+async function signedIn() {
+  const data = sample();
+  const req = request();
+  const registration = new Request(req.url, {
+    method: 'POST',
+    headers: req.headers,
+    body: JSON.stringify(data),
+  });
+  const res = await accountRoute(db, registration, '/api/users', '1');
+  expect(res.status).toBe(201);
+  const cookie = res.headers.get('set-cookie').split(';')[0];
+  const row = () =>
+    sql.prepare('SELECT password_record, auth_version FROM users').get();
+  const first = row();
+  const unchanged = async () => {
+    expect(
+      first.password_record === row().password_record &&
+        first.auth_version === row().auth_version,
+    ).toBe(true);
+    const session = new Request(testSite + '/api/session', {
+      headers: { Cookie: cookie },
+    });
+    expect((await accountRoute(db, session, '/api/session', '1')).status).toBe(
+      200,
+    );
+  };
+  const login = authRequest('/api/session', {
+    username: data.username,
+    password: data.password,
+  });
+  const change = authRequest(
+    '/api/me/password',
+    { currentPassword: data.password, newPassword: sample().password },
+    cookie,
+  );
+  return { login, change, unchanged };
+}
+
+test('登录时定时安全比较失败不发第二份会话', async () => {
+  const { login, unchanged } = await signedIn();
+  native.timingSafeEqual.mockImplementationOnce(() => {
+    throw new TypeError(secretMarker);
+  });
+  await failure('password_verify', 'TYPE_ERROR', login, 'login_failure');
+  await unchanged();
+});
+
+test('登录批处理报错不会新发会话', async () => {
+  const { login, unchanged } = await signedIn();
+  db.batch = () => {
+    throw new Error('D1_ERROR ' + secretMarker);
+  };
+  await failure('session_write', 'D1_SQL', login, 'login_failure');
+  await unchanged();
+});
+
+test('改密第一步验证派生失败时保留原账号与会话', async () => {
+  const { change, unchanged } = await signedIn();
+  rejectScrypt(
+    Object.assign(new Error(secretMarker), {
+      code: 'ERR_CRYPTO_SCRYPT_FAILED',
+    }),
+  );
+  await failure(
+    'scrypt_verify_derive',
+    'KDF_OPERATION',
+    change,
+    'password_change_failure',
+  );
+  await unchanged();
+});
+
+test('改密第二步新记录派生失败时保留原账号与会话', async () => {
+  const { change, unchanged } = await signedIn();
+  // 第一次仍调用原生实现核验当前密码，仅让第二次派生失败。
+  const actual = await vi.importActual('node:crypto');
+  native.scrypt.mockImplementationOnce(actual.scrypt);
+  rejectScrypt(
+    Object.assign(new Error(secretMarker), {
+      code: 'ERR_CRYPTO_INVALID_SCRYPT_PARAMS',
+    }),
+  );
+  await failure(
+    'scrypt_derive',
+    'KDF_PARAMETERS',
+    change,
+    'password_change_failure',
+  );
+  await unchanged();
+});
+
+test('改密写入被数据库拒绝时不撤销原会话', async () => {
+  const { change, unchanged } = await signedIn();
+  sql.exec(
+    "CREATE TRIGGER fail BEFORE UPDATE ON users BEGIN SELECT RAISE(ABORT, 'D1_ERROR'); END",
+  );
+  await failure('password_write', 'D1_SQL', change, 'password_change_failure');
+  await unchanged();
+});
+
+test('登录与改密也必须同时满足开关、精确测试域和标签', async () => {
+  for (const path of ['/api/session', '/api/me/password']) {
+    for (const [origin, tag, flag] of [
+      [testSite, true, undefined],
+      [testSite, false, '1'],
+      [testSite + '.example.invalid', true, '1'],
+    ]) {
+      const { username, password } = sample();
+      const req = authRequest(path, { username, password });
+      const copy = new Request(origin + path, {
+        method: req.method,
+        headers: req.headers,
+        body: JSON.stringify(
+          path === '/api/session'
+            ? { username, password }
+            : { currentPassword: password, newPassword: sample().password },
+        ),
+      });
+      copy.headers.set('Origin', origin);
+      if (!tag) copy.headers.delete('X-Campus-Check');
+      const result = await accountRoute(undefined, copy, path, flag);
+      expect(result.status).toBe(503);
+      expect(result.headers.has('X-Campus-Reference')).toBe(false);
+    }
+  }
+  expect(log.mock.calls.length).toBe(0);
 });
