@@ -1,5 +1,10 @@
 import { expect, test } from 'vitest';
-import { isAccount, nicknameOf } from '@/types/account';
+import {
+  displayedNickname,
+  isAccount,
+  isWrittenAccount,
+  nicknameOf,
+} from '@/types/account';
 
 const account = {
   id: crypto.randomUUID(),
@@ -75,6 +80,8 @@ test('兼容原来能保存的昵称，不允许伪造身份或结构异常的�
     [],
     {},
     { ...account, id: '' },
+    { ...account, id: '  ' },
+    { ...account, username: ' QA_CLASS ' },
     { ...account, id: 7 },
     { ...account, username: 'a' },
     { ...account, nickname: {} },
@@ -82,4 +89,16 @@ test('兼容原来能保存的昵称，不允许伪造身份或结构异常的�
   ]) {
     expect(isAccount(value)).toBe(false);
   }
+});
+
+test('历史昵称只能读取，部分可见保留原文，空白不回填占位文字', () => {
+  for (const nickname of ['\u2800', '\u115f\u1160', '林\u3164同学']) {
+    const old = { ...account, nickname };
+    expect(isAccount(old)).toBe(true);
+    expect(isWrittenAccount(old)).toBe(false);
+    expect(displayedNickname(nickname)).toBe(
+      nickname.includes('林') ? nickname : '',
+    );
+  }
+  expect(isWrittenAccount(account)).toBe(true);
 });

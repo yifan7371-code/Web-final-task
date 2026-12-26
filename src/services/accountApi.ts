@@ -1,4 +1,4 @@
-import { isAccount } from '@/types/account';
+import { isAccount, isWrittenAccount } from '@/types/account';
 import { requestJson } from './httpApi';
 
 const noData = (value: unknown): value is null => value === null;
@@ -17,7 +17,7 @@ export const accountApi = {
   register: (username: string, nickname: string, password: string) =>
     requestJson(
       '/api/users',
-      isAccount,
+      isWrittenAccount,
       json('POST', { username, nickname, password }),
     ),
   login: (username: string, password: string) =>
@@ -28,7 +28,7 @@ export const accountApi = {
     ),
   logout: () => requestJson('/api/session', noData, json('DELETE', {})),
   rename: (nickname: string) =>
-    requestJson('/api/me', isAccount, json('PATCH', { nickname })),
+    requestJson('/api/me', isWrittenAccount, json('PATCH', { nickname })),
   changePassword: (currentPassword: string, newPassword: string) =>
     requestJson(
       '/api/me/password',

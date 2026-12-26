@@ -10,6 +10,7 @@ import { HostedActivities } from '@/components/HostedActivities';
 import { accountApi, safeDestination } from '@/services/accountApi';
 import { ApiError } from '@/services/httpApi';
 import {
+  displayedNickname,
   nicknameOf,
   rules,
   usernameOf,
@@ -144,7 +145,9 @@ function AccountForm({ mode, done }: { mode: Mode; done?: () => void }) {
                 spellCheck={false}
                 autoCapitalize="none"
                 defaultValue={
-                  name === 'nickname' ? account?.nickname : undefined
+                  name === 'nickname' && account
+                    ? displayedNickname(account.nickname)
+                    : undefined
                 }
                 aria-invalid={issue === name}
                 aria-describedby={
@@ -252,6 +255,19 @@ function PersonalEntries() {
   );
 }
 
+function AccountName({ account }: { account: Account }) {
+  // 登录与刷新只读取资料，不能替用户保存占位文字或自动改掉历史昵称。
+  return (
+    <div className="identity-name">
+      <strong>{displayedNickname(account.nickname) || '昵称暂不可见'}</strong>
+      <p>@{account.username}</p>
+      {!nicknameOf(account.nickname) && (
+        <p role="status">请修改昵称，方便同学认出你。</p>
+      )}
+    </div>
+  );
+}
+
 function Profile({
   account,
   depart,
@@ -286,10 +302,7 @@ function Profile({
     <div className="profile-layout">
       <section className="identity-panel">
         <h1>个人中心</h1>
-        <div className="identity-name">
-          <strong>{account.nickname}</strong>
-          <p>@{account.username}</p>
-        </div>
+        <AccountName account={account} />
         <ActionButton busy={busy} disabled={saving} onClick={leave}>
           退出登录
         </ActionButton>

@@ -186,6 +186,7 @@ const active =
   'EXISTS (SELECT 1 FROM sessions WHERE token_digest=? AND user_id=users.id AND expires_at>?)';
 
 const rename: Handler = async (db, request) => {
+  // 仅接受昵称，用户编号始终来自有效会话。历史资料可读不代表可以再次写入旧值。
   const input = await readFields(request, ['nickname']);
   const { hash, account } = await requireSession(db, request);
   const nickname = nicknameOf(input.nickname);
