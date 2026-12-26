@@ -396,6 +396,27 @@ test('同次改期扩容遇到队首撞期，保留顺位、跳过和递补通�
   check(status(db, skip) === 'enrolled');
 });
 
+test('发布编号与管理路径重名时仍能按原号查到创建回执', async () => {
+  const host = await member(local);
+  let valid = 0;
+  for (const requestId of ['roster', 'cancel']) {
+    const id = await createEvent(host, { requestId });
+    const result = await host(
+      'GET',
+      'activities/requests/' + requestId,
+      [200, 404, 405],
+    );
+    console.log('发布回执与管理路径重名', requestId, result.status);
+    if (
+      result.status === 200 &&
+      result.data.activityId === id &&
+      result.data.operation === 'create'
+    )
+      valid++;
+  }
+  check(valid === 2);
+});
+
 test('原号绑定账号、活动、内容与操作，乱序重放不覆盖新内容', async ({ db }) => {
   const [host, other] = await users(2);
   const id = await createEvent(host),
