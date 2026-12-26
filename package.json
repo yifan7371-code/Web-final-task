@@ -24,6 +24,8 @@
     "review:cover": "node scripts/review-cover.mjs",
     "test:enrollment": "npm run build:shared && playwright test --config playwright.enrollment.config.ts",
     "review:enrollment": "node scripts/review-enrollment.mjs",
+    "test:organizer": "npm run build:shared && playwright test --config playwright.organizer.config.ts",
+    "review:organizer": "node scripts/review-organizer.mjs",
     "review:creation": "node scripts/review-creation.mjs",
     "review:auth": "node scripts/review-accounts.mjs",
     "test:pages": "npm run build:pages && playwright test --config playwright.pages.config.ts",

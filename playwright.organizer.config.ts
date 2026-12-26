@@ -1,0 +1,7 @@
+import { defineConfig } from '@playwright/test';
+import account from './playwright.account.config';
+export default defineConfig({
+  ...account,
+  testDir: './tests/organizer',
+  outputDir: '.local/evidence/a3-4/organizer-' + Date.now(),
+});
