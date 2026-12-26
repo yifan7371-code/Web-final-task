@@ -71,9 +71,17 @@ test('精确 120 KiB 有效，超限、冒充、截断、损坏、异常尺寸�
   const { send, id } = await organizer(local);
   const before = stable(db, id);
   const exact = padded(a, limit);
+  const endpoint = local + '/api/activities/' + id + '/cover';
+  check((await fetch(endpoint)).status === 404);
   const original = upload(send, id, exact);
   verifySaved(await original.put(), id, original.key, 1);
   await publicBytes(local, id, 1, exact);
+  const latest = await fetch(endpoint);
+  check(
+    latest.status === 200 &&
+      Buffer.from(await latest.arrayBuffer()).equals(exact),
+  );
+  check((await fetch(endpoint + '?v=1&v=2')).status === 400);
   const frame = a.indexOf(Buffer.from([255, 192]));
   const scan = a.indexOf(Buffer.from([255, 218]));
   check(frame > 0 && scan > frame);
@@ -81,6 +89,11 @@ test('精确 120 KiB 有效，超限、冒充、截断、损坏、异常尺寸�
   wide.writeUInt16BE(65535, frame + 7);
   const broken = Buffer.from(a);
   broken.writeUInt16BE(1, frame + 2);
+  const badIcc = Buffer.concat([
+    a.subarray(0, 2),
+    Buffer.from([255, 226, 0, 4, 0, 0]),
+    a.subarray(2),
+  ]);
   const noScan = Buffer.concat([
     a.subarray(0, scan + 15),
     Buffer.from([255, 217]),
@@ -92,6 +105,7 @@ test('精确 120 KiB 有效，超限、冒充、截断、损坏、异常尺寸�
     [Buffer.from([255, 216, 0, 0, 255, 217]), 422],
     [a.subarray(0, -3), 422],
     [broken, 422],
+    [badIcc, 422],
     [noScan, 422],
     [Buffer.concat([a, b]), 422],
   ])

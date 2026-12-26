@@ -1,6 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { check, device, local, sample, testOrigin } from './account-checks.mjs';
-import { draft } from './creation-checks.mjs';
+import { confirmPublic, draft } from './creation-checks.mjs';
 
 export async function organizer(origin, scan = false) {
   const send = device(origin, 'review-cover');
@@ -68,9 +68,10 @@ export async function reviewCovers(origin, photos) {
   const a = await organizer(origin);
   const b = await organizer(origin, true);
   const visitor = device(origin, 'review-cover');
+  // 参数固定为球场、星空。首版交叉上传，换图后各自留下与主题相符的照片。
   for (const [owner, other, first, second] of [
-    [a, b, ...photos],
-    [b, a, photos[1], photos[0]],
+    [a, b, photos[1], photos[0]],
+    [b, a, photos[0], photos[1]],
   ]) {
     const { send, id } = owner;
     const one = upload(send, id, first);
@@ -89,6 +90,19 @@ export async function reviewCovers(origin, photos) {
     await publicBytes(origin, id, 1, null);
     await publicBytes(origin, id, 2, second);
     const detail = (await visitor('GET', 'activities/' + id, 200)).data;
+    const list = (await visitor('GET', 'activities', 200)).data;
+    confirmPublic(detail, owner.form, id, 2);
+    confirmPublic(
+      list.find((item) => item.id === id),
+      owner.form,
+      id,
+      2,
+    );
+    check(detail.eligibility === 'LOGIN_REQUIRED');
+    // 从公开分类独立选取原输入，避免只对照第二次上传而漏掉顺序颠倒。
+    check(detail.category === owner.form.category);
+    const expected = detail.category === 'sports' ? photos[0] : photos[1];
+    await publicBytes(origin, id, 2, expected);
     check(
       detail.coverVersion === 2 &&
         detail.coverUrl === '/api/activities/' + id + '/cover?v=2' &&

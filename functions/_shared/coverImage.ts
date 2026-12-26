@@ -124,7 +124,22 @@ function checkEnd(bytes: Uint8Array, at: number) {
   }
 }
 
+function colorProfile(data: Uint8Array) {
+  // Edge 的 Canvas 会附加标准 ICC 色彩配置。只允许小型单段配置，核对序号、长度与签名。
+  if (data.length < 142 || data.length > 8192) damaged();
+  const text = new TextDecoder();
+  if (
+    text.decode(data.subarray(0, 12)) !== 'ICC_PROFILE\0' ||
+    word(data, 12) !== 0x0101 ||
+    word(data, 14) !== 0 ||
+    word(data, 16) !== data.length - 14 ||
+    text.decode(data.subarray(50, 54)) !== 'acsp'
+  )
+    damaged();
+}
+
 function header(marker: number, data: Uint8Array) {
+  if (marker === 0xe2) return colorProfile(data);
   if (marker === 0xdb || marker === 0xc4) return checkTables(marker, data);
   // 不保留 EXIF、文件注释或缩略图。无内容的填充段不携带原图元数据。
   if (marker === 0xe0 && data.length === 14 && data[12] === 0 && data[13] === 0)

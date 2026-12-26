@@ -45,7 +45,7 @@ export function confirmReceipt(result, data, original) {
   return item;
 }
 
-export function confirmPublic(item, draft, id) {
+export function confirmPublic(item, draft, id, version = 0) {
   check(
     item.id === id &&
       item.title === draft.title &&
@@ -83,8 +83,11 @@ export function confirmPublic(item, draft, id) {
     'coverAlt',
   ];
   check(
-    item.coverUrl === null &&
-      item.coverVersion === 0 &&
+    item.coverUrl ===
+      (version === 0
+        ? null
+        : '/api/activities/' + id + '/cover?v=' + version) &&
+      item.coverVersion === version &&
       item.coverAlt === '《' + item.title + '》活动封面',
   );
   check(Object.keys(item).sort().join() === allowed.sort().join());
