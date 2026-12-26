@@ -157,7 +157,7 @@ async function readReceipt(db: D1Database, session: Session, key: string) {
     .bind(key, session.account.id)
     .first<ReceiptRow>();
   // 其他人的编号和未确认的请求使用相同提示，避免暴露他人的处理结果。
-  if (!row)
+  if (!row || row.operation !== 'create')
     throw new AuthError(
       404,
       'REQUEST_NOT_FOUND',

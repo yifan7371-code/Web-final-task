@@ -21,6 +21,9 @@ const fields = [
   'waitlisted',
   'remaining',
   'eligibility',
+  'coverUrl',
+  'coverVersion',
+  'coverAlt',
 ].sort();
 
 test('本地 D1 两类公开查询与人数一致，不返回名单、身份或个人码', async ({
@@ -51,18 +54,18 @@ test('本地 D1 两类公开查询与人数一致，不返回名单、身份或�
   expect(data[0].endTime).toBeLessThan(data[1].startTime);
   for (const activity of data) {
     expect(Object.keys(activity).sort()).toEqual(fields);
+    expect(activity.coverVersion).toBe(0);
+    expect(activity.coverUrl).toBeNull();
+    expect(activity.coverAlt).toBe('《' + activity.title + '》活动封面');
     const detail = await request.get(endpoint + '/' + activity.id);
     expect(detail.status()).toBe(200);
     expect(await detail.json()).toEqual({ ok: true, data: activity });
     await writeFile(
-      '.local/evidence/nickname/' + activity.id + '.json',
+      '.local/evidence/a3-2/' + activity.id + '.json',
       await detail.text(),
     );
   }
-  await writeFile(
-    '.local/evidence/nickname/activities.json',
-    await list.text(),
-  );
+  await writeFile('.local/evidence/a3-2/activities.json', await list.text());
 });
 
 test('API 404、未知子路径、访客发布和未接通的编辑均返回 JSON', async ({

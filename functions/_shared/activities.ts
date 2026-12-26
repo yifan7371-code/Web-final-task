@@ -1,3 +1,4 @@
+import { coverPath } from '../../src/types/activityCover';
 import {
   isPublicActivity,
   type PublicActivity,
@@ -9,13 +10,15 @@ const projection = `
          a.start_time AS startTime, a.end_time AS endTime,
          a.capacity, a.waitlist_limit AS waitlistLimit, a.rev,
          a.check_in_enabled AS checkInEnabled,
+         COALESCE(c.version,0) AS coverVersion,
          COUNT(CASE WHEN e.status = 'enrolled' THEN 1 END) AS enrolled,
          COUNT(CASE WHEN e.status = 'waitlisted' THEN 1 END) AS waitlisted
-    FROM activities a LEFT JOIN enrollments e ON e.activity_id = a.id`;
+    FROM activities a LEFT JOIN activity_covers c ON c.activity_id=a.id
+    LEFT JOIN enrollments e ON e.activity_id = a.id`;
 
 type Row = Omit<
   PublicActivity,
-  'remaining' | 'eligibility' | 'checkInEnabled'
+  'remaining' | 'eligibility' | 'checkInEnabled' | 'coverUrl' | 'coverAlt'
 > & {
   checkInEnabled: number;
 };
@@ -27,6 +30,8 @@ function toPublic(row: Row, eligibility: Eligibility): PublicActivity {
     throw new Error('签到设置无效');
   const data = {
     ...row,
+    coverUrl: row.coverVersion ? coverPath(row.id, row.coverVersion) : null,
+    coverAlt: '《' + row.title + '》活动封面',
     remaining: row.capacity - row.enrolled,
     checkInEnabled: row.checkInEnabled === 1,
     eligibility,

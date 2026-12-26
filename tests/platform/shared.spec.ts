@@ -5,7 +5,7 @@ const lecture = '校园讲座：读懂夜空';
 const ballPath = '/activities/pickup-basketball';
 const lecturePath = '/activities/campus-lecture';
 const back = (page: Page) => page.getByRole('link', { name: '返回活动大厅' });
-const evidence = '.local/evidence/nickname/';
+const evidence = '.local/evidence/a3-2/';
 
 async function inspect(page: Page, size: string) {
   await page.goto('/');

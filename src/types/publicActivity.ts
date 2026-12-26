@@ -1,4 +1,5 @@
 import type { Activity } from './activity';
+import { coverPath, validCoverVersion } from './activityCover';
 import {
   isActivityCategory,
   isActivityId,
@@ -22,6 +23,9 @@ export interface PublicActivity extends Pick<
   remaining: number;
   rev: number;
   checkInEnabled: boolean;
+  coverUrl: string | null;
+  coverAlt: string;
+  coverVersion: number;
   // 登录状态不等同于已具备报名资格。
   eligibility: 'LOGIN_REQUIRED' | 'AUTHENTICATED';
 }
@@ -69,10 +73,23 @@ function validIdentity(row: Record<string, unknown>) {
   );
 }
 
+function validCover(value: Record<string, unknown>) {
+  return (
+    isActivityId(value.id) &&
+    isNonBlank(value.coverAlt) &&
+    validCoverVersion(value.coverVersion) &&
+    value.coverUrl ===
+      (value.coverVersion === 0
+        ? null
+        : coverPath(value.id, value.coverVersion))
+  );
+}
+
 export function isPublicActivity(value: unknown): value is PublicActivity {
   return (
     isObject(value) &&
     validIdentity(value) &&
+    validCover(value) &&
     validCounts(value) &&
     validTimes(value) &&
     isCount(value.rev) &&

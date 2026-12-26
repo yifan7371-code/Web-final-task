@@ -22,6 +22,9 @@ const row = {
   waitlistLimit: 2,
   waitlisted: 0,
   eligibility: 'LOGIN_REQUIRED',
+  coverVersion: 0,
+  coverUrl: null,
+  coverAlt: '篮球活动封面',
   checkInEnabled: false,
 };
 
@@ -38,6 +41,10 @@ test('公共契约拒绝不一致的余位、未知资格、重复编号与无�
     { startTime: 200 },
     { id: 'bad/id' },
     { eligibility: true },
+    { coverUrl: 'data:image/jpeg;base64,example' },
+    { coverVersion: 1, coverUrl: '/api/activities/other/cover?v=1' },
+    { coverVersion: 1, coverUrl: '/api/activities/basketball/cover?v=2' },
+    { coverAlt: '' },
   ])
     expect(isPublicActivity({ ...row, ...patch })).toBe(false);
   expect(isActivityList([row, row])).toBe(false);

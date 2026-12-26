@@ -78,7 +78,15 @@ export function confirmPublic(item, draft, id) {
     'rev',
     'eligibility',
     'checkInEnabled',
+    'coverUrl',
+    'coverVersion',
+    'coverAlt',
   ];
+  check(
+    item.coverUrl === null &&
+      item.coverVersion === 0 &&
+      item.coverAlt === '《' + item.title + '》活动封面',
+  );
   check(Object.keys(item).sort().join() === allowed.sort().join());
 }
 
