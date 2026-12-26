@@ -24,7 +24,10 @@ function invalidResponse(status: number) {
 }
 
 async function readJson(response: Response): Promise<unknown> {
-  if (!response.headers.get('content-type')?.includes('application/json'))
+  if (
+    response.headers.get('content-type')?.split(';')[0].trim().toLowerCase() !==
+    'application/json'
+  )
     throw invalidResponse(response.status);
   try {
     return await response.json();
@@ -34,12 +37,19 @@ async function readJson(response: Response): Promise<unknown> {
   }
 }
 
+type ReplyCheck = (status: number, body: Record<string, unknown>) => boolean;
+function verifiedBody(status: number, body: unknown, check?: ReplyCheck) {
+  if (!isObject(body)) throw invalidResponse(status);
+  // 在转成 ApiError 前保留核对 HTTP 状态与错误结构的机会，避免丢失矛盾字段。
+  if (check && !check(status, body)) throw invalidResponse(status);
+  return body;
+}
 async function parseResponse<T>(
   response: Response,
   valid: (value: unknown) => value is T,
+  check?: ReplyCheck,
 ): Promise<T> {
-  const result = await readJson(response);
-  if (!isObject(result)) throw invalidResponse(response.status);
+  const result = verifiedBody(response.status, await readJson(response), check);
   if (
     !response.ok &&
     result.ok === false &&
@@ -56,6 +66,7 @@ export async function requestJson<T>(
   path: `/api/${string}`,
   valid: (value: unknown) => value is T,
   options: RequestInit = {},
+  check?: ReplyCheck,
 ): Promise<T> {
   const headers = new Headers(options.headers);
   headers.set('Accept', 'application/json');
@@ -66,7 +77,7 @@ export async function requestJson<T>(
       credentials: 'same-origin',
       cache: 'no-store',
     });
-    return await parseResponse(response, valid);
+    return await parseResponse(response, valid, check);
   } catch (error) {
     if (options.signal?.aborted || error instanceof ApiError) throw error;
     throw new ApiError(

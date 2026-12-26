@@ -14,6 +14,7 @@ export function enrollmentExample(id: string) {
   const controller = new AbortController();
   const { signal } = controller;
   let pending: EnrollmentCommand | null = null;
+  let originalLimit: number | undefined;
   let busy = false;
   const refresh = () => getActivity(id, signal);
   async function run(cmd: EnrollmentCommand, checkOnly = false) {
@@ -21,8 +22,8 @@ export function enrollmentExample(id: string) {
     busy = true;
     try {
       const result = checkOnly
-        ? await confirmEnrollment(id, cmd, signal)
-        : await submitEnrollment(id, cmd, signal);
+        ? await confirmEnrollment(id, cmd, signal, originalLimit)
+        : await submitEnrollment(id, cmd, signal, originalLimit);
       signal.throwIfAborted();
       pending = result.state === 'pending' ? result.cmd : null;
       if (result.state === 'saved') {
@@ -41,10 +42,15 @@ export function enrollmentExample(id: string) {
   }
   return {
     refresh,
-    // 只在本人明确选择后调用。rev 来自用户看到的场次。
-    join(rev: number, choice: 'enroll' | 'waitlist') {
+    // 从本人当时看到的场次读上限，待确认和重试沿用，不能拿后来的队列人数替代。
+    join(
+      event: Awaited<ReturnType<typeof getActivity>>,
+      choice: 'enroll' | 'waitlist',
+    ) {
       if (pending) throw new Error('请先核对上一次操作。');
-      return run(prepareJoin(rev, choice));
+      if (busy || event.id !== id) throw new Error('请先核对当前场次和操作。');
+      originalLimit = event.waitlistLimit;
+      return run(prepareJoin(event.rev, choice));
     },
     // 打开确认框前读取本人资料，展示活动标题和当前身份。确认后使用同一份资料。
     inspectExit: () => getMyEnrollment(id, signal),

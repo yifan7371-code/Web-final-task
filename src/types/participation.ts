@@ -1,4 +1,4 @@
-import { isActivityId } from '../domain/validators';
+import { isActivityId, MAX_WAITLIST } from '../domain/validators';
 import { isObject } from './publicActivity';
 import { isRequestId } from './activityCreation';
 
@@ -65,7 +65,33 @@ export function isParticipation(
     !reasons.some((reason) => reason === value.choice)
   )
     return false;
-  return validPosition(value, row.waitlisted) && validChoice(value, row);
+  return (
+    validPosition(value, row.waitlisted) &&
+    validState(value, row) &&
+    validChoice(value, row)
+  );
+}
+
+// 列表、详情和冲突后的重读共用。只核对同一份回包，不拿浏览器时钟推断服务端截止。
+function validState(v: Record<string, unknown>, row: Record<string, unknown>) {
+  if (v.status === 'enrolled' && !positive(row.enrolled)) return false;
+  if (row.status === 'cancelled') return v.waitlistOpen === false;
+  // 正常开放的场次到期会先清退，已正式报名的人仍保留。
+  return v.waitlistOpen === true || row.waitlisted === 0;
+}
+
+function availableChoice(
+  v: Record<string, unknown>,
+  row: Record<string, unknown>,
+) {
+  // 所有候补者都撞期时仍可有人排队、同时存在空位。
+  if (v.choice === 'TIME_CONFLICT') return true;
+  if (row.remaining !== 0) return v.choice === 'ENROLL';
+  if (!v.waitlistOpen) return v.choice === 'WAITLIST_CLOSED';
+  return (
+    v.choice ===
+    (row.waitlisted === row.waitlistLimit ? 'QUEUE_FULL' : 'WAITLIST')
+  );
 }
 function validChoice(
   value: Record<string, unknown>,
@@ -73,14 +99,16 @@ function validChoice(
 ) {
   if (row.eligibility === 'LOGIN_REQUIRED')
     return value.choice === 'LOGIN_REQUIRED' && value.status === null;
-  if (value.choice === 'LOGIN_REQUIRED') return false;
-  if (value.status === null) return value.choice !== 'WITHDRAW';
-  return (
-    (value.status === 'waitlisted' || value.status === 'enrolled') &&
-    ['WITHDRAW', 'STARTED', 'CANCELLED'].some(
-      (choice) => value.choice === choice,
-    )
-  );
+  if (
+    value.status !== null &&
+    value.status !== 'waitlisted' &&
+    value.status !== 'enrolled'
+  )
+    return false;
+  if (row.status === 'cancelled') return value.choice === 'CANCELLED';
+  if (value.choice === 'STARTED') return value.waitlistOpen === false;
+  if (value.status !== null) return value.choice === 'WITHDRAW';
+  return availableChoice(value, row);
 }
 export function isRegistration(v: unknown): v is ActiveRegistration {
   return (
@@ -126,7 +154,11 @@ function withdrawal(
     joinRequestId,
   };
 }
-export function isEnrollmentResult(v: unknown): v is EnrollmentResult {
+// 历史顺位对应入队时的上限，不能用递补后的实时人数否定原回执。
+export function isEnrollmentResult(
+  v: unknown,
+  originalLimit = MAX_WAITLIST,
+): v is EnrollmentResult {
   if (
     !isObject(v) ||
     Object.keys(v).length !== 7 ||
@@ -134,7 +166,7 @@ export function isEnrollmentResult(v: unknown): v is EnrollmentResult {
     !isActivityId(v.enrollmentId) ||
     !positive(v.rev) ||
     !isRequestId(v.requestId) ||
-    !validPosition(v, Number.MAX_SAFE_INTEGER)
+    !validPosition(v, Math.min(MAX_WAITLIST, originalLimit))
   )
     return false;
   return matchesStatus(v);

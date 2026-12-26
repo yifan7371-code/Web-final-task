@@ -184,6 +184,7 @@ async function simulate(page, db, id, mode, rev = 1, position = null) {
               returned?.requestId === cmd.requestId &&
               returned?.operation === cmd.operation,
             choice: answer.latest?.participation.choice ?? null,
+            retry: answer.message?.includes('重新加载'),
             code: answer.code,
           };
         } catch {
@@ -341,5 +342,6 @@ test('正常 409 只读详情不自动候补，矛盾详情不用于展示', asy
     );
     check(r.code === (rev === 1 ? 'VERSION_CONFLICT' : 'NO_SEAT'));
     check(r.choice === (mode === 'contradiction' ? null : 'WAITLIST'));
+    if (mode === 'contradiction') check(r.retry);
   }
 });

@@ -5,6 +5,7 @@ import {
   isActivityCategory,
   isActivityId,
   isNonBlank,
+  MAX_WAITLIST,
 } from '../domain/validators';
 
 export interface PublicActivity extends Pick<
@@ -52,6 +53,7 @@ function validCounts(row: Record<string, unknown>) {
     row.enrolled <= row.capacity &&
     row.remaining === row.capacity - row.enrolled &&
     isCount(row.waitlistLimit) &&
+    row.waitlistLimit <= MAX_WAITLIST &&
     isCount(row.waitlisted) &&
     row.waitlisted <= row.waitlistLimit
   );

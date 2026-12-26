@@ -11,6 +11,7 @@ import type {
 } from '@/types';
 
 export const MAX_COVER_BYTES = 200 * 1024;
+export const MAX_WAITLIST = 5;
 const MAX_BASE64_LENGTH = Math.ceil(MAX_COVER_BYTES / 3) * 4;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -165,7 +166,7 @@ export function validateActivityLimits(
   }
   if (!isPositiveInteger(capacity))
     return { ok: false, error: '报名人数上限必须为正整数。' };
-  if (!isPositiveInteger(waitlistLimit) || waitlistLimit > 5) {
+  if (!isPositiveInteger(waitlistLimit) || waitlistLimit > MAX_WAITLIST) {
     return { ok: false, error: '候补人数上限必须为 1 到 5 的整数。' };
   }
   return { ok: true, data: { startTime, endTime, capacity, waitlistLimit } };
