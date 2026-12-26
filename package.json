@@ -18,6 +18,7 @@
     "test:diagnostics": "vitest run tests/unit/signup-diagnostics.test.mjs tests/unit/password.test.mjs tests/unit/account-checks.test.mjs",
     "test:auth": "npm run build:shared && playwright test --config playwright.account.config.ts",
     "test:nickname": "npm run build:shared && playwright test --config playwright.nickname.config.ts",
+    "review:nickname": "node scripts/review-nickname.mjs",
     "test:creation": "npm run build:shared && playwright test --config playwright.creation.config.ts",
     "review:creation": "node scripts/review-creation.mjs",
     "review:auth": "node scripts/review-accounts.mjs",

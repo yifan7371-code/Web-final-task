@@ -1,4 +1,5 @@
 import { check, device, local, sample } from '../../scripts/account-checks.mjs';
+import { reviewNickname } from '../../scripts/nickname-checks.mjs';
 import { historical, invalid, profile, test } from './fixtures.mjs';
 
 function totals(db) {
@@ -8,6 +9,15 @@ function totals(db) {
     )
     .get();
 }
+
+test('受控验收流程仅在本地 D1 复跑，新增一个虚构账号，退出后无新增会话', async ({
+  db,
+}) => {
+  const before = totals(db);
+  await reviewNickname(local);
+  const after = totals(db);
+  check(after.users === before.users + 1 && after.sessions === before.sessions);
+});
 
 test('非法昵称注册全部拒绝，用户、会话零新增', async ({ db }) => {
   const before = totals(db);
