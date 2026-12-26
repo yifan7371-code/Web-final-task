@@ -4,6 +4,12 @@ import { DatabaseSync } from 'node:sqlite';
 import { join } from 'node:path';
 import { check, device, local, sample } from '../../scripts/account-checks.mjs';
 import {
+  invisibleCases,
+  textFields,
+  visibleInput,
+  visibleSaved,
+} from './visible-text.mjs';
+import {
   reviewCreation,
   draft,
   member,
@@ -16,6 +22,17 @@ import {
 const endpoint = 'activities';
 const create = (send, data, status = 201, headers) =>
   send('POST', endpoint, status, data, headers);
+
+// 读取同一个请求编号的落库结果，不把编号或私有字段写进报告。
+function rowCounts(db, requestId) {
+  return db
+    .prepare(
+      `SELECT
+    (SELECT count(*) FROM activities WHERE create_request_id=?) AS activities,
+    (SELECT count(*) FROM activity_requests WHERE request_id=?) AS receipts`,
+    )
+    .get(requestId, requestId);
+}
 
 // 只打开本轮 Playwright 生成的隔离 D1 文件，不触碰开发库和任何部署。
 async function inspect(info, run) {
@@ -53,6 +70,64 @@ function counts(db, data, expected) {
   check(n === expected && m === expected);
   console.log('creation rows', n, 'receipt rows', m);
 }
+
+test('可见文本：三个必填字段的纯不可见输入不得留下活动或回执，改正后可复用编号', async ({}, info) => {
+  const send = await member(local);
+  await inspect(info, async (db) => {
+    const corrections = [];
+    let rejected = 0;
+    for (const field of textFields) {
+      for (const { label, value } of invisibleCases) {
+        const form = { ...draft(), ...visibleInput };
+        // 原版复现要跑完全部组合。末尾同时检查错误契约和每个编号的两张表。
+        const response = await create(
+          send,
+          { ...form, [field]: value },
+          [201, 400],
+        );
+        const { activities, receipts } = rowCounts(db, form.requestId);
+        console.log(
+          field,
+          label,
+          response.status,
+          response.code ?? 'created',
+          activities,
+          receipts,
+        );
+        if (
+          response.status === 400 &&
+          response.code === 'INVALID_INPUT' &&
+          activities === 0 &&
+          receipts === 0
+        )
+          rejected++;
+        corrections.push(form);
+      }
+    }
+    check(rejected === textFields.length * invisibleCases.length);
+    // 先确认所有非法输入零写入，再用每次原编号更正、重放，防止无效输入占住编号。
+    for (const form of corrections) {
+      const saved = confirmReceipt(await create(send, form), form);
+      const normalized = { ...form, ...visibleSaved };
+      confirmReceipt(await create(send, normalized, 200), normalized, saved);
+      confirmReceipt(await send('GET', receiptPath(form), 200), form, saved);
+      const { activities, receipts } = rowCounts(db, form.requestId);
+      check(activities === 1 && receipts === 1);
+      const detail = await send('GET', endpoint + '/' + saved.activityId, 200);
+      confirmPublic(detail.data, normalized, saved.activityId);
+    }
+    const hosted = await send('GET', mine, 200);
+    check(
+      hosted.data.length === rejected &&
+        hosted.data.every(
+          (item) =>
+            item.title === visibleSaved.title &&
+            item.location === visibleSaved.location,
+        ),
+    );
+    console.log('corrected and replayed once per original key', rejected);
+  });
+});
 
 test('访客、过期会话、跨站与伪造身份均不能发布或读取私有摘要', async ({}, info) => {
   const visitor = device(local);

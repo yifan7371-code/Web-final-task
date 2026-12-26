@@ -1,4 +1,12 @@
 import { chromium, test } from '@playwright/test';
+import { resolve } from 'node:path';
+import { build } from 'vite';
+import {
+  invisibleCases,
+  textFields,
+  visibleInput,
+  visibleSaved,
+} from './visible-text.mjs';
 import { writeFile } from 'node:fs/promises';
 import { check, local, sample } from '../../scripts/account-checks.mjs';
 import {
@@ -78,6 +86,107 @@ async function profile(page, own, other) {
   await page.getByRole('heading', { name: own.title, exact: true }).waitFor();
 }
 
+// 发布表单尚未接入。将实际 Fetch 封装仅在内存里打包，直接验证 Edge 中的校验与请求次数。
+async function creationClient() {
+  const output = await build({
+    configFile: false,
+    publicDir: false,
+    logLevel: 'silent',
+    resolve: { alias: { '@': resolve('src') } },
+    build: {
+      write: false,
+      lib: {
+        entry: resolve('src/services/activityCreationApi.ts'),
+        formats: ['iife'],
+        name: 'creationClient',
+      },
+    },
+  });
+  return [output]
+    .flat()[0]
+    .output.find((item) => item.type === 'chunk' && item.isEntry).code;
+}
+
+test('可见文本：窄屏 Edge 拒绝纯不可见内容，正常标题与地点显示在详情和个人中心', async () => {
+  const script = await creationClient();
+  const browser = await chromium.launch({
+    channel: process.env.PLAYWRIGHT_CHANNEL,
+  });
+  let stage = '客户端校验';
+  try {
+    const page = await browser.newPage({
+      viewport: { width: 375, height: 812 },
+      locale: 'zh-CN',
+    });
+    page.setDefaultTimeout(6500);
+    await page.goto(local + '/');
+    await page.addScriptTag({ content: script });
+    // 旧实现若发起请求也会被拦住，真实 D1 的拒绝与零写入另由接口测试核验。
+    let sent = 0;
+    await page.route('**/api/activities', (route) => {
+      if (route.request().method() !== 'POST') return route.continue();
+      sent++;
+      return route.abort('failed');
+    });
+    const invalid = textFields.flatMap((field) =>
+      invisibleCases.map(({ value }) => ({ ...draft(), [field]: value })),
+    );
+    const blocked = await page.evaluate(async (forms) => {
+      let rejected = 0;
+      for (const form of forms) {
+        try {
+          await window.creationClient.createActivity(form);
+        } catch (error) {
+          if (error.status === 400 && error.code === 'INVALID_INPUT')
+            rejected++;
+        }
+      }
+      return rejected;
+    }, invalid);
+    console.log(
+      'Edge 375px: invalid cases',
+      invalid.length,
+      'rejected locally',
+      blocked,
+      'POST attempts',
+      sent,
+    );
+    check(blocked === invalid.length && sent === 0);
+    await page.unroute('**/api/activities');
+    stage = '合法文本发布';
+    await call(page, 'users', 201, sample());
+    const form = { ...draft(), ...visibleInput };
+    const saved = await page.evaluate(
+      (data) => window.creationClient.createActivity(data),
+      form,
+    );
+    stage = '公开详情与个人中心';
+    await view(page, { ...form, ...visibleSaved }, saved.activityId);
+    check(
+      (await page.locator('article p').first().textContent()) ===
+        visibleSaved.description,
+    );
+    await page.goto(local + '/me');
+    await page.getByRole('button', { name: '发起管理' }).click();
+    const panel = page.locator('.hosted-activities');
+    const link = panel.getByRole('link', {
+      name: visibleSaved.title,
+      exact: true,
+    });
+    await link.waitFor();
+    check((await link.getAttribute('href')) === saved.detailPath);
+    check((await panel.innerText()).includes(visibleSaved.location));
+    await link.click();
+    await page
+      .getByRole('heading', { name: visibleSaved.title, exact: true })
+      .waitFor();
+  } catch {
+    throw new Error('窄屏可见文本测试失败，阶段 ' + stage);
+  } finally {
+    await browser.close();
+  }
+});
+
 test('双进程各自发布，丢失响应后原编号恢复，跨端重登只见本人发起记录', async () => {
   const browsers = [];
   const [a, b] = [sample(), sample()];
@@ -140,7 +249,7 @@ test('双进程各自发布，丢失响应后原编号恢复，跨端重登只�
     }
     // 只保存已核对字段名单的公开数据，绝不保存账户、请求编号或会话。
     await writeFile(
-      '.local/evidence/a3-1/created-public.json',
+      '.local/evidence/a3-1-r1/created-public.json',
       JSON.stringify(rows, null, 2),
     );
     stage = '本人摘要与详情入口';
