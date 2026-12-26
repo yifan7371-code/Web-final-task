@@ -5,14 +5,10 @@ import {
   jpegLimit,
 } from '../../src/types/activityCover';
 import { AuthError } from './authHttp';
+import { checkScan, damaged, readHuffman, type ScanTables } from './coverScan';
 
-function damaged(): never {
-  throw new AuthError(
-    422,
-    'INVALID_COVER',
-    '封面不是完整有效的 JPEG，请重新压缩。',
-  );
-}
+type ImageState = { icc: boolean; tables: ScanTables };
+
 function unsupported(): never {
   throw new AuthError(415, 'COVER_TYPE', '请使用压缩后的标准 JPEG 封面。');
 }
@@ -61,16 +57,16 @@ function frameInfo(data: Uint8Array) {
   checkSize(width, height);
   if (data[0] !== 8 || ![1, 3].includes(count)) unsupported();
   if (data.length !== 6 + 3 * count) damaged();
-  const ids = new Set<number>();
+  const samples = new Map<number, number>();
   for (let i = 6; i < data.length; i += 3) {
-    if (ids.has(data[i]) || data[i + 2] > 3) damaged();
-    ids.add(data[i]);
+    if (samples.has(data[i]) || data[i + 2] > 3) damaged();
+    samples.set(data[i], data[i + 1]);
     if (![0x11, 0x12, 0x21, 0x22].includes(data[i + 1])) unsupported();
   }
-  return { width, height, ids };
+  return { width, height, samples };
 }
 
-function checkTables(marker: number, data: Uint8Array) {
+function checkTables(marker: number, data: Uint8Array, tables: ScanTables) {
   if (!data.length || data.length > 1100) damaged();
   for (let at = 0; at < data.length;) {
     const table = data[at++];
@@ -84,47 +80,15 @@ function checkTables(marker: number, data: Uint8Array) {
       at += 64;
     } else {
       if (![0, 1, 2, 3, 16, 17, 18, 19].includes(table)) damaged();
-      at = checkHuffman(data, at, table < 16);
+      at = readHuffman(data, at, table, tables);
     }
   }
 }
 
-// 在调用解码器前限定表长度和码树空间，防止损坏的表把后续区段当成符号。
-function checkHuffman(data: Uint8Array, at: number, dc: boolean) {
-  if (at + 16 > data.length) damaged();
-  let free = 1;
-  let count = 0;
-  for (const n of data.subarray(at, at + 16)) {
-    free = free * 2 - n;
-    if (free <= 0) damaged();
-    count += n;
-  }
-  at += 16;
-  if (!count || count > 256 || at + count > data.length) damaged();
-  for (const code of data.subarray(at, at + count)) {
-    if (dc ? code > 11 : (code & 15) > 10) damaged();
-  }
-  return at + count;
-}
-
-function scanInfo(scan: Uint8Array, ids: Set<number>) {
-  if (scan[0] !== ids.size || scan.length !== 4 + ids.size * 2) damaged();
-  for (let i = 1; i < scan.length - 3; i += 2) {
-    if (!ids.delete(scan[i]) || (scan[i + 1] & 0xcc) !== 0) damaged();
-  }
-  if (scan.at(-3) !== 0 || scan.at(-2) !== 63 || scan.at(-1) !== 0) damaged();
-}
-
-function checkEnd(bytes: Uint8Array, at: number) {
-  // 只接收浏览器输出的单扫描基线 JPEG；拒绝截断、拼接、尾随数据和嵌套帧。
-  if (at >= bytes.length - 2 || word(bytes, bytes.length - 2) !== 0xffd9)
-    damaged();
-  for (let p = at; p < bytes.length - 2; p++) {
-    if (bytes[p] === 255 && bytes[++p] !== 0) damaged();
-  }
-}
-
-function colorProfile(data: Uint8Array) {
+function colorProfile(data: Uint8Array, state: ImageState) {
+  // 单个 APP2 的序号和总数均合法时仍可能有重复，必须按整张图统计。
+  if (state.icc) damaged();
+  state.icc = true;
   // Edge 的 Canvas 会附加标准 ICC 色彩配置。只允许小型单段配置，核对序号、长度与签名。
   if (data.length < 142 || data.length > 8192) damaged();
   const text = new TextDecoder();
@@ -138,9 +102,10 @@ function colorProfile(data: Uint8Array) {
     damaged();
 }
 
-function header(marker: number, data: Uint8Array) {
-  if (marker === 0xe2) return colorProfile(data);
-  if (marker === 0xdb || marker === 0xc4) return checkTables(marker, data);
+function header(marker: number, data: Uint8Array, state: ImageState) {
+  if (marker === 0xe2) return colorProfile(data, state);
+  if (marker === 0xdb || marker === 0xc4)
+    return checkTables(marker, data, state.tables);
   // 不保留 EXIF、文件注释或缩略图。无内容的填充段不携带原图元数据。
   if (marker === 0xe0 && data.length === 14 && data[12] === 0 && data[13] === 0)
     return;
@@ -156,6 +121,7 @@ function segment(bytes: Uint8Array, at: number) {
 
 function inspect(bytes: Uint8Array) {
   if (word(bytes, 0) !== 0xffd8) unsupported();
+  const state: ImageState = { icc: false, tables: new Map() };
   let frame;
   let at = 2;
   let parts = 0;
@@ -164,14 +130,13 @@ function inspect(bytes: Uint8Array) {
     const { marker, data, end } = segment(bytes, at);
     if (marker === 0xda) {
       if (!frame) damaged();
-      scanInfo(data, frame.ids);
-      checkEnd(bytes, end);
+      checkScan(bytes, end, frame, data, state.tables);
       return frame;
     }
     if (marker === 0xc0) {
       if (frame) damaged();
       frame = frameInfo(data);
-    } else header(marker, data);
+    } else header(marker, data, state);
     at = end;
   }
   return damaged();
