@@ -55,8 +55,12 @@ export function isRequestId(value: unknown): value is string {
 function text(value: unknown) {
   if (!isNonBlank(value)) return '';
   const content = value.trim().normalize('NFC').replace(/\r\n?/g, '\n');
+  // 韩文填充符属于字母，盲文空格 U+2800 属于符号，单看类别会把空白当作正文。
+  // 仅判断是否存在可见内容，保留合法文本内部的组合标记和表情连接符。
   if (
-    !/[^\p{C}\p{M}\p{Z}]/u.test(content) ||
+    !/[^\p{C}\p{M}\p{Z}\p{Default_Ignorable_Code_Point}\u2800]/u.test(
+      content,
+    ) ||
     /[\p{Cs}\p{Bidi_Control}\u0000]/u.test(content)
   )
     return '';
