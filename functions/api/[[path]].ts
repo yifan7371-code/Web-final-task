@@ -1,4 +1,6 @@
-import { findActivity, listActivities } from '../_shared/activities';
+import { toPublic } from '../_shared/activities';
+import { enrollmentRoute } from '../_shared/enrollmentHttp';
+import { withCurrentState } from '../_shared/enrollmentStore';
 import { accountRoute } from '../_shared/accounts';
 import { creationRoute } from '../_shared/activityCreation';
 import { coverRoute } from '../_shared/activityCover';
@@ -35,6 +37,8 @@ export const onRequest: PagesFunction<{
     env.A2_SIGNUP_DIAGNOSTICS,
   );
   if (accountResponse) return accountResponse;
+  const enrollment = await enrollmentRoute(env.DB, request, path);
+  if (enrollment) return enrollment;
   const cover = await coverRoute(env.DB, request, path);
   if (cover) return cover;
   const creation = await creationRoute(env.DB, request, path);
@@ -59,15 +63,19 @@ async function publicQuery(request: Request, db: D1Database, path: string) {
   const id = route[1];
   try {
     const session = await currentSession(db, request);
-    const eligibility = session ? 'AUTHENTICATED' : 'LOGIN_REQUIRED';
-    if (!id)
-      return json({
-        ok: true,
-        data: await listActivities(db, eligibility),
-      });
-    if (!isActivityId(id)) return missing();
-    const activity = await findActivity(db, id, eligibility);
-    return activity ? json({ ok: true, data: activity }) : missing();
+    if (id && !isActivityId(id)) return missing();
+    const actor = session?.account.id ?? null;
+    return await withCurrentState(db, session, null, (state) => {
+      if (!id)
+        return json({
+          ok: true,
+          data: state.activities.map((a) => toPublic(state, a, actor)),
+        });
+      const activity = state.activities.find((a) => a.id === id);
+      return activity
+        ? json({ ok: true, data: toPublic(state, activity, actor) })
+        : missing();
+    });
   } catch {
     return json(
       {

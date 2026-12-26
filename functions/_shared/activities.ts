@@ -3,58 +3,55 @@ import {
   isPublicActivity,
   type PublicActivity,
 } from '../../src/types/publicActivity';
+import { countActivityEnrollments } from '../../src/domain/enrollment';
+import { participation } from './enrollmentRules';
+import type { EventRow, State } from './enrollmentStore';
 
-// 只选公开字段，人数由同一条查询聚合，既不读也不拼装个人名单。
-const projection = `
-  SELECT a.id, a.title, a.category, a.description, a.location,
-         a.start_time AS startTime, a.end_time AS endTime,
-         a.capacity, a.waitlist_limit AS waitlistLimit, a.rev,
-         a.check_in_enabled AS checkInEnabled,
-         COALESCE(c.version,0) AS coverVersion,
-         COUNT(CASE WHEN e.status = 'enrolled' THEN 1 END) AS enrolled,
-         COUNT(CASE WHEN e.status = 'waitlisted' THEN 1 END) AS waitlisted
-    FROM activities a LEFT JOIN activity_covers c ON c.activity_id=a.id
-    LEFT JOIN enrollments e ON e.activity_id = a.id`;
-
-type Row = Omit<
-  PublicActivity,
-  'remaining' | 'eligibility' | 'checkInEnabled' | 'coverUrl' | 'coverAlt'
-> & {
-  checkInEnabled: number;
-};
-
-type Eligibility = PublicActivity['eligibility'];
-
-function toPublic(row: Row, eligibility: Eligibility): PublicActivity {
-  if (row.checkInEnabled !== 0 && row.checkInEnabled !== 1)
-    throw new Error('签到设置无效');
+// 明确列出可返回的字段，不展开内部记录。登录本人也不在公开查询中取得操作编号。
+export function toPublic(
+  state: State,
+  event: EventRow,
+  actor: string | null,
+): PublicActivity {
+  const {
+    id,
+    title,
+    description,
+    category,
+    status,
+    startTime,
+    endTime,
+    location,
+    capacity,
+    waitlistLimit,
+    rev,
+    coverVersion,
+    checkInEnabled,
+  } = event;
+  const enrolled = countActivityEnrollments(state, id, 'enrolled');
   const data = {
-    ...row,
-    coverUrl: row.coverVersion ? coverPath(row.id, row.coverVersion) : null,
-    coverAlt: '《' + row.title + '》活动封面',
-    remaining: row.capacity - row.enrolled,
-    checkInEnabled: row.checkInEnabled === 1,
-    eligibility,
+    id,
+    title,
+    description,
+    category,
+    status,
+    startTime,
+    endTime,
+    location,
+    capacity,
+    waitlistLimit,
+    rev,
+    coverVersion,
+    coverUrl: coverVersion ? coverPath(id, coverVersion) : null,
+    coverAlt: '《' + title + '》活动封面',
+    remaining: capacity - enrolled,
+    enrolled,
+    waitlisted: countActivityEnrollments(state, id, 'waitlisted'),
+    checkInEnabled: checkInEnabled === 1,
+    eligibility: actor ? 'AUTHENTICATED' : 'LOGIN_REQUIRED',
+    participation: participation(state, event, actor),
   };
-  if (!isPublicActivity(data)) throw new Error('活动数据无效');
+  if (![0, 1].includes(checkInEnabled) || !isPublicActivity(data))
+    throw new Error();
   return data;
-}
-
-export async function listActivities(db: D1Database, eligibility: Eligibility) {
-  const { results } = await db
-    .prepare(projection + ' GROUP BY a.id ORDER BY a.start_time, a.id')
-    .all<Row>();
-  return results.map((row) => toPublic(row, eligibility));
-}
-
-export async function findActivity(
-  db: D1Database,
-  id: string,
-  eligibility: Eligibility,
-) {
-  const row = await db
-    .prepare(projection + ' WHERE a.id = ? GROUP BY a.id')
-    .bind(id)
-    .first<Row>();
-  return row ? toPublic(row, eligibility) : null;
 }

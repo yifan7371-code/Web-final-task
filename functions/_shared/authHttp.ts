@@ -41,7 +41,8 @@ export async function readFields(
   allowed: string[],
 ): Promise<Record<string, unknown>> {
   requireOrigin(request);
-  if (request.method === 'DELETE') {
+  // 注销保持空 DELETE。退出报名需要严格校验 JSON 中的原报名及入队请求。
+  if (request.method === 'DELETE' && allowed.length === 0) {
     if (!request.body) return {};
     return parseFields(request, []);
   }

@@ -12,7 +12,13 @@ import type {
 import { findConflictingActivities } from './conflict';
 import { isActivityId, isNonBlank, validateActivityForm } from './validators';
 
-const WAITLIST_CUTOFF_MS = 60 * 60 * 1000;
+import {
+  WAITLIST_CUTOFF_MS,
+  queueFor,
+  compareActivities,
+  numberLegacy,
+  nextQueueNo,
+} from './queue';
 
 export interface StoreChange<T> {
   snapshot: StoreSnapshot;
@@ -117,9 +123,10 @@ function applyEnrollmentChanges(
   const byId = new Map(changes.map((record) => [record.id, record]));
   return {
     ...snapshot,
-    enrollments: snapshot.enrollments.map(
-      (record) => byId.get(record.id) ?? record,
-    ),
+    enrollments: numberLegacy(snapshot.enrollments).map((record) => {
+      const change = byId.get(record.id);
+      return change ? { ...record, ...change } : record;
+    }),
     notifications: [...snapshot.notifications, ...notifications],
   };
 }
@@ -213,6 +220,7 @@ export function enrollOrWaitlist(
 
   const status = chooseEnrollmentStatus(snapshot, activity.data, user.id, now);
   if (!status.ok) return { snapshot, result: status };
+  const numbered = numberLegacy(snapshot.enrollments);
 
   const record: EnrollmentRecord = {
     id: nextId('enrollment', snapshot.enrollments),
@@ -220,11 +228,14 @@ export function enrollOrWaitlist(
     userId: user.id,
     userName: user.name,
     status: status.data,
+    ...(status.data === 'waitlisted'
+      ? { queueNo: nextQueueNo(numbered, activityId) }
+      : {}),
     createdAt: now,
     updatedAt: now,
   };
   return {
-    snapshot: { ...snapshot, enrollments: [...snapshot.enrollments, record] },
+    snapshot: { ...snapshot, enrollments: [...numbered, record] },
     result: { ok: true, data: record },
   };
 }
@@ -253,12 +264,7 @@ function promoteAvailableSeats(
   now: number,
 ) {
   if (!isWaitlistOpen(activity, now)) return snapshot;
-  const queue = snapshot.enrollments
-    .filter(
-      (record) =>
-        record.activityId === activity.id && record.status === 'waitlisted',
-    )
-    .sort((left, right) => left.createdAt - right.createdAt);
+  const queue = queueFor(snapshot.enrollments, activity.id);
   let updated = snapshot;
   for (const record of queue) {
     if (
@@ -297,6 +303,20 @@ function promoteAvailableSeats(
   return updated;
 }
 
+// 释放正式时段时，另一个场次可能早有空位。按固定顺序逐场补位，
+// 每次都用上次转正后的日程重新判断，避免同一人被补进两场撞期活动。
+export function refillAfterRelease(snapshot: StoreSnapshot, now: number) {
+  const queued = new Set(
+    snapshot.enrollments
+      .filter((r) => r.status === 'waitlisted')
+      .map((r) => r.activityId),
+  );
+  return snapshot.activities
+    .filter((a) => queued.has(a.id))
+    .sort(compareActivities)
+    .reduce((state, a) => promoteAvailableSeats(state, a, now), snapshot);
+}
+
 export function withdrawEnrollment(
   beforeSweep: StoreSnapshot,
   activityId: string,
@@ -324,7 +344,7 @@ export function withdrawEnrollment(
   return {
     snapshot:
       existing.status === 'enrolled'
-        ? promoteAvailableSeats(updated, activity.data, now)
+        ? refillAfterRelease(updated, now)
         : updated,
     result: { ok: true, data: withdrawn },
   };

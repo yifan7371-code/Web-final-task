@@ -1,4 +1,5 @@
 import type { ActivityCategory, EnrollmentRecord } from '@/types';
+import { queueFor } from '../domain/queue';
 
 export const CATEGORY_LABELS: Record<ActivityCategory, string> = {
   lecture: '学术讲座',
@@ -44,12 +45,8 @@ export function getWaitlistPosition(
   userId: string,
 ): number {
   return (
-    enrollments
-      .filter(
-        (record) =>
-          record.activityId === activityId && record.status === 'waitlisted',
-      )
-      .sort((left, right) => left.createdAt - right.createdAt)
-      .findIndex((record) => record.userId === userId) + 1
+    queueFor(enrollments, activityId).findIndex(
+      (record) => record.userId === userId,
+    ) + 1
   );
 }

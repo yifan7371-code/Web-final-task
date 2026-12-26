@@ -1,4 +1,5 @@
 import type { EnrollmentRecord } from '@/types';
+import { queueFor } from '../domain/queue';
 
 interface RosterProps {
   activityId: string;
@@ -54,7 +55,7 @@ export function RosterColumns({
         userId={userId}
       />
       <RosterList
-        records={records.filter((r) => r.status === 'waitlisted')}
+        records={queueFor(enrollments, activityId)}
         label="候补名单"
         userId={userId}
       />
