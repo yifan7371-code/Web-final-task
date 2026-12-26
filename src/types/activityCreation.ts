@@ -52,7 +52,7 @@ export function isRequestId(value: unknown): value is string {
   return typeof value === 'string' && value.length <= 96 && isActivityId(value);
 }
 
-function text(value: unknown) {
+export function activityTextField(value: unknown) {
   if (!isNonBlank(value)) return '';
   const content = value.trim().normalize('NFC').replace(/\r\n?/g, '\n');
   // 韩文填充符属于字母，盲文空格 U+2800 属于符号，单看类别会把空白当作正文。
@@ -75,9 +75,9 @@ function hasCreationFields(input: unknown): input is Record<string, unknown> {
 }
 
 function activityText(input: Record<string, unknown>) {
-  const title = text(input.title);
-  const description = text(input.description);
-  const location = text(input.location);
+  const title = activityTextField(input.title);
+  const description = activityTextField(input.description);
+  const location = activityTextField(input.location);
   return title && description && location
     ? { title, description, location }
     : null;

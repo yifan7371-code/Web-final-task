@@ -30,7 +30,7 @@ export function isActivityId(value: unknown): value is string {
   );
 }
 
-function isTimestamp(value: unknown): value is number {
+export function isTimestamp(value: unknown): value is number {
   return (
     typeof value === 'number' &&
     Number.isSafeInteger(value) &&
@@ -38,7 +38,7 @@ function isTimestamp(value: unknown): value is number {
   );
 }
 
-function isPositiveInteger(value: unknown): value is number {
+export function isPositiveInteger(value: unknown): value is number {
   return typeof value === 'number' && Number.isSafeInteger(value) && value > 0;
 }
 
