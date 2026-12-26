@@ -8,7 +8,7 @@ export default defineConfig({
   retries: 0,
   reporter: [
     ['list'],
-    ['json', { outputFile: '.local/evidence/a3-1-r1/pages-results.json' }],
+    ['json', { outputFile: '.local/evidence/nickname/pages-results.json' }],
   ],
   use: { baseURL, channel: process.env.PLAYWRIGHT_CHANNEL },
   webServer: {
