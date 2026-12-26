@@ -8,11 +8,13 @@
 
 ## 共享站与原静态演示
 
-在本地共享版可以注册、登录，在个人中心改昵称、退出或凭当前密码改密。改密后各设备都要重新登录。按柳一帆的最新决定，本版不提供忘记密码入口、恢复码或自助重置。报名、发布、收藏与消息等共享业务尚未接通。
+在本地共享版可以注册、登录，在个人中心改昵称、退出或凭当前密码改密。改密后各设备都要重新登录。本版不提供密码找回或自助重置。
 
-使用 Node 22.19+ 或 24，安装依赖后依次运行 `npm run db:init` 和 `npm run dev:shared`，打开 [本地活动大厅](http://127.0.0.1:8788/)。已有 A1 数据时只需先执行 `npm run db:migrate`。详见 [A2 账号交接](docs/liuyifan/A2.md) 与 [A1 公开查询交接](docs/liuyifan/A1.md)。
+本地 A3.1 已接通活动创建接口。用同一账号发布后，在个人中心选择“发起管理”可查看自己发起的活动，其他人也能从大厅打开公开详情。发布表单、编辑管理页、封面上传、报名候补、签到和收藏消息均未接通。发布按钮仍禁用。接口示例、断网核对与测试说明见 [A3.1 交接](docs/liuyifan/A3-1.md)。
 
-[A1 固定版本](https://9efd071c.campus-hub-yf7371-test.pages.dev) 已由交接方部署，审核窗口完成公开查询复验。A2 测试站注册返回 503，交接方在 [第一轮诊断版](https://f073dbdc.campus-hub-yf7371-test.pages.dev) 确认运行时拒绝旧密码派生参数。第二轮已在本地改用原生异步 scrypt，保留旧记录原参数验证和保存昵称期间的退出提示。公网账号仍待交接方部署复验，详见 [A2 第二轮复验](docs/liuyifan/A2-R2.md)。双真机及正式站均待验收。
+使用 Node 22.19+ 或 24，安装依赖后依次运行 `npm run db:init` 和 `npm run dev:shared`，打开 [本地活动大厅](http://127.0.0.1:8788/)。已有 A1 或 A2 数据时先执行 `npm run db:migrate`，原库增量升级至 0004。详见 [A2 账号交接](docs/liuyifan/A2.md) 与 [A1 公开查询交接](docs/liuyifan/A1.md)。
+
+[A1 固定版本](https://9efd071c.campus-hub-yf7371-test.pages.dev) 已复验公开查询。交接方随后在 [A2 测试版](https://56a7eb8d.campus-hub-yf7371-test.pages.dev) 验证了注册登录和改密等功能。注册 CPU 210 ms，改密 500 ms，免费环境持续可用性和旧记录兼容性待 A5 验证。A3.1 仍待交接方部署。双真机及正式站均待验收。
 
 请先审 [A1 公共查询 #2](https://github.com/yifan7371-code/Web-final-task/pull/2)，再审依赖它的 [A2 账号 #1](https://github.com/yifan7371-code/Web-final-task/pull/1)。
 

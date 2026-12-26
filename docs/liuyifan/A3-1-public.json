@@ -1,0 +1,36 @@
+[
+  {
+    "id": "d27f9336-fd6a-46aa-8924-4a9daf7a77c6",
+    "title": "【联调样例 A3】周末约球",
+    "category": "sports",
+    "description": "虚构测试场次，请勿报名。",
+    "location": "模拟球场",
+    "startTime": 1798465011775,
+    "endTime": 1798468611775,
+    "capacity": 12,
+    "waitlistLimit": 2,
+    "rev": 1,
+    "checkInEnabled": false,
+    "enrolled": 0,
+    "waitlisted": 0,
+    "remaining": 12,
+    "eligibility": "AUTHENTICATED"
+  },
+  {
+    "id": "4b24d6ee-0845-4e00-a56c-7ac845ea3fdf",
+    "title": "【联调样例 A3】校园星空讲座",
+    "category": "lecture",
+    "description": "虚构测试场次，请勿报名。",
+    "location": "模拟报告厅",
+    "startTime": 1798551411775,
+    "endTime": 1798555011775,
+    "capacity": 45,
+    "waitlistLimit": 5,
+    "rev": 1,
+    "checkInEnabled": true,
+    "enrolled": 0,
+    "waitlisted": 0,
+    "remaining": 45,
+    "eligibility": "AUTHENTICATED"
+  }
+]
