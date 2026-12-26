@@ -70,6 +70,16 @@
   font-size: 0.875rem;
 }
 
+.public-participation {
+  display: grid;
+  gap: 0.75rem;
+  inline-size: 100%;
+}
+
+.public-participation [role='alert'] {
+  color: var(--color-error);
+}
+
 .public-access {
   justify-content: space-between;
 }

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import { useAccount } from '@/context/AccountContext';
 import { isActivityId } from '@/domain/validators';
@@ -6,6 +6,7 @@ import { ApiError, getActivities, getActivity } from '@/services/httpApi';
 import type { PublicActivity } from '@/types/publicActivity';
 import { CATEGORY_LABELS } from './activityPresentation';
 import { ActivityCover } from './ActivityCover';
+import { ActivityParticipation } from './ActivityParticipation';
 import { ActionButton, QueryNotice } from './RequestControls';
 
 const when = new Intl.DateTimeFormat('zh-CN', {
@@ -68,9 +69,11 @@ export function PublicHeader({ title }: { title: string }) {
 function ActivitySummary({
   activity,
   detail,
+  actions,
 }: {
   activity: PublicActivity;
   detail: boolean;
+  actions?: ReactNode;
 }) {
   const a = activity;
   const { account } = useAccount();
@@ -127,13 +130,7 @@ function ActivitySummary({
         )}
         {detail ? (
           <>
-            <p>
-              {a.eligibility === 'LOGIN_REQUIRED'
-                ? '访客可查看活动详情。'
-                : '已登录。'}
-              此页面暂未开放报名操作。
-            </p>
-            <ActionButton disabled>报名</ActionButton>
+            {actions}
             <p className="public-reference">
               活动编号 {a.id} · 版本 {a.rev}
             </p>
@@ -197,7 +194,24 @@ function QueryResult({ id }: { id?: string }) {
   return (
     <div className={id ? 'public-detail' : 'public-list'}>
       {state.items.map((item) => (
-        <ActivitySummary key={item.id} activity={item} detail={Boolean(id)} />
+        <ActivitySummary
+          key={item.id}
+          activity={item}
+          detail={Boolean(id)}
+          actions={
+            id && (
+              <ActivityParticipation
+                activity={item}
+                onActivity={(activity) => setState({ items: [activity] })}
+                onUnavailable={(message) =>
+                  setState({
+                    error: new ApiError(0, 'REFRESH_REQUIRED', message),
+                  })
+                }
+              />
+            )
+          }
+        />
       ))}
     </div>
   );
