@@ -55,14 +55,16 @@ test('本地 D1 两类公开查询与人数一致，不返回名单、身份或�
     expect(detail.status()).toBe(200);
     expect(await detail.json()).toEqual({ ok: true, data: activity });
     await writeFile(
-      '.local/evidence/a2-r2/' + activity.id + '.json',
+      '.local/evidence/a3-1/' + activity.id + '.json',
       await detail.text(),
     );
   }
-  await writeFile('.local/evidence/a2-r2/activities.json', await list.text());
+  await writeFile('.local/evidence/a3-1/activities.json', await list.text());
 });
 
-test('API 404、未知子路径和禁用写操作均返回 JSON', async ({ request }) => {
+test('API 404、未知子路径、访客发布和未接通的编辑均返回 JSON', async ({
+  request,
+}) => {
   for (const url of [
     '/api',
     '/api/unknown',
@@ -77,10 +79,20 @@ test('API 404、未知子路径和禁用写操作均返回 JSON', async ({ reque
       code: url.endsWith('/missing') ? 'ACTIVITY_NOT_FOUND' : 'API_NOT_FOUND',
     });
   }
-  const write = await request.post(endpoint);
-  expect(write.status()).toBe(405);
-  expect(write.headers().allow).toBe('GET');
+  const write = await request.post(endpoint, {
+    data: { organizerId: 'forged' },
+  });
+  expect(write.status()).toBe(401);
   expect(await write.json()).toMatchObject({
+    ok: false,
+    code: 'LOGIN_REQUIRED',
+  });
+  const edit = await request.patch(endpoint + '/pickup-basketball', {
+    data: { checkInEnabled: true },
+  });
+  expect(edit.status()).toBe(405);
+  expect(edit.headers().allow).toBe('GET');
+  expect(await edit.json()).toMatchObject({
     ok: false,
     code: 'METHOD_NOT_ALLOWED',
   });

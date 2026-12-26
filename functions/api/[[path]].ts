@@ -1,12 +1,13 @@
 import { findActivity, listActivities } from '../_shared/activities';
 import { accountRoute } from '../_shared/accounts';
+import { creationRoute } from '../_shared/activityCreation';
 import { currentSession } from '../_shared/sessions';
 import { isActivityId } from '../../src/domain/validators';
 import type { HttpResult } from '../../src/types/publicActivity';
 
-function json(body: HttpResult<unknown>, status = 200) {
+function json(body: HttpResult<unknown>, status = 200, allow = 'GET') {
   const headers = new Headers({ 'Cache-Control': 'no-store' });
-  if (status === 405) headers.set('Allow', 'GET');
+  if (status === 405) headers.set('Allow', allow);
   return Response.json(body, { status, headers });
 }
 
@@ -33,6 +34,12 @@ export const onRequest: PagesFunction<{
     env.A2_SIGNUP_DIAGNOSTICS,
   );
   if (accountResponse) return accountResponse;
+  const creation = await creationRoute(env.DB, request, path);
+  if (creation) return creation;
+  return publicQuery(request, env.DB, path);
+};
+
+async function publicQuery(request: Request, db: D1Database, path: string) {
   const route = /^\/api\/activities(?:\/([^/]+))?\/?$/.exec(path);
   if (!route)
     return json(
@@ -41,21 +48,22 @@ export const onRequest: PagesFunction<{
     );
   if (request.method !== 'GET')
     return json(
-      { ok: false, code: 'METHOD_NOT_ALLOWED', error: '暂时只支持查询活动。' },
+      { ok: false, code: 'METHOD_NOT_ALLOWED', error: '该操作暂未开放。' },
       405,
+      route[1] ? 'GET' : 'GET, POST',
     );
 
   const id = route[1];
   try {
-    const session = await currentSession(env.DB, request);
+    const session = await currentSession(db, request);
     const eligibility = session ? 'AUTHENTICATED' : 'LOGIN_REQUIRED';
     if (!id)
       return json({
         ok: true,
-        data: await listActivities(env.DB, eligibility),
+        data: await listActivities(db, eligibility),
       });
     if (!isActivityId(id)) return missing();
-    const activity = await findActivity(env.DB, id, eligibility);
+    const activity = await findActivity(db, id, eligibility);
     return activity ? json({ ok: true, data: activity }) : missing();
   } catch {
     return json(
@@ -67,4 +75,4 @@ export const onRequest: PagesFunction<{
       503,
     );
   }
-};
+}
