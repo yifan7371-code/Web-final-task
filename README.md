@@ -10,13 +10,15 @@
 
 在本地共享版可以注册、登录，在个人中心改昵称、退出或凭当前密码改密。改密后各设备都要重新登录。本版不提供密码找回或自助重置。
 
-共享版先通过[活动创建接口](docs/liuyifan/A3-1.md)取得编号，发起人再通过[封面上传与重试接口](docs/liuyifan/A3-2.md)独立换图。封面在本地大厅和详情可公开读取，个人中心的“发起管理”可查看本人发起记录。选图预览、发布表单和编辑管理页尚未接入，发布按钮仍禁用。报名候补、签到和收藏消息尚未开放。
+共享版先通过[活动创建接口](docs/liuyifan/A3-1.md)取得编号，发起人再通过[封面上传与重试接口](docs/liuyifan/A3-2.md)独立换图。封面在本地大厅和详情可公开读取，个人中心的“发起管理”可查看本人发起记录。选图预览、发布表单和编辑管理页尚未接入，发布按钮仍禁用。
 
-使用 Node 22.19+ 或 24，安装依赖后依次运行 `npm run db:init` 和 `npm run dev:shared`，打开 [本地活动大厅](http://127.0.0.1:8788/)。已有数据时先执行 `npm run db:migrate`，原库增量升级至 0005。详见 [A2 账号交接](docs/liuyifan/A2.md) 与 [A1 公开查询交接](docs/liuyifan/A1.md)。
+共享版的[报名接口和调用示例](docs/liuyifan/A3-3.md)支持报名、主动候补、退出和自动递补。登录后在大厅和详情可查看本人状态，报名按钮还要等参加者页面接入。已写入递补、撞期跳过和到期清退通知，消息列表与已读、签到执行和收藏待接入。
 
-[A1 固定版本](https://9efd071c.campus-hub-yf7371-test.pages.dev) 已复验公开查询。交接方随后在 [A2 测试版](https://56a7eb8d.campus-hub-yf7371-test.pages.dev) 验证了注册登录和改密等功能。注册 CPU 210 ms，改密 500 ms，免费环境持续可用性和旧记录兼容性待 A5 验证。[活动创建](https://c9b3a830.campus-hub-yf7371-test.pages.dev)与[昵称修复](https://b719aaf3.campus-hub-yf7371-test.pages.dev)已由交接方复验。A3.2 封面公网验证、双真机及正式站仍待验收。
+使用 Node 22.19+ 或 24，安装依赖后依次运行 `npm run db:init` 和 `npm run dev:shared`，打开 [本地活动大厅](http://127.0.0.1:8788/)。已有数据时先执行 `npm run db:migrate`，原库增量升级至 0006。详见 [A2 账号交接](docs/liuyifan/A2.md) 与 [A1 公开查询交接](docs/liuyifan/A1.md)。
 
-请先审 [A1 公共查询 #2](https://github.com/yifan7371-code/Web-final-task/pull/2)，再审依赖它的 [A2 账号 #1](https://github.com/yifan7371-code/Web-final-task/pull/1)。
+[A1 固定版本](https://9efd071c.campus-hub-yf7371-test.pages.dev) 已复验公开查询。交接方随后在 [A2 测试版](https://56a7eb8d.campus-hub-yf7371-test.pages.dev) 验证了注册登录和改密等功能。注册 CPU 210 ms，改密 500 ms，免费环境持续可用性和旧记录兼容性待 A5 验证。[活动创建](https://c9b3a830.campus-hub-yf7371-test.pages.dev)与[昵称修复](https://b719aaf3.campus-hub-yf7371-test.pages.dev)已由交接方复验。[封面返工版](https://db59d890.campus-hub-yf7371-test.pages.dev)已由交接方验证正常换图和两处异常图片。报名功能的公网验证、双真机及正式站仍待验收。
+
+请先审 [A1 公共查询 #2](https://github.com/yifan7371-code/Web-final-task/pull/2)，再审依赖它的 [A2 账号 #1](https://github.com/yifan7371-code/Web-final-task/pull/1)。后续依次为 [创建 #3](https://github.com/yifan7371-code/Web-final-task/pull/3)、[昵称 #4](https://github.com/yifan7371-code/Web-final-task/pull/4)、[封面 #5](https://github.com/yifan7371-code/Web-final-task/pull/5) 和本轮报名。
 
 原版继续用 `npm run dev` 或 `npm run build:pages`。下文的报名、发布、身份切换与调时均指原版浏览器演示。
 
