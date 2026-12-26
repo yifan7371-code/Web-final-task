@@ -79,8 +79,8 @@ function ActivitySummary({
       <ActivityCover
         activity={{
           title: a.title,
-          coverUrl: '/covers/' + a.category + '.svg',
-          coverAlt: CATEGORY_LABELS[a.category],
+          coverUrl: a.coverUrl ?? '/covers/' + a.category + '.svg',
+          coverAlt: a.coverAlt,
         }}
       />
       <div className="public-info">
