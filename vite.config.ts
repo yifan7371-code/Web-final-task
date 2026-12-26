@@ -1,6 +1,6 @@
 import { fileURLToPath } from 'node:url';
 import react from '@vitejs/plugin-react';
-import type { Plugin } from 'vite';
+import { loadEnv, type Plugin } from 'vite';
 import { defineConfig } from 'vitest/config';
 import { createSeedSnapshot } from './src/services/seed';
 
@@ -40,7 +40,18 @@ function pagesEntries(): Plugin {
   };
 }
 
+function apiMode(mode: string) {
+  if (mode === 'pages') return 'mock';
+  if (mode === 'shared') return 'http';
+  const value = loadEnv(mode, process.cwd(), 'VITE_').VITE_API_MODE;
+  if (!value) return mode === 'production' ? 'http' : 'mock';
+  if (value !== 'http' && value !== 'mock')
+    throw new Error('VITE_API_MODE 仅支持 mock 和 http');
+  return value;
+}
+
 export default defineConfig(({ mode }) => ({
+  define: { 'import.meta.env.VITE_API_MODE': JSON.stringify(apiMode(mode)) },
   base: mode === 'pages' ? '/campus-activity-demo/' : '/',
   plugins: [react(), mode === 'pages' && pagesEntries()],
   resolve: {

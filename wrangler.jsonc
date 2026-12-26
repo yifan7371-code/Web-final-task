@@ -1,0 +1,16 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "campus-activity-hub-local",
+  "pages_build_output_dir": "./dist",
+  "compatibility_date": "2026-12-01",
+  "send_metrics": false,
+  // 仅供本地 SQLite 模拟 D1 使用。部署前另配各环境的真实绑定。
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "campus-preview-local",
+      "database_id": "00000000-0000-0000-0000-000000000001",
+      "migrations_dir": "migrations",
+    },
+  ],
+}

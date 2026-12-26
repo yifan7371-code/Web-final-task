@@ -1,6 +1,10 @@
 import { useEffect, useRef } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { AppHeader } from '@/components/AppHeader';
+import {
+  PublicActivityQuery,
+  PublicHeader,
+} from '@/components/PublicActivityQuery';
 import { SessionProvider } from '@/context/SessionContext';
 import { StoreProvider } from '@/context/StoreContext';
 import { ActivityDetailPage } from '@/pages/ActivityDetailPage';
@@ -10,11 +14,14 @@ import { NotFoundPage } from '@/pages/NotFoundPage';
 import { OrganizerPage } from '@/pages/OrganizerPage';
 import { SchedulePage } from '@/pages/SchedulePage';
 
+const shared = import.meta.env.VITE_API_MODE === 'http';
+
 interface AppProps {
   title: string;
 }
 
 export function App({ title }: AppProps) {
+  if (shared) return <AppLayout title={title} />;
   return (
     <SessionProvider>
       <StoreProvider>
@@ -48,27 +55,35 @@ function AppLayout({ title }: AppProps) {
       >
         跳至主要内容
       </a>
-      <AppHeader title={title} />
+      {shared ? <PublicHeader title={title} /> : <AppHeader title={title} />}
       <main
         ref={main}
         className="container site-main"
         id="main-content"
         tabIndex={-1}
       >
-        <Routes>
-          <Route path="/" element={<HallPage />} />
-          {/* 需求清单的示例编号 1 对应预置的第一场讲坛。 */}
-          <Route
-            path="/activities/1"
-            element={<Navigate to="/activities/activity-lecture" replace />}
-          />
-          <Route path="/activities/:id" element={<ActivityDetailPage />} />
-          <Route path="/schedule" element={<SchedulePage />} />
-          <Route path="/organizer" element={<OrganizerPage />} />
-          <Route path="/organizer/new" element={<ActivityFormPage />} />
-          <Route path="/organizer/:id/edit" element={<ActivityFormPage />} />
-          <Route path="*" element={<NotFoundPage />} />
-        </Routes>
+        {shared ? (
+          <Routes>
+            <Route path="/" element={<PublicActivityQuery />} />
+            <Route path="/activities/:id" element={<PublicActivityQuery />} />
+            <Route path="*" element={<NotFoundPage />} />
+          </Routes>
+        ) : (
+          <Routes>
+            <Route path="/" element={<HallPage />} />
+            {/* 需求清单的示例编号 1 对应预置的第一场讲坛。 */}
+            <Route
+              path="/activities/1"
+              element={<Navigate to="/activities/activity-lecture" replace />}
+            />
+            <Route path="/activities/:id" element={<ActivityDetailPage />} />
+            <Route path="/schedule" element={<SchedulePage />} />
+            <Route path="/organizer" element={<OrganizerPage />} />
+            <Route path="/organizer/new" element={<ActivityFormPage />} />
+            <Route path="/organizer/:id/edit" element={<ActivityFormPage />} />
+            <Route path="*" element={<NotFoundPage />} />
+          </Routes>
+        )}
       </main>
       <footer className="site-footer">
         <div className="container">Web 编程课程项目</div>

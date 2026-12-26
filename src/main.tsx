@@ -9,6 +9,7 @@ import '@/styles/layout.css';
 import '@/styles/activities.css';
 import '@/styles/detail.css';
 import '@/styles/detail-organizer.css';
+import '@/styles/public-query.css';
 
 const root = document.getElementById('root');
 

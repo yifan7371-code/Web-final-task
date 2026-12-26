@@ -1,0 +1,187 @@
+import { useEffect, useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
+import { isActivityId } from '@/domain/validators';
+import { ApiError, getActivities, getActivity } from '@/services/httpApi';
+import type { PublicActivity } from '@/types/publicActivity';
+import { CATEGORY_LABELS } from './activityPresentation';
+import { ActivityCover } from './ActivityCover';
+import { ActionButton, QueryNotice } from './RequestControls';
+
+const when = new Intl.DateTimeFormat('zh-CN', {
+  timeZone: 'Asia/Shanghai',
+  year: 'numeric',
+  month: 'long',
+  day: 'numeric',
+  weekday: 'short',
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+});
+
+export function PublicHeader({ title }: { title: string }) {
+  return (
+    <header className="site-header">
+      <div className="container header-layout">
+        <div className="header-primary">
+          <Link to="/" className="brand">
+            <span className="brand-mark" aria-hidden="true" />
+            {title}
+          </Link>
+          <div className="public-access">
+            <span>访客只读，登录、报名和发布未开放</span>
+            <ActionButton disabled>发布活动</ActionButton>
+          </div>
+        </div>
+      </div>
+    </header>
+  );
+}
+
+function ActivitySummary({
+  activity,
+  detail,
+}: {
+  activity: PublicActivity;
+  detail: boolean;
+}) {
+  const a = activity;
+  const url = '/activities/' + a.id;
+  return (
+    <article className="public-activity" aria-label={a.title}>
+      <ActivityCover
+        activity={{
+          title: a.title,
+          coverUrl: '/covers/' + a.category + '.svg',
+          coverAlt: CATEGORY_LABELS[a.category],
+        }}
+      />
+      <div className="public-info">
+        <div className="activity-labels">
+          <span className="category-label">{CATEGORY_LABELS[a.category]}</span>
+          <span className="status-label" data-check-in={a.checkInEnabled}>
+            {a.checkInEnabled ? '现场扫码签到' : '无需签到'}
+          </span>
+        </div>
+        {detail ? (
+          <h1>{a.title}</h1>
+        ) : (
+          <h2>
+            <Link to={url}>{a.title}</Link>
+          </h2>
+        )}
+        <dl className="activity-meta">
+          <div>
+            <dt>时间</dt>
+            <dd>{when.formatRange(a.startTime, a.endTime)}</dd>
+          </div>
+          <div>
+            <dt>地点</dt>
+            <dd>{a.location}</dd>
+          </div>
+        </dl>
+        {detail && <p>{a.description}</p>}
+        <div className="public-seats">
+          <strong>余位 {a.remaining}</strong>
+          <span>
+            报名 {a.enrolled}/{a.capacity}
+          </span>
+          <span>
+            候补 {a.waitlisted}/{a.waitlistLimit}
+          </span>
+        </div>
+        {detail ? (
+          <>
+            <p>访客需登录后报名，当前仅开放查询。</p>
+            <ActionButton disabled>报名</ActionButton>
+            <p className="public-reference">
+              活动编号 {a.id} · 版本 {a.rev}
+            </p>
+          </>
+        ) : (
+          <Link
+            className="page-link"
+            to={url}
+            aria-label={'查看详情：' + a.title}
+          >
+            查看详情
+          </Link>
+        )}
+      </div>
+    </article>
+  );
+}
+
+type QueryState = { items: PublicActivity[] } | { error: ApiError } | null;
+
+function QueryResult({ id }: { id?: string }) {
+  const [state, setState] = useState<QueryState>(null);
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const { signal } = controller;
+    const request = id
+      ? getActivity(id, signal).then((item) => [item])
+      : getActivities(signal);
+    request
+      .then((items) => {
+        if (!signal.aborted) setState({ items });
+      })
+      .catch((error) => {
+        if (!signal.aborted) setState({ error });
+      });
+    return () => controller.abort();
+  }, [id, attempt]);
+
+  function retry() {
+    setState(null);
+    setAttempt((n) => n + 1);
+  }
+
+  if (!state) return <QueryNotice message="正在读取活动…" />;
+  if ('error' in state) {
+    const missing = state.error.code === 'ACTIVITY_NOT_FOUND';
+    return (
+      <QueryNotice
+        message={state.error.message}
+        failed
+        retry={missing ? undefined : retry}
+      />
+    );
+  }
+  if (!state.items.length)
+    return (
+      <QueryNotice message="暂无公开活动，稍后可重新加载。" retry={retry} />
+    );
+  return (
+    <div className={id ? 'public-detail' : 'public-list'}>
+      {state.items.map((item) => (
+        <ActivitySummary key={item.id} activity={item} detail={Boolean(id)} />
+      ))}
+    </div>
+  );
+}
+
+// 共享模式只挂载公开查询，不创建演示用户、时钟或本地报名快照。
+export function PublicActivityQuery() {
+  const { id } = useParams<'id'>();
+  return (
+    <section className="page-stack">
+      {id ? (
+        <Link to="/" className="page-link">
+          返回活动大厅
+        </Link>
+      ) : (
+        <div className="hall-intro">
+          <h1>活动大厅</h1>
+          <p>活动时间均为北京时间。出发前请查看集合地点和签到方式。</p>
+        </div>
+      )}
+      {id && !isActivityId(id) ? (
+        <QueryNotice failed message="未找到这场活动，请检查链接。" />
+      ) : (
+        <QueryResult key={id ?? '/'} id={id} />
+      )}
+    </section>
+  );
+}

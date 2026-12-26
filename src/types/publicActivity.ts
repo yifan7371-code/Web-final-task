@@ -1,0 +1,91 @@
+import type { Activity } from './activity';
+import {
+  isActivityCategory,
+  isActivityId,
+  isNonBlank,
+} from '../domain/validators';
+
+export interface PublicActivity extends Pick<
+  Activity,
+  | 'id'
+  | 'title'
+  | 'category'
+  | 'description'
+  | 'location'
+  | 'startTime'
+  | 'endTime'
+  | 'capacity'
+  | 'waitlistLimit'
+> {
+  enrolled: number;
+  waitlisted: number;
+  remaining: number;
+  rev: number;
+  checkInEnabled: boolean;
+  // A1 未签发真实会话。是否有余位与访客能否报名是两件事。
+  eligibility: 'LOGIN_REQUIRED';
+}
+
+export type HttpResult<T> =
+  { ok: true; data: T } | { ok: false; code: string; error: string };
+
+export function isObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function isCount(value: unknown): value is number {
+  return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
+}
+
+function validCounts(row: Record<string, unknown>) {
+  return (
+    isCount(row.capacity) &&
+    row.capacity > 0 &&
+    isCount(row.enrolled) &&
+    row.enrolled <= row.capacity &&
+    row.remaining === row.capacity - row.enrolled &&
+    isCount(row.waitlistLimit) &&
+    isCount(row.waitlisted) &&
+    row.waitlisted <= row.waitlistLimit
+  );
+}
+
+function validTimes(row: Record<string, unknown>) {
+  return (
+    isCount(row.startTime) &&
+    isCount(row.endTime) &&
+    row.startTime < row.endTime &&
+    row.endTime <= 8.64e15
+  );
+}
+
+function validIdentity(row: Record<string, unknown>) {
+  return (
+    isActivityId(row.id) &&
+    isNonBlank(row.title) &&
+    isActivityCategory(row.category) &&
+    isNonBlank(row.location) &&
+    isNonBlank(row.description)
+  );
+}
+
+export function isPublicActivity(value: unknown): value is PublicActivity {
+  return (
+    isObject(value) &&
+    validIdentity(value) &&
+    validCounts(value) &&
+    validTimes(value) &&
+    isCount(value.rev) &&
+    value.rev > 0 &&
+    typeof value.checkInEnabled === 'boolean' &&
+    value.eligibility === 'LOGIN_REQUIRED'
+  );
+}
+
+export function isActivityList(value: unknown): value is PublicActivity[] {
+  return (
+    Array.isArray(value) &&
+    value.every(isPublicActivity) &&
+    new Set(value.map((item) => item.id)).size === value.length
+  );
+}
