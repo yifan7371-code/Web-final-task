@@ -32,13 +32,17 @@ export interface ManagementReceipt {
   status: ActivityStatus;
   checkInEnabled: boolean;
 }
-export interface RosterEntry {
+export type RosterEntry = {
   enrollmentId: string;
   nickname: string;
-  status: EnrollmentStatus;
   position: number | null;
-  endedAs: ActiveStatus | null;
-}
+} & (
+  | { status: ActiveStatus; endedAs: null }
+  | {
+      status: Exclude<EnrollmentStatus, ActiveStatus>;
+      endedAs?: ActiveStatus | null;
+    }
+);
 export interface Roster {
   activityId: string;
   rev: number;
@@ -140,10 +144,15 @@ export function isManagementReceipt(v: unknown): v is ManagementReceipt {
     : v.operation === 'cancel' && v.status === 'cancelled';
 }
 
+function entryFields(v: Record<string, unknown>) {
+  // 旧历史可能没有结束前的身份，数据库升级后则是 null。有效记录仍要求五个字段。
+  const size = Object.keys(v).length;
+  return Object.hasOwn(v, 'endedAs') ? size === 5 : size === 4;
+}
 function validEntry(v: unknown): v is RosterEntry {
   if (
     !isObject(v) ||
-    Object.keys(v).length !== 5 ||
+    !entryFields(v) ||
     !isActivityId(v.enrollmentId) ||
     !activityTextField(v.nickname)
   )
@@ -159,13 +168,12 @@ function validEntry(v: unknown): v is RosterEntry {
   return validHistory(v);
 }
 function validHistory(v: Record<string, unknown>) {
+  const unrecorded = !Object.hasOwn(v, 'endedAs') || v.endedAs === null;
   if (v.status === 'waitlist_expired')
-    return v.endedAs === null || v.endedAs === 'waitlisted';
+    return unrecorded || v.endedAs === 'waitlisted';
   return (
     (v.status === 'withdrawn' || v.status === 'cancelled_by_activity') &&
-    (v.endedAs === null ||
-      v.endedAs === 'waitlisted' ||
-      v.endedAs === 'enrolled')
+    (unrecorded || v.endedAs === 'waitlisted' || v.endedAs === 'enrolled')
   );
 }
 function ordered(entries: RosterEntry[], cancelled: boolean) {
@@ -174,6 +182,8 @@ function ordered(entries: RosterEntry[], cancelled: boolean) {
   for (const entry of entries) {
     if (seen.has(entry.enrollmentId)) return false;
     seen.add(entry.enrollmentId);
+    // 同一场活动取消后不能重新开放，因此开放名单不能带有本场取消产生的记录。
+    if (!cancelled && entry.status === 'cancelled_by_activity') return false;
     if (
       cancelled &&
       (entry.status === 'enrolled' || entry.status === 'waitlisted')

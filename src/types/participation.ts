@@ -75,7 +75,9 @@ export function isParticipation(
 // 列表、详情和冲突后的重读共用。只核对同一份回包，不拿浏览器时钟推断服务端截止。
 function validState(v: Record<string, unknown>, row: Record<string, unknown>) {
   if (v.status === 'enrolled' && !positive(row.enrolled)) return false;
-  if (row.status === 'cancelled') return v.waitlistOpen === false;
+  // 取消前的身份只在发起人历史名单保留，不能作为当前本人资格回显。
+  if (row.status === 'cancelled')
+    return !v.waitlistOpen && v.status === null && v.position === null;
   // 正常开放的场次到期会先清退，已正式报名的人仍保留。
   return v.waitlistOpen === true || row.waitlisted === 0;
 }

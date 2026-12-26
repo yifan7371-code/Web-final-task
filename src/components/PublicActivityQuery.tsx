@@ -77,6 +77,21 @@ function ActivityLabels({ activity: a }: { activity: PublicActivity }) {
   );
 }
 
+function EnrollmentNotice({ activity }: { activity: PublicActivity }) {
+  if (activity.status === 'cancelled') return null;
+  return (
+    <>
+      <p>
+        {activity.eligibility === 'LOGIN_REQUIRED'
+          ? '访客可查看活动详情。'
+          : '已登录。'}
+        此页面暂未开放报名操作。
+      </p>
+      <ActionButton disabled>报名</ActionButton>
+    </>
+  );
+}
+
 function ActivitySummary({
   activity,
   detail,
@@ -117,7 +132,10 @@ function ActivitySummary({
         </dl>
         {detail && <p>{a.description}</p>}
         <div className="public-seats">
-          <strong>余位 {a.remaining}</strong>
+          {/* 取消会释放所有名额，容量差值仍然存在，但不代表还能报名。 */}
+          <strong>
+            {a.status === 'cancelled' ? '报名已停止' : '余位 ' + a.remaining}
+          </strong>
           <span>
             报名 {a.enrolled}/{a.capacity}
           </span>
@@ -134,13 +152,7 @@ function ActivitySummary({
         )}
         {detail ? (
           <>
-            <p>
-              {a.eligibility === 'LOGIN_REQUIRED'
-                ? '访客可查看活动详情。'
-                : '已登录。'}
-              此页面暂未开放报名操作。
-            </p>
-            <ActionButton disabled>报名</ActionButton>
+            <EnrollmentNotice activity={a} />
             <p className="public-reference">
               活动编号 {a.id} · 版本 {a.rev}
             </p>
