@@ -71,7 +71,7 @@ export async function scene(ctx) {
   const [a, b] = await Promise.all([member(local), member(local)]);
   const monday = await event('晨光慢跑', 0, 8, '东区田径场');
   await manual(host, monday, await join(me, monday));
-  const later = await event('电影赏析会', 0, 19, '文科楼 201');
+  const later = await event('电影赏析会', 3, 19, '文科楼 201');
   await join(me, later);
   const waiting = await event('木刻版画工坊', 1, 14, '艺术楼 B103');
   await join(a, waiting);
