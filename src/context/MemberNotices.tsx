@@ -13,7 +13,11 @@ import {
   getInbox,
   markInbox,
   type Inbox,
+  type Notice,
+  type Slot,
+  type Agenda,
 } from '@/services/memberApi';
+import { current } from '@/domain/participantWeek';
 import { ApiError } from '@/services/httpApi';
 import { useAccount } from './AccountContext';
 import { readable, useQuery } from '@/components/campus/helpers';
@@ -33,18 +37,46 @@ const Context = createContext<Snapshot & Controls>({
   mark: () => {},
 });
 export const useNotices = () => useContext(Context);
-// R1 通知只追加。新记录到达才重读本人的卡片和标题，标记已读不触发。
+// 冻结接口没有在通知中公开报名编号。只核对快照当时仍有效、且
+// 通知发生时间不早于快照的场次，避免把退出重报前的转正当作本次转正。
+function contradicts(slot: Slot, n: Notice) {
+  if (n.kind === 'activity_cancelled') return true;
+  if (n.kind === 'activity_changed')
+    return (
+      slot.location !== n.after.location ||
+      slot.startTime !== n.after.startTime ||
+      slot.endTime !== n.after.endTime
+    );
+  return (
+    slot.status === 'waitlisted' &&
+    (n.kind === 'waitlist_promoted' || n.kind === 'waitlist_expired_1h')
+  );
+}
+function stale(agenda: Agenda, items: Notice[]) {
+  const active = new Map(agenda.items.filter(current).map((s) => [s.id, s]));
+  return items.some((n) => {
+    if (n.createdAt < agenda.today) return false;
+    const slot = active.get(n.activityId);
+    return slot !== undefined && contradicts(slot, n);
+  });
+}
+// 通知只追加。两份快照都到达再建立基准，首次矛盾只合并核对一次。
 export function useMemberAgenda() {
   const { data } = useNotices();
   const agenda = useQuery(getAgenda);
-  const { reload } = agenda;
-  const count = data?.items.length;
+  const { reload, data: snapshot, loading, error } = agenda;
   const last = useRef<number>();
   useEffect(() => {
-    if (count === undefined) return;
-    if (last.current !== undefined && count !== last.current) reload();
-    last.current = count;
-  }, [count, reload]);
+    if (!data || !snapshot || loading || error) return;
+    const previous = last.current;
+    last.current = data.items.length;
+    if (
+      previous === undefined
+        ? stale(snapshot, data.items)
+        : data.items.length !== previous
+    )
+      reload();
+  }, [data, snapshot, loading, error, reload]);
   return agenda;
 }
 function same(first: Inbox | undefined, next: Inbox) {
