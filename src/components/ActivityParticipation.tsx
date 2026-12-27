@@ -287,6 +287,7 @@ function ExitConfirmation({
     >
       <p>
         确定退出《{title}》的{queued ? '候补' : '正式报名'}吗？
+        {queued ? '退出后不保留原顺位。' : '退出后名额可能立即递补给候补同学。'}
       </p>
       <div className="control-group">
         <ActionButton className="button-primary" onClick={() => leave(own)}>

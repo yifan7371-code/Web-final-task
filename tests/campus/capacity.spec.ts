@@ -60,6 +60,8 @@ test('T04 本地共享库：带图发布，两账号同时抢一席，主动候�
     await expect(first.locator('article')).toContainText('本人已报名');
     await expect(button(second, '加入候补')).toBeEnabled();
     await expect(second.locator('article')).toContainText('候补 0/2');
+    await expect(second.locator('.participant-checkin')).toHaveCount(0);
+    await shot(second, 'xunan-409', true);
     await button(second, '加入候补').click();
     await expect(second.locator('article')).toContainText('本人候补第 1 位');
     await button(page, '刷新名单').click();
@@ -83,6 +85,10 @@ test('T04 本地共享库：带图发布，两账号同时抢一席，主动候�
     await expect(first.locator('article')).toContainText('已退出本场活动');
     await button(second, '刷新活动状态').click();
     await expect(second.locator('article')).toContainText('本人已报名');
+    await expect(
+      second.getByLabel('现场签到码', { exact: true }),
+    ).toBeVisible();
+    await expect(first.locator('.participant-checkin')).toHaveCount(0);
     await button(page, '刷新名单').click();
     await expect(page.locator('.roster-lines li')).toHaveCount(1);
     await expect(page.locator('.roster-lines')).toContainText(names[loser]);

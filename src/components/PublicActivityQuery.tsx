@@ -1,3 +1,6 @@
+import { ActivityComments } from './ActivityComments';
+import { ParticipantCheckIn, ConflictDetails } from './ParticipantCheckIn';
+import '@/styles/participant-detail.css';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useAccount } from '@/context/AccountContext';
@@ -65,6 +68,15 @@ function DetailBookmark({ activity: a }: { activity: PublicActivity }) {
   );
 }
 
+function DetailStatus({ activity: a }: { activity: PublicActivity }) {
+  const { account } = useAccount();
+  if (!account || a.status === 'cancelled') return null;
+  if (a.participation.choice === 'TIME_CONFLICT')
+    return <ConflictDetails activity={a} />;
+  return a.checkInEnabled && a.participation.status === 'enrolled' ? (
+    <ParticipantCheckIn key={a.rev} activity={a} />
+  ) : null;
+}
 function ActivitySummary({
   activity,
   actions,
@@ -107,9 +119,19 @@ function ActivitySummary({
           </strong>
           <span>
             报名 {a.enrolled}/{a.capacity}
+            <progress
+              aria-label="报名进度"
+              value={a.enrolled}
+              max={a.capacity}
+            />
           </span>
           <span>
             候补 {a.waitlisted}/{a.waitlistLimit}
+            <progress
+              aria-label="候补进度"
+              value={a.waitlisted}
+              max={a.waitlistLimit}
+            />
           </span>
         </div>
         {account && a.participation.status && (
@@ -130,6 +152,7 @@ function ActivitySummary({
           </div>
         )}
         {a.status !== 'cancelled' && actions}
+        <DetailStatus activity={a} />
         <p className="public-reference">
           活动编号 {a.id} · 版本 {a.rev}
         </p>
@@ -188,6 +211,7 @@ function QueryResult({ id }: { id: string }) {
           />
         }
       />
+      <ActivityComments id={id} />
     </div>
   );
 }

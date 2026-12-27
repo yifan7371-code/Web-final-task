@@ -27,6 +27,7 @@ export default defineConfig({
   workers: 1,
   timeout: 45000,
   use: {
+    channel: process.env.PLAYWRIGHT_CHANNEL,
     baseURL: 'http://127.0.0.1:8798',
     viewport: { width: 1360, height: 800 },
     timezoneId: 'Asia/Shanghai',
