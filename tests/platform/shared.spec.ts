@@ -158,3 +158,42 @@ test('空列表与错误格式显示不同提示，均不切回 Mock', async ({ 
   await expect(page.getByRole('alert')).toContainText('格式异常');
   await expect(page.getByRole('article')).toHaveCount(0);
 });
+
+test('详情页独立显示互动区，未对接时不请求问答、公告和私人回顾', async ({
+  page,
+}) => {
+  const requests: string[] = [];
+  page.on('request', (request) => {
+    const path = new URL(request.url()).pathname;
+    if (
+      path.startsWith('/api/activities/') &&
+      path !== '/api' + ballPath &&
+      path !== '/api' + lecturePath
+    )
+      requests.push(path);
+  });
+  await page.setViewportSize({ width: 375, height: 812 });
+  for (const [path, group] of [
+    [ballPath, '正式报名者'],
+    [lecturePath, '有效签到的参加者'],
+  ]) {
+    await page.goto(path);
+    await expect(page.getByRole('region', { name: '活动问答' })).toContainText(
+      '暂未开放',
+    );
+    await expect(page.getByRole('region', { name: '活动回顾' })).toContainText(
+      group,
+    );
+    await expect(page.getByText(/活动公告暂未开放/)).toBeVisible();
+    await expect(page.getByRole('link', { name: '登录后报名' })).toBeVisible();
+    await expect(page.getByRole('radio')).toHaveCount(0);
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+  }
+  expect(requests).toEqual([]);
+  await back(page).click();
+  await expect(page.getByRole('region', { name: '活动问答' })).toHaveCount(0);
+});

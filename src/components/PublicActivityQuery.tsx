@@ -1,3 +1,4 @@
+import { ActivityCommunity } from './ActivityCommunity';
 import { scheduleLink } from '@/domain/participantWeek';
 import { participantApi } from '@/services/participantSchedule';
 import { useEffect, useState, type ReactNode } from 'react';
@@ -201,6 +202,7 @@ function ActivitySummary({
 type QueryState = { items: PublicActivity[] } | { error: ApiError } | null;
 
 function QueryResult({ id }: { id?: string }) {
+  const { account } = useAccount();
   const [state, setState] = useState<QueryState>(null);
   const [attempt, setAttempt] = useState(0);
 
@@ -242,26 +244,39 @@ function QueryResult({ id }: { id?: string }) {
     );
   return (
     <div className={id ? 'public-detail' : 'public-list'}>
-      {state.items.map((item) => (
-        <ActivitySummary
-          key={item.id}
-          activity={item}
-          detail={Boolean(id)}
-          actions={
-            id && (
-              <ActivityParticipation
-                activity={item}
-                onActivity={(activity) => setState({ items: [activity] })}
-                onUnavailable={(message) =>
-                  setState({
-                    error: new ApiError(0, 'REFRESH_REQUIRED', message),
-                  })
-                }
-              />
-            )
-          }
-        />
-      ))}
+      {state.items.map((item) => {
+        const summary = (
+          <ActivitySummary
+            key={item.id}
+            activity={item}
+            detail={Boolean(id)}
+            actions={
+              id && (
+                <ActivityParticipation
+                  activity={item}
+                  onActivity={(activity) => setState({ items: [activity] })}
+                  onUnavailable={(message) =>
+                    setState({
+                      error: new ApiError(0, 'REFRESH_REQUIRED', message),
+                    })
+                  }
+                />
+              )
+            }
+          />
+        );
+        return id ? (
+          <ActivityCommunity
+            key={item.id}
+            viewer={account?.id ?? null}
+            activity={item}
+          >
+            {summary}
+          </ActivityCommunity>
+        ) : (
+          summary
+        );
+      })}
     </div>
   );
 }
