@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useSearchParams } from 'react-router-dom';
 import {
   ArrowUpRight,
@@ -161,24 +161,27 @@ function EventCard({ activity: a, bookmarks, refresh, rows }: ItemProps) {
 
 function useHallState(identity: string) {
   const [params, setParams] = useSearchParams();
-  const [stored, store] = useState(() => loadFilters(identity));
+  const [filters, store] = useState(() => loadFilters(identity));
+  const previous = useRef(filters);
   const [persisted, setPersisted] = useState(true);
   const view = params.get('view');
   const bookmarks = view === 'bookmarks';
-  const filters = {
-    ...stored,
-    map: view === 'map' || (view !== 'list' && stored.map),
-  };
+
+  // 只在地址变化时应用明确的视图。切回列表时，旧地址可能比本地状态晚一帧更新。
   useEffect(() => {
-    if (view === 'map' && !stored.map) {
-      const next = { ...stored, map: true };
-      store(next);
-      setPersisted(saveFilters(identity, next));
-    }
-  }, [view, stored, identity]);
+    if (view !== 'map' && view !== 'list') return;
+    const map = view === 'map';
+    store((current) => (current.map === map ? current : { ...current, map }));
+  }, [view]);
+
+  useEffect(() => {
+    if (filters === previous.current) return;
+    previous.current = filters;
+    setPersisted(saveFilters(identity, filters));
+  }, [identity, filters]);
+
   function change(patch: Partial<Filters>) {
     const next = { ...filters, ...patch };
-    setPersisted(saveFilters(identity, next));
     store(next);
     if (patch.map !== undefined && !bookmarks)
       setParams(next.map ? { view: 'map' } : {}, { replace: true });

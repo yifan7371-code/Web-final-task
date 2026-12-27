@@ -98,6 +98,17 @@ test('T01 真实账号：四档首屏、冲突显示、键盘选场馆、返回�
       '东区篮球场',
     );
     await shot(guest, 'map-conflict');
+    // 从 ?view=map 返回列表不能让旧地址重新打开地图，场馆与筛选应保留。
+    await expect(guest).toHaveURL(baseURL + '/?view=map');
+    await button(guest, '列表').click();
+    await expect(guest).toHaveURL(baseURL + '/');
+    await expect(button(guest, '地图')).toBeVisible();
+    await expect(venue).toHaveCount(0);
+    await guest.reload();
+    await expect(button(guest, '地图')).toBeVisible();
+    await expect(search(guest)).toHaveValue(keyword);
+    await button(guest, '地图').click();
+    await expect(venue).toHaveAttribute('aria-pressed', 'true');
     await link(guest, first).click();
     await expect(guest).toHaveURL(url);
     await link(guest, '返回活动大厅').click();
