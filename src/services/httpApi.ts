@@ -67,6 +67,7 @@ export async function requestJson<T>(
   valid: (value: unknown) => value is T,
   options: RequestInit = {},
   check?: ReplyCheck,
+  onHeaders?: (headers: Headers) => void,
 ): Promise<T> {
   const headers = new Headers(options.headers);
   headers.set('Accept', 'application/json');
@@ -77,6 +78,7 @@ export async function requestJson<T>(
       credentials: 'same-origin',
       cache: 'no-store',
     });
+    onHeaders?.(response.headers);
     return await parseResponse(response, valid, check);
   } catch (error) {
     if (options.signal?.aborted || error instanceof ApiError) throw error;

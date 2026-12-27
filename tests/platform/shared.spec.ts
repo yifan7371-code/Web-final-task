@@ -37,7 +37,7 @@ async function inspect(page: Page, size: string) {
     '无需签到',
   );
   await expect(page.getByRole('article', { name: lecture })).toContainText(
-    '现场扫码签到',
+    '现场 6 位签到码',
   );
   await expect(page.getByRole('article', { name: ball })).toContainText(
     '余位 8',

@@ -1,7 +1,7 @@
 import { CATEGORY_LABELS } from '@/components/activityPresentation';
 import { venues } from '../discovery/filters';
 import type { FormIssue, FormValues } from './editor';
-import { Camera, UsersRound } from 'lucide-react';
+import { Hash, UsersRound } from 'lucide-react';
 import type { ReactNode } from 'react';
 
 export type InputProps = {
@@ -133,13 +133,13 @@ function RuleChoice({
               onChange={() => patch({ checkInEnabled: enabled })}
             />
             <span>
-              {enabled ? <Camera size={17} /> : <UsersRound size={17} />}{' '}
-              {enabled ? '现场扫码签到' : '无需签到'}
+              {enabled ? <Hash size={17} /> : <UsersRound size={17} />}{' '}
+              {enabled ? '现场 6 位签到码' : '无需签到'}
             </span>
             <small>
               {enabled
-                ? '开场前 30 分钟开放，按到场记录开放反馈'
-                : '按正式名单开放反馈，不统计到场率'}
+                ? '现场生成数字码，正式报名者在详情页填写'
+                : '默认选项，按报名名单组织活动'}
             </small>
           </label>
         ))}

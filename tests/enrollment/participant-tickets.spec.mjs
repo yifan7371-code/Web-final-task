@@ -49,13 +49,6 @@ test('无需签到的活动从日程打开票面、下载日历，退出后旧�
   expect(body).toContain('SUMMARY:周末约球\r\n');
   expect(body).toContain('LOCATION:模拟球场');
   expect(body).not.toMatch(/token|enrollmentId|requestId|https?:/i);
-  await page.goto(local + '/records');
-  await expect(
-    page.getByRole('listitem').filter({ hasText: '周末约球' }),
-  ).toContainText('正式报名');
-  await page.getByRole('link', { name: '到场足迹' }).click();
-  await expect(page.getByRole('status')).toContainText('到场记录暂未接入');
-  await expect(page.getByText('周末约球')).toHaveCount(0);
   expect(calls).toEqual([]);
   await page.goto(local + '/activities/' + id);
   await click(page, '退出报名');
@@ -67,7 +60,7 @@ test('无需签到的活动从日程打开票面、下载日历，退出后旧�
   await expect(page.getByText('当前没有这场活动的有效报名。')).toBeVisible();
   await expect(page.getByRole('article')).toHaveCount(0);
 });
-test('扫码活动候补无票，扩容转正显示开放安排，取消后刷新收起票面', async ({
+test('数字码活动候补无票，扩容转正显示填码说明，取消后刷新收起票面', async ({
   page,
 }) => {
   const id = await createEvent(owner, { title: '星空讲座' }, true);
@@ -83,8 +76,10 @@ test('扫码活动候补无票，扩容转正显示开放安排，取消后刷�
   await expect(page.getByText(/导出日历/)).toHaveCount(0);
   await submit(owner, id, edit(3, { capacity: 2 }));
   await click(page, '刷新顺位');
-  await expect(page.getByRole('article')).toContainText('现场扫码签到');
-  await expect(page.getByRole('article')).toContainText('个人签到码暂未接入');
+  await expect(page.getByRole('article')).toContainText('现场 6 位签到码');
+  await expect(page.getByRole('article')).toContainText(
+    '填写发起人公布的 6 位签到码',
+  );
   await expect(page.getByRole('img', { name: '本人签到二维码' })).toHaveCount(
     0,
   );

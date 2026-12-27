@@ -25,7 +25,7 @@ test('下周报名直达举办周，刷新、切周和改期后重新定位，�
   await page.getByText('查看举办周日程').click();
   const card = page.getByRole('article', { name: title });
   await expect(card).toContainText('正式报名');
-  await expect(card).toContainText('现场扫码签到');
+  await expect(card).toContainText('现场 6 位签到码');
   await expect(card).toBeFocused();
   await page.reload();
   await expect(card).toBeVisible();

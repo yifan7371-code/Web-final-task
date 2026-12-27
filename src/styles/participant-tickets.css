@@ -71,27 +71,10 @@
     text-align: center;
   }
 }
-.participant-ticket > p,
-.ticket-code {
+.participant-ticket > p {
   margin: 0 1.25rem 1.25rem;
-}
-.ticket-code {
-  text-align: center;
-}
-.ticket-code svg {
-  max-width: 100%;
-  height: auto;
-}
-.participant-ticket .ticket-success {
-  color: var(--color-success);
-  font-weight: 600;
 }
 .participant-ticket footer {
   border-top: 2px dashed var(--color-border);
   padding: 1.25rem;
-}
-@media print {
-  .ticket-code {
-    display: none;
-  }
 }

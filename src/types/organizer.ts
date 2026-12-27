@@ -35,6 +35,7 @@ export interface ManagementReceipt {
 export type RosterEntry = {
   enrollmentId: string;
   nickname: string;
+  checkedInAt?: number | null;
   position: number | null;
 } & (
   | { status: ActiveStatus; endedAs: null }
@@ -49,6 +50,9 @@ export interface Roster {
   status: ActivityStatus;
   cancelReason: string | null;
   entries: RosterEntry[];
+  // 兼容 0007。字段缺失表示尚无签到服务，null 表示尚未生成。
+  checkinCode?: string | null;
+  serverTime?: number;
 }
 const mutable = [
   'title',
@@ -146,8 +150,20 @@ export function isManagementReceipt(v: unknown): v is ManagementReceipt {
 
 function entryFields(v: Record<string, unknown>) {
   // 旧历史可能没有结束前的身份，数据库升级后则是 null。有效记录仍要求五个字段。
-  const size = Object.keys(v).length;
-  return Object.hasOwn(v, 'endedAs') ? size === 5 : size === 4;
+  if (
+    v.checkedInAt != null &&
+    (!isTimestamp(v.checkedInAt) || v.checkedInAt <= 0)
+  )
+    return false;
+  const keys = [
+    'enrollmentId',
+    'nickname',
+    'position',
+    'status',
+    'endedAs',
+    'checkedInAt',
+  ];
+  return Object.keys(v).every((key) => keys.includes(key));
 }
 function validEntry(v: unknown): v is RosterEntry {
   if (
@@ -197,10 +213,30 @@ function ordered(entries: RosterEntry[], cancelled: boolean) {
 function validEntries(items: unknown): items is RosterEntry[] {
   return Array.isArray(items) && items.every(validEntry);
 }
+function privateFields(row: Record<string, unknown>) {
+  const allowed = [
+    'activityId',
+    'rev',
+    'status',
+    'cancelReason',
+    'entries',
+    'serverTime',
+    'checkinCode',
+  ];
+  if (!Object.keys(row).every((key) => allowed.includes(key))) return false;
+  if (row.serverTime !== undefined && !isTimestamp(row.serverTime))
+    return false;
+  const code = row.checkinCode;
+  return (
+    code === undefined ||
+    code === null ||
+    (typeof code === 'string' && /^\d{6}$/.test(code))
+  );
+}
 export function isRoster(v: unknown): v is Roster {
   if (
     !isObject(v) ||
-    Object.keys(v).length !== 5 ||
+    !privateFields(v) ||
     !isActivityId(v.activityId) ||
     !isPositiveInteger(v.rev) ||
     !validEntries(v.entries)

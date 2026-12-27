@@ -139,7 +139,7 @@ test('带图发布丢回包后查回原编号，异账号报名、编辑通知�
   }
 });
 
-test('扫码活动设置锁定，编辑发生版本冲突时保留本人的改动和他人新地点', async ({
+test('数字码活动设置锁定，编辑发生版本冲突时保留本人的改动和他人新地点', async ({
   page,
   context,
 }) => {
@@ -174,6 +174,6 @@ test('扫码活动设置锁定，编辑发生版本冲突时保留本人的改�
   await expect(link(page, '管理本场活动')).toBeVisible();
   await page.goto(url);
   await expect(page.locator('article')).toContainText('图书馆报告厅');
-  await expect(page.locator('article')).toContainText('现场扫码签到');
+  await expect(page.locator('article')).toContainText('现场 6 位签到码');
   await expect(page.locator('article')).toContainText('修改后的' + title);
 });

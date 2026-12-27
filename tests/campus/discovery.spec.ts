@@ -162,12 +162,21 @@ test('收藏接口样例：不占名额，筛选收藏，重载后取消', async
   await page.reload();
   await expect(page.getByRole('article')).toHaveCount(1);
   await expect(page.getByRole('article')).toContainText('余位 10');
-  await button(page, '取消收藏《' + title + '》').click();
+  await page.goto(url);
+  const remove = button(page, '取消收藏《' + title + '》');
+  await expect(remove).toHaveAttribute('aria-pressed', 'true');
+  await remove.click();
+  await expect(button(page, '收藏《' + title + '》')).toBeEnabled();
+  await expect(page.locator('article')).toContainText('余位 10');
+  await page.goto('/?view=bookmarks');
+  await expect(
+    page.getByText('没有符合条件的收藏。', { exact: false }),
+  ).toBeVisible();
   await expect(page.getByRole('article')).toHaveCount(0);
   expect(writes).toEqual(['PUT', 'DELETE']);
 });
 
-test('T06 封面大小、损坏输入、失败后重传，换图不重复创建或编辑', async ({
+test('T03 封面大小、损坏输入、失败后重传，换图不重复创建或编辑', async ({
   page,
 }) => {
   const title = '封面测试 ' + unique();
@@ -228,7 +237,7 @@ test('8 MiB 整、手机长标题和表单错误焦点，临界输入仍可压�
   const title =
     '荔园校园分享课 ' + unique() + ' · ' + '前端页面与响应式布局'.repeat(6);
   await register(page, '体验同学');
-  await activityForm(page, title);
+  await activityForm(page, title, true);
   await field(page, 'location').fill('   ');
   await button(page, '确认发布').click();
   await expect(field(page, 'location')).toBeFocused();
@@ -261,7 +270,13 @@ test('8 MiB 整、手机长标题和表单错误焦点，临界输入仍可压�
   const url = await finish(page);
   await expect(page.getByText('封面已上传并核对')).toBeVisible();
   const manage = '/organizer/' + url.split('/').pop();
-  for (const part of [url, manage, manage + '/edit', manage + '/report', '/']) {
+  for (const part of [
+    url,
+    manage,
+    manage + '/edit',
+    manage + '/checkin',
+    '/',
+  ]) {
     await page.goto(part);
     if (part === '/') {
       await search(page).fill(title.slice(0, 15));

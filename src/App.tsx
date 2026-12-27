@@ -20,7 +20,6 @@ import { SchedulePage } from '@/pages/SchedulePage';
 import { HostedList, ManageRoute } from '@/pages/hosting/Management';
 import { Editor } from '@/pages/hosting/Editor';
 import { CheckIn } from '@/pages/hosting/CheckIn';
-import { Report } from '@/pages/hosting/Report';
 import { Overview } from '@/pages/hosting/Overview';
 
 const shared = import.meta.env.VITE_API_MODE === 'http';
@@ -101,24 +100,15 @@ function AppLayout({ title }: AppProps) {
                 }
               />
               <Route
-                path="/organizer/:id/scan"
+                path="/organizer/:id/checkin"
                 element={
                   <ManageRoute>
                     {(snapshot) => <CheckIn snapshot={snapshot} />}
                   </ManageRoute>
                 }
               />
-              <Route
-                path="/organizer/:id/report"
-                element={
-                  <ManageRoute>
-                    {(snapshot) => <Report snapshot={snapshot} />}
-                  </ManageRoute>
-                }
-              />
               <Route path="/schedule" element={<ParticipantSchedule />} />
               <Route path="/tickets/:eid" element={<ParticipantTickets />} />
-              <Route path="/records" element={<ParticipantTickets />} />
             </Route>
             <Route path="/activities/:id" element={<PublicActivityQuery />} />
             <Route path="/login" element={<AccessPage />} />

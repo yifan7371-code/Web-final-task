@@ -63,7 +63,7 @@ async function view(page, form, id) {
       detail.includes(form.location) &&
         detail.includes(id) &&
         detail.includes('版本 1') &&
-        detail.includes(form.checkInEnabled ? '现场扫码签到' : '无需签到') &&
+        detail.includes(form.checkInEnabled ? '现场 6 位签到码' : '无需签到') &&
         detail.includes('0/' + form.capacity),
     );
   }

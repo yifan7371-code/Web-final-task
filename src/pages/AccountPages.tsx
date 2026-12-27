@@ -189,7 +189,7 @@ function accessDestination(params: URLSearchParams) {
   const origin = params.get('next');
   const next =
     origin &&
-    /^\/organizer(?:\/new|\/[a-zA-Z0-9][a-zA-Z0-9_-]*(?:\/(?:edit|scan|report))?)?$/.test(
+    /^\/organizer(?:\/new|\/[a-zA-Z0-9][a-zA-Z0-9_-]*(?:\/(?:edit|checkin))?)?$/.test(
       origin,
     )
       ? origin
@@ -240,7 +240,7 @@ export function AccessPage({ register = false }: { register?: boolean }) {
   );
 }
 
-const features = ['我的活动', '收藏', '消息', '到场足迹', '发起管理'];
+const features = ['我的活动', '收藏', '消息', '发起管理'];
 function PersonalEntries() {
   const [selected, setSelected] = useState(features[0]);
   return (
@@ -261,10 +261,7 @@ function PersonalEntries() {
       {selected === '我的活动' ? (
         <div className="control-group">
           <Link to="/schedule">查看我的日程</Link>
-          <Link to="/records">报名历史</Link>
         </div>
-      ) : selected === '到场足迹' ? (
-        <Link to="/records?view=visits">查看到场足迹</Link>
       ) : selected === '消息' ? (
         <Link to="/schedule?view=inbox">查看站内通知</Link>
       ) : selected === '发起管理' ? (

@@ -1,187 +1,116 @@
-import { codeIssue, openingLead } from '@/domain/attendanceCode';
-import { isActivityId, isTimestamp } from '@/domain/validators';
-import { activityTextField } from '@/types/activityCreation';
-import { isObject, type PublicActivity } from '@/types/publicActivity';
+import { isObject } from '@/types/publicActivity';
 import { requestJson } from '@/services/httpApi';
+import { getRoster } from '@/services/organizerApi';
 import { readManagement, type Snapshot } from './Management';
 
-export type Arrival = {
-  checkInId: string;
-  enrollmentId: string;
-  checkedInAt: number;
-  method: 'scan' | 'manual';
-};
-export type Summary = {
-  activityId: string;
-  serverTime: number;
-  enrolled: number;
-  feedbackCount: number;
-  averageRating: number | null;
-  checkIns?: Arrival[];
-};
-type Receipt = Arrival & {
-  nickname: string;
-  count: number;
-  duplicate: boolean;
-};
-type Reversal = { checkInId: string; revoked: true; count: number };
 export type AttendAction =
-  | { method: 'scan'; token: string }
+  | { method: 'generate'; previous: string | null }
   | { method: 'manual'; enrollmentId: string }
-  | { method: 'revoke'; checkInId: string; enrollmentId: string };
-export const opensAt = (a: PublicActivity) => a.startTime - openingLead;
+  | { method: 'revoke'; enrollmentId: string; checkedInAt: number };
 
-export function windowOf(a: PublicActivity, now: number) {
-  if (a.status === 'cancelled') return 'cancelled';
-  if (!a.checkInEnabled) return 'disabled';
-  if (now < opensAt(a)) return 'early';
-  if (now >= a.endTime) return 'ended';
+export type Board = Snapshot & { received: number };
+export const snapshotBoard = (snapshot: Snapshot): Board => ({
+  ...snapshot,
+  received: performance.now(),
+});
+export function boardNow(b: Board) {
+  return b.roster.serverTime === undefined
+    ? Date.now()
+    : b.roster.serverTime + performance.now() - b.received;
+}
+export const official = (b: Snapshot) =>
+  b.roster.entries.filter((row) => row.status === 'enrolled');
+
+export function boardState(b: Board, now = boardNow(b)) {
+  if (b.roster.status === 'cancelled' || b.activity.status === 'cancelled')
+    return 'cancelled';
+  if (!b.activity.checkInEnabled) return 'disabled';
+  if (now >= b.activity.endTime) return 'ended';
+  if (
+    b.roster.checkinCode === undefined ||
+    official(b).some((r) => r.checkedInAt === undefined)
+  )
+    return 'unavailable';
   return 'open';
 }
-const count = (n: unknown): n is number =>
-  typeof n === 'number' && Number.isSafeInteger(n) && n >= 0;
-function validRating(v: Record<string, unknown>, eligible: number) {
-  if (!count(v.feedbackCount) || v.feedbackCount > eligible) return false;
-  if (!v.feedbackCount) return v.averageRating === null;
-  return (
-    typeof v.averageRating === 'number' &&
-    v.averageRating >= 1 &&
-    v.averageRating <= 5
-  );
-}
-function arrival(v: unknown): v is Arrival {
-  return (
-    isObject(v) &&
-    isActivityId(v.checkInId) &&
-    isActivityId(v.enrollmentId) &&
-    isTimestamp(v.checkedInAt) &&
-    (v.method === 'scan' || v.method === 'manual')
-  );
-}
-export const official = ({ roster }: Snapshot) =>
-  roster.entries.filter((e) => e.status === 'enrolled');
 
-function validArrivals(rows: unknown, snapshot: Snapshot) {
-  if (!Array.isArray(rows) || !rows.every(arrival)) return false;
-  const active = new Set(official(snapshot).map((e) => e.enrollmentId));
-  const seen = new Set<string>();
-  for (const r of rows) {
-    if (!active.delete(r.enrollmentId) || seen.has(r.checkInId)) return false;
-    if (windowOf(snapshot.activity, r.checkedInAt) !== 'open') return false;
-    seen.add(r.checkInId);
-  }
-  return true;
+export async function refreshBoard(previous: Board, signal: AbortSignal) {
+  const { activity } = previous;
+  const roster = await getRoster(activity.id, signal);
+  if (roster.rev < previous.roster.rev)
+    throw new Error('名单版本已变化，请重新核对。');
+  if (roster.rev === activity.rev && activity.status === roster.status)
+    return snapshotBoard({ activity, roster });
+  return snapshotBoard(await readManagement(activity.id, signal));
 }
 
-// 正式名单给出分母，汇总给出有效登记。拒绝错场、未知成员及重复到场。
-export function isSummary(v: unknown, snapshot: Snapshot): v is Summary {
-  const { activity: a } = snapshot;
-  if (
-    !isObject(v) ||
-    v.activityId !== a.id ||
-    !isTimestamp(v.serverTime) ||
-    v.enrolled !== official(snapshot).length
-  )
-    return false;
-  if (!a.checkInEnabled)
-    return !('checkIns' in v) && validRating(v, a.enrolled);
-  return (
-    Array.isArray(v.checkIns) &&
-    validArrivals(v.checkIns, snapshot) &&
-    validRating(v, v.checkIns.length)
-  );
-}
-
-export const attendanceRate = (arrivals: number, total: number) =>
-  total ? Number(((arrivals / total) * 100).toFixed(1)) + '%' : '暂无数据';
-export async function readBoard(id: string, signal: AbortSignal) {
-  const snapshot = await readManagement(id, signal);
-  const summary = await requestJson(
-    `/api/activities/${id}/summary`,
-    (v): v is Summary => isSummary(v, snapshot),
-    { signal, redirect: 'error' },
-  );
-  signal.throwIfAborted();
-  return { ...snapshot, summary, loadedAt: performance.now() };
-}
-export type Board = Awaited<ReturnType<typeof readBoard>>;
-
-function plausibleReceipt(v: unknown, limit: number): v is Receipt {
-  if (!isObject(v) || !count(v.count) || typeof v.duplicate !== 'boolean')
-    return false;
-  return (
-    !!activityTextField(v.nickname) &&
-    v.count > 0 &&
-    v.count <= limit &&
-    arrival(v)
-  );
-}
-function receipt(v: unknown, board: Board, action: AttendAction): v is Receipt {
-  if (!plausibleReceipt(v, board.activity.enrolled)) return false;
-  if (action.method === 'manual' && action.enrollmentId !== v.enrollmentId)
-    return false;
-  return (
-    official(board).some((e) => e.enrollmentId === v.enrollmentId) &&
-    windowOf(board.activity, v.checkedInAt) === 'open'
-  );
-}
-export function ticketValue(raw: string) {
-  const value = raw.trim();
-  const issue = codeIssue(value);
-  if (issue) throw new Error(issue);
-  return value;
-}
-
-export function boardNow(board: Board) {
-  return board.summary.serverTime + performance.now() - board.loadedAt;
-}
 export function ensureAction(board: Board, action: AttendAction) {
-  if (windowOf(board.activity, boardNow(board)) !== 'open')
-    throw new Error('当前不在签到时段内，请刷新名单。');
-  if (action.method === 'scan') {
-    ticketValue(action.token);
+  if (boardState(board) !== 'open')
+    throw new Error('当前无法操作，请重新核对名单。');
+  if (action.method === 'generate') {
+    if (action.previous !== board.roster.checkinCode)
+      throw new Error('签到码已在另一端更新。');
     return;
   }
-  if (!official(board).some((e) => e.enrollmentId === action.enrollmentId))
-    throw new Error('请从本场正式名单选择。');
-  if (
-    action.method === 'revoke' &&
-    !board.summary.checkIns?.some(
-      (e) =>
-        e.checkInId === action.checkInId &&
-        e.enrollmentId === action.enrollmentId,
-    )
-  )
-    throw new Error('这条签到已发生变化，请刷新名单。');
+  const row = official(board).find(
+    (r) => r.enrollmentId === action.enrollmentId,
+  );
+  const expected = action.method === 'manual' ? null : action.checkedInAt;
+  if (!row || row.checkedInAt !== expected)
+    throw new Error('此人的到场记录已变化，请重新核对。');
 }
 
+// 写入回包只作收件确认。新码、到场时间、人数一律以随后读取的本人管理名单为准。
 export async function record(
   board: Board,
   action: AttendAction,
   signal: AbortSignal,
 ) {
   ensureAction(board, action);
-  const path = `/api/activities/${board.activity.id}/checkins` as const;
-  const options: RequestInit = {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    signal,
-    redirect: 'error',
-  };
-  if (action.method === 'revoke') {
-    return requestJson(
-      `${path}/${action.checkInId}/revoke`,
-      (v): v is Reversal =>
-        isObject(v) &&
-        v.checkInId === action.checkInId &&
-        v.revoked === true &&
-        count(v.count) &&
-        v.count <= board.activity.enrolled,
-      { ...options, body: '{}' },
-    );
+  const path = `/api/activities/${board.activity.id}` as const;
+  const revoke = action.method === 'revoke';
+  const endpoint =
+    action.method === 'generate'
+      ? (`${path}/checkin-code` as const)
+      : revoke
+        ? (`${path}/checkins/${action.enrollmentId}` as const)
+        : (`${path}/checkins` as const);
+  const data =
+    action.method === 'manual'
+      ? { method: 'manual', enrollmentId: action.enrollmentId }
+      : {};
+  await requestJson(
+    endpoint,
+    (v): v is Record<string, unknown> | null =>
+      v === null ||
+      (isObject(v) &&
+        (v.activityId === undefined || v.activityId === board.activity.id)),
+    {
+      signal,
+      method: revoke ? 'DELETE' : 'POST',
+      redirect: 'error',
+      ...(!revoke && {
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data),
+      }),
+    },
+  );
+}
+
+export function outcome(board: Board, action: AttendAction) {
+  if (action.method === 'generate') {
+    const code = board.roster.checkinCode;
+    return code && code !== action.previous
+      ? '新签到码已生效。'
+      : '未确认新码，请核对后再操作。';
   }
-  return requestJson(path, (v): v is Receipt => receipt(v, board, action), {
-    ...options,
-    body: JSON.stringify(action),
-  });
+  const row = official(board).find(
+    (r) => r.enrollmentId === action.enrollmentId,
+  );
+  if (!row) return '名单有变化，请重新核对。';
+  if (action.method === 'revoke' && row.checkedInAt === null)
+    return '已撤销签到。';
+  if (action.method === 'manual' && row.checkedInAt != null)
+    return '已确认到场。';
+  return '未确认本次操作，请核对最新名单。';
 }

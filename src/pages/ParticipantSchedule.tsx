@@ -79,7 +79,7 @@ function Card({
       <span>{a.location}</span>
       {a.status === 'enrolled' && (
         <>
-          <span>{a.checkInEnabled ? '现场扫码签到' : '无需签到'}</span>
+          <span>{a.checkInEnabled ? '现场 6 位签到码' : '无需签到'}</span>
           <Link to={'/tickets/' + a.id}>查看活动票</Link>
         </>
       )}
@@ -241,12 +241,6 @@ export function ParticipantSchedule() {
             to="/schedule?view=inbox"
           >
             站内通知
-          </Link>
-          <Link className="button" to="/records">
-            报名历史
-          </Link>
-          <Link className="button" to="/records?view=visits">
-            到场足迹
           </Link>
         </nav>
       </div>

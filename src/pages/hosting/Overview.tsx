@@ -1,12 +1,6 @@
 import { useState, useRef } from 'react';
 import { Link } from 'react-router-dom';
-import {
-  ChartColumn,
-  ClipboardList,
-  Pencil,
-  RefreshCw,
-  ScanLine,
-} from 'lucide-react';
+import { ClipboardList, Pencil, RefreshCw, Hash } from 'lucide-react';
 import { Dialog } from '@/components/campus/Dialog';
 import { detailPath, timeRange, useJob } from '@/components/campus/helpers';
 import { activityTextField } from '@/types/activityCreation';
@@ -272,15 +266,11 @@ function Actions({ a }: { a: PublicActivity }) {
         </Link>
       )}
       {a.checkInEnabled && a.status === 'open' && (
-        <Link className="c-btn solid" to={path + '/scan'}>
-          <ScanLine size={18} />
+        <Link className="c-btn solid" to={path + '/checkin'}>
+          <Hash size={18} />
           现场签到
         </Link>
       )}
-      <Link className="c-btn" to={path + '/report'}>
-        <ChartColumn size={17} />
-        公告与复盘
-      </Link>
       <Link className="c-btn" to={detailPath(a.id)}>
         公开详情
       </Link>

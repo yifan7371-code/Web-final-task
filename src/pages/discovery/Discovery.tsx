@@ -117,14 +117,14 @@ function EventCard({ activity: a, bookmarks, refresh, rows }: ItemProps) {
       <div className="event-info">
         <div className="c-flow">
           <span className="event-rule" data-check-in={a.checkInEnabled}>
-            {a.checkInEnabled ? '现场扫码签到' : '无需签到'}
+            {a.checkInEnabled ? '现场 6 位签到码' : '无需签到'}
           </span>
           <Status a={a} />
           {a.participation.status && (
             <Link
               className="event-week"
               to={scheduleLink(a.id)}
-              aria-label={'查看举办周日程：' + a.title}
+              aria-label={'查看日程：' + a.title}
             >
               查看日程
             </Link>

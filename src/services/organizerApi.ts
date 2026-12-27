@@ -200,13 +200,19 @@ export async function getRoster(id: string, signal: AbortSignal) {
   signal.throwIfAborted();
   if (!isActivityId(id))
     throw new ApiError(400, 'INVALID_INPUT', '活动编号无效。');
+  let date = NaN;
   const result = await requestJson(
     `/api/activities/${id}/roster`,
     (v): v is Roster => isRoster(v) && v.activityId === id,
     { signal, redirect: 'error' },
     reply('roster'),
+    (headers) => {
+      date = Date.parse(headers.get('Date') ?? '');
+    },
   );
   signal.throwIfAborted();
+  if (result.serverTime === undefined && Number.isFinite(date))
+    return { ...result, serverTime: date };
   return result;
 }
 function matches({ id, cmd, checkInEnabled }: ManagementDraft) {

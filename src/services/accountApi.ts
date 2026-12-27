@@ -42,7 +42,7 @@ export function safeDestination(next: string | null) {
     return '/me';
   const [path] = next.split('?');
   if (
-    !/^(?:\/|\/me|\/schedule|\/records|\/(?:tickets|activities)\/[a-zA-Z0-9][a-zA-Z0-9_-]*)$/.test(
+    !/^(?:\/|\/me|\/schedule|\/(?:tickets|activities)\/[a-zA-Z0-9][a-zA-Z0-9_-]*)$/.test(
       path,
     )
   )

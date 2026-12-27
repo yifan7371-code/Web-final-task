@@ -12,7 +12,7 @@ import {
   unique,
 } from './fixtures';
 
-test('T08 本地共享库：带图发布，两账号同时抢一席，主动候补、退出递补与名单同步', async ({
+test('T04 本地共享库：带图发布，两账号同时抢一席，主动候补、退出递补与名单同步', async ({
   page,
   browser,
 }) => {
@@ -20,7 +20,7 @@ test('T08 本地共享库：带图发布，两账号同时抢一席，主动候�
   await register(page, '课程发起人');
   await activityForm(page, title, true, 48);
   await field(page, 'capacity').fill('1');
-  await field(page, 'waitlistLimit').fill('1');
+  await field(page, 'waitlistLimit').fill('2');
   await field(page, 'cover').setInputFiles(await samplePicture(page));
   const url = await finish(page);
   await expect(page.getByText('封面已上传并核对')).toBeVisible();
@@ -39,7 +39,7 @@ test('T08 本地共享库：带图发布，两账号同时抢一席，主动候�
           'src',
           /cover\?v=1$/,
         );
-        await expect(p.locator('article')).toContainText('现场扫码签到');
+        await expect(p.locator('article')).toContainText('现场 6 位签到码');
         await expect(button(p, '报名')).toBeEnabled();
       }),
     );
@@ -59,7 +59,7 @@ test('T08 本地共享库：带图发布，两账号同时抢一席，主动候�
       first = visitors[1 - loser];
     await expect(first.locator('article')).toContainText('本人已报名');
     await expect(button(second, '加入候补')).toBeEnabled();
-    await expect(second.locator('article')).toContainText('候补 0/1');
+    await expect(second.locator('article')).toContainText('候补 0/2');
     await button(second, '加入候补').click();
     await expect(second.locator('article')).toContainText('本人候补第 1 位');
     await button(page, '刷新名单').click();
@@ -97,7 +97,7 @@ test('T08 本地共享库：带图发布，两账号同时抢一席，主动候�
     await link(second, '返回活动大厅').click();
     const card = second.getByRole('article', { name: title, exact: true });
     await card
-      .getByRole('link', { name: '查看举办周日程：' + title, exact: true })
+      .getByRole('link', { name: '查看日程：' + title, exact: true })
       .click();
     const selected = second
       .getByRole('article', { name: title, exact: true })

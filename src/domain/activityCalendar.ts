@@ -42,7 +42,7 @@ export function calendar(slot: Slot, rev: number, now: number) {
     'DTEND:' + utc(slot.endTime),
     'SUMMARY:' + escapeText(slot.title),
     'LOCATION:' + escapeText(slot.location),
-    'DESCRIPTION:' + (slot.checkInEnabled ? '现场扫码签到' : '无需签到'),
+    'DESCRIPTION:' + (slot.checkInEnabled ? '现场 6 位签到码' : '无需签到'),
     'END:VEVENT',
     'END:VCALENDAR',
     '',
