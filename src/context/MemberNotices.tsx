@@ -14,9 +14,11 @@ import {
   markInbox,
   type Inbox,
   type Notice,
+  type Place,
   type Slot,
   type Agenda,
 } from '@/services/memberApi';
+import { getMyEnrollment } from '@/services/enrollmentApi';
 import { current } from '@/domain/participantWeek';
 import { ApiError } from '@/services/httpApi';
 import { useAccount } from './AccountContext';
@@ -37,30 +39,57 @@ const Context = createContext<Snapshot & Controls>({
   mark: () => {},
 });
 export const useNotices = () => useContext(Context);
-// 冻结接口没有在通知中公开报名编号。只核对快照当时仍有效、且
-// 通知发生时间不早于快照的场次，避免把退出重报前的转正当作本次转正。
-function contradicts(slot: Slot, n: Notice) {
-  if (n.kind === 'activity_cancelled') return true;
-  if (n.kind === 'activity_changed')
-    return (
-      slot.location !== n.after.location ||
-      slot.startTime !== n.after.startTime ||
-      slot.endTime !== n.after.endTime
-    );
+// 通知时间是写方取时，不能据此推断两次事务的提交先后。
+// 接口按新到旧排序。只比较最终场地与时段，不重放中途变更。
+function targets(agenda: Agenda, items: Notice[]) {
+  const active = new Map(agenda.items.filter(current).map((s) => [s.id, s]));
+  const history = new Set(
+    agenda.items.filter((s) => !current(s)).map((s) => s.id),
+  );
+  const changes = new Set<string>();
+  const ambiguous = new Set<Slot>();
+  for (const n of items) {
+    const slot = active.get(n.activityId);
+    if (!slot) continue;
+    if (n.kind === 'activity_cancelled') return null;
+    if (n.kind === 'activity_changed') {
+      if (changes.has(slot.id)) continue;
+      changes.add(slot.id);
+      if (moved(slot, n.after)) return null;
+    }
+    if (queueChange(slot, n)) {
+      if (!history.has(slot.id)) return null;
+      ambiguous.add(slot);
+    }
+  }
+  return ambiguous;
+}
+function moved(slot: Slot, place: Place) {
   return (
-    slot.status === 'waitlisted' &&
-    (n.kind === 'waitlist_promoted' || n.kind === 'waitlist_expired_1h')
+    slot.startTime !== place.startTime ||
+    slot.endTime !== place.endTime ||
+    slot.location !== place.location
   );
 }
-function stale(agenda: Agenda, items: Notice[]) {
-  const active = new Map(agenda.items.filter(current).map((s) => [s.id, s]));
-  return items.some((n) => {
-    if (n.createdAt < agenda.today) return false;
-    const slot = active.get(n.activityId);
-    return slot !== undefined && contradicts(slot, n);
-  });
+function queueChange(slot: Slot, notice: Notice) {
+  return (
+    slot.status === 'waitlisted' &&
+    (notice.kind === 'waitlist_promoted' ||
+      notice.kind === 'waitlist_expired_1h')
+  );
 }
-// 通知只追加。两份快照都到达再建立基准，首次矛盾只合并核对一次。
+// 同场多次报名时，通知没有报名编号。只对有歧义的候补按场次核对一次。
+async function stale(agenda: Agenda, items: Notice[], signal: AbortSignal) {
+  const candidates = targets(agenda, items);
+  if (!candidates) return true;
+  for (const slot of candidates) {
+    const own = await getMyEnrollment(slot.id, signal);
+    signal.throwIfAborted();
+    if (own.enrollmentId !== slot.enrollmentId || own.status !== slot.status)
+      return true;
+  }
+  return false;
+}
 export function useMemberAgenda() {
   const { data } = useNotices();
   const agenda = useQuery(getAgenda);
@@ -68,14 +97,19 @@ export function useMemberAgenda() {
   const last = useRef<number>();
   useEffect(() => {
     if (!data || !snapshot || loading || error) return;
-    const previous = last.current;
-    last.current = data.items.length;
-    if (
-      previous === undefined
-        ? stale(snapshot, data.items)
-        : data.items.length !== previous
-    )
-      reload();
+    const count = data.items.length;
+    const controller = new AbortController();
+    function settle(changed: boolean) {
+      if (controller.signal.aborted) return;
+      last.current = count;
+      if (changed) reload();
+    }
+    if (last.current === undefined)
+      void stale(snapshot, data.items, controller.signal).then(settle, () =>
+        settle(true),
+      );
+    else settle(last.current !== count);
+    return () => controller.abort();
   }, [data, snapshot, loading, error, reload]);
   return agenda;
 }
