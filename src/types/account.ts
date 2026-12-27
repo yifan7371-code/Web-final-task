@@ -57,7 +57,7 @@ function isStoredNickname(value: unknown) {
 export function validPassword(value: unknown): value is string {
   if (typeof value !== 'string' || /[\p{Cs}\r\n]/u.test(value)) return false;
   const length = [...value].length;
-  return length >= 15 && length <= 64;
+  return length >= 8 && length <= 64;
 }
 
 export const rules = {
@@ -65,7 +65,7 @@ export const rules = {
   nicknameEmpty: '请输入至少 1 个可见字符。',
   nicknameMixed: '请去掉昵称中的空白或不可见字符。',
   nicknameLong: '昵称最多 20 个可见字符，请缩短后再试。',
-  password: '密码需为 15～64 个字符，可以包含空格。',
+  password: '密码需为 8～64 个字符，可以包含空格。',
   confirmPassword: '两次输入的密码不一致。',
 };
 

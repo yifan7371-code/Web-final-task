@@ -26,10 +26,9 @@ test('v2 独立随机盐、固定参数，原生校验区分空格和 Unicode', 
 });
 
 test('按码点校验上下界并保留多字节字符', async () => {
-  for (const size of [14, 15, 64, 65]) {
-    const value =
-      '📚' + sample().password.slice(0, 10) + '字'.repeat(size - 11);
-    const valid = size === 15 || size === 64;
+  for (const size of [7, 8, 14, 15, 64, 65]) {
+    const value = '📚' + sample().password.slice(1, 6) + '字'.repeat(size - 6);
+    const valid = size >= 8 && size <= 64;
     expect(validPassword(value)).toBe(valid);
     if (valid)
       expect(await matchesPassword(value, await passwordRecord(value))).toBe(

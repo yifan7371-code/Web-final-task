@@ -21,8 +21,11 @@ test('按规范化用户名、可见昵称和完整密码校验', () => {
   expect(nicknameOf('\u200b')).toBe('');
   expect(nicknameOf('同学\u202e')).toBe('');
   const generated = crypto.randomUUID();
+  expect(validPassword(generated.slice(0, 7))).toBe(false);
+  expect(validPassword(' ' + generated.slice(0, 6) + ' ')).toBe(true);
   expect(validPassword(' ' + generated.slice(0, 13) + ' ')).toBe(true);
-  expect(validPassword(generated.slice(0, 14))).toBe(false);
+  expect(validPassword(generated.slice(0, 14))).toBe(true);
+  expect(validPassword((generated + generated).slice(0, 64))).toBe(true);
   expect(validPassword((generated + generated).slice(0, 65))).toBe(false);
 });
 

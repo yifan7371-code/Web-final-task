@@ -79,7 +79,7 @@ test('输入上下界、保留空格、错误反馈一致和服务端限速', as
     { username: 'aaa!' },
     { nickname: '  ' },
     { nickname: '名'.repeat(21) },
-    { password: user.password.slice(0, 14) },
+    { password: user.password.slice(0, 7) },
     { password: (user.password + user.password).slice(0, 65) },
   ])
     await agent('POST', 'users', 400, { ...user, ...patch });
@@ -90,11 +90,15 @@ test('输入上下界、保留空格、错误反馈一致和服务端限速', as
     password: (user.password + user.password).slice(0, 64),
   };
   await agent('POST', 'users', 201, long);
+  await agent('POST', 'session', 200, {
+    username: long.username,
+    password: long.password,
+  });
   const short = {
     ...sample(),
     username: sample().username.slice(3, 7),
     nickname: '林',
-    password: user.password.slice(0, 15),
+    password: user.password.slice(0, 8),
   };
   await agent('POST', 'users', 201, short);
   const auth = { username: long.username, password: long.password.trim() };
@@ -105,6 +109,35 @@ test('输入上下界、保留空格、错误反馈一致和服务端限速', as
   for (let i = 0; i < 5; i++)
     check((await agent('POST', 'session', 401, auth)).code === unknown.code);
   await agent('POST', 'session', 429, { ...auth, password: long.password });
+});
+
+test('8 位注册和双端登录，改为另一组 8 位后旧密码和两端旧会话失效', async () => {
+  const user = sample();
+  const password = user.password.slice(1, 9);
+  const login = { username: user.username, password };
+  const first = device(local);
+  const second = device(local);
+  const { data } = await first('POST', 'users', 201, { ...user, password });
+  check((await second('POST', 'session', 200, login)).data.id === data.id);
+
+  const next = '📚' + sample().password.slice(1, 8);
+  const change = { currentPassword: password, newPassword: next };
+  for (const patch of [
+    { newPassword: password },
+    { confirmPassword: password },
+    { newPassword: password.slice(0, 7) },
+    { newPassword: (user.password + user.password).slice(0, 65) },
+  ])
+    await first('PUT', 'me/password', 400, { ...change, ...patch });
+  await first('PUT', 'me/password', 200, { ...change, confirmPassword: next });
+  await first('GET', 'session', 401);
+  await second('GET', 'session', 401);
+  await second('POST', 'session', 401, login);
+  const fresh = await second('POST', 'session', 200, {
+    ...login,
+    password: next,
+  });
+  check(fresh.data.id === data.id);
 });
 
 test('公网验收只接受获准的精确测试域，拒绝正式域和外部跳转', () => {
