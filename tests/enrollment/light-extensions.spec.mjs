@@ -17,6 +17,11 @@ import {
   confirm,
 } from '../../scripts/organizer-checks.mjs';
 import { isRoster } from '../../src/types/organizer.ts';
+import { register } from './browser-client.mjs';
+import {
+  attach,
+  device as browserDevice,
+} from '../organizer/browser-fixture.mjs';
 
 const get = async (send, path) => (await send('GET', path, 200)).data;
 const post = async (send, path, data = {}, status = 200) =>
@@ -511,4 +516,122 @@ test('M03 两个独立浏览器上下文真实联调，收藏、刷新、跨会�
   } finally {
     await Promise.all([left.close(), right.close()]);
   }
+});
+
+const saveDraft = (page, draft) =>
+  page.evaluate((d) => window.management.save(d), draft);
+const confirmDraft = (page, draft) =>
+  page.evaluate((d) => window.management.confirm(d), draft);
+
+async function stillUnknown(page, id) {
+  const { move, cancel } = await page.evaluate(async () => {
+    const p = await window.management.preview();
+    return {
+      move: p.edit({ endTime: p.activity.endTime + 60000 }),
+      cancel: p.cancel('临时维护', true),
+    };
+  });
+  const url = local + '/api/activities/' + id;
+  for (const [draft, code] of [
+    [move, 'OTHER_CONFLICT'],
+    [cancel, 'ACTIVE_CHECKINS'],
+    [move, null],
+  ]) {
+    await page.route(
+      url + (draft === cancel ? '/cancel' : ''),
+      (route) =>
+        code
+          ? route.fulfill({
+              status: 409,
+              json: { ok: false, code, error: '未知结果' },
+            })
+          : route.abort(),
+      { times: 1 },
+    );
+    const result = await saveDraft(page, draft);
+    check(
+      result.state === 'pending' &&
+        JSON.stringify(result.draft) === JSON.stringify(draft),
+    );
+  }
+}
+
+async function checkConflict(page, id, db, draft, activity) {
+  const sequence = [];
+  const watch = (response) => {
+    const path = new URL(response.url()).pathname;
+    if (path.startsWith('/api/activities/' + id))
+      sequence.push(response.request().method() + ' ' + response.status());
+  };
+  page.on('response', watch);
+  const result = await saveDraft(page, draft);
+  page.off('response', watch);
+  console.log(
+    'M10 management.save',
+    sequence.join(', '),
+    result.state,
+    result.code,
+  );
+  check(
+    result.state === 'conflict' &&
+      result.code === 'ACTIVE_CHECKINS' &&
+      result.message === '已有正式报名者签到，请先核对到场情况。',
+  );
+  check(
+    JSON.stringify(result.draft) === JSON.stringify(draft) &&
+      JSON.stringify(result.latest) === JSON.stringify(activity),
+  );
+  check(sequence.join() === 'PATCH 409,GET 200');
+  check(
+    !row(
+      db,
+      'SELECT 1 FROM activity_requests WHERE request_id=?',
+      draft.cmd.requestId,
+    ),
+  );
+  check(
+    row(db, 'SELECT rev FROM activities WHERE id=?', id).rev === activity.rev,
+  );
+}
+
+test('R1-fix M10 浏览器真实共享服务保留改期冲突、草稿与最新详情，原回执和未知回包分开处理', async ({
+  page,
+  db,
+}) => {
+  await register(page);
+  const host = browserDevice(page),
+    guest = await member(local);
+  const id = await createEvent(host, {}, true);
+  const eid = (await act(guest, id, command(1))).data.enrollmentId;
+  await post(host, 'activities/' + id + '/checkins', manual(eid));
+  await attach(page, id);
+  const location = await page.evaluate(async () =>
+    (await window.management.preview()).edit({ location: '东区新馆' }),
+  );
+  const saved = await saveDraft(page, location);
+  check(saved.state === 'saved' && saved.result.rev === 3);
+  const { draft, activity } = await page.evaluate(async () => {
+    const p = await window.management.preview();
+    return {
+      draft: p.edit({
+        startTime: p.activity.startTime + 60000,
+        endTime: p.activity.endTime + 60000,
+      }),
+      activity: p.activity,
+    };
+  });
+  await checkConflict(page, id, db, draft, activity);
+  check((await confirmDraft(page, draft)).state === 'pending');
+  await host('DELETE', 'activities/' + id + '/checkins/' + eid, 200, {});
+  const retry = await saveDraft(page, draft);
+  check(retry.state === 'saved' && retry.result.rev === 4);
+  check(
+    JSON.stringify(await confirmDraft(page, draft)) === JSON.stringify(retry),
+  );
+  check(
+    JSON.stringify(await saveDraft(page, location)) === JSON.stringify(saved),
+  );
+  check((await details(guest, id)).startTime === draft.cmd.startTime);
+  // 以上为真实 HTTP + D1。以下仅模拟无法判定的响应，验证公共服务保持待确认。
+  await stillUnknown(page, id);
 });

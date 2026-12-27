@@ -76,7 +76,8 @@ async function isolated(run, legacy = false) {
     const db = await worker.getD1Database('DB');
     await migrate(db, legacy ? /^000[1-7]_/ : /^000[1-8]_/);
     let now = Date.now();
-    const person = () => user(db, () => now);
+    const person = () =>
+      user(db, () => (typeof now === 'function' ? now() : now));
     await run(db, person, (value) => {
       now = value;
     });
@@ -563,4 +564,123 @@ test('M07/11 评论表故障单独返回 503，公开详情、报名与签到仍
         (await stats(host, id)).checkedIn === 1,
     );
     check(!JSON.stringify(result.data).includes(JSON.stringify(code)));
+  }));
+
+test('R1-fix M05 日程、通知和到场读取跨过截止毫秒时，保持清退快照时间', () =>
+  isolated(async (db, person, tick) => {
+    const [host, a, b] = await people(person, 3);
+    const start = Date.now() + 2 * 86400000;
+    const cutoff = start - hour;
+    const id = await createEvent(host, times(start), true);
+    await join(a, id, 1);
+    const eid = await join(b, id, 2, true);
+    let calls = 0;
+    tick(() => cutoff - 1 + calls++);
+    const {
+      today,
+      items: [item],
+    } = await get(b, 'me/schedule');
+    console.log(
+      'M05 today-cutoff(ms), status, position, clock calls',
+      today - cutoff,
+      item.status,
+      item.position,
+      calls,
+    );
+    check(today === cutoff - 1 && calls === 1);
+    check(item.status === 'waitlisted' && item.position === 1);
+    calls = 0;
+    check((await stats(host, id)).today === cutoff - 1 && calls === 1);
+    calls = 0;
+    check(!(await notices(b)).items.length && calls === 1);
+    tick(cutoff);
+    const [at, mailbox, seen] = await Promise.all([
+      get(b, 'me/schedule'),
+      notices(b),
+      stats(host, id),
+    ]);
+    check(at.today === cutoff && seen.today === cutoff);
+    check(
+      at.items[0].status === 'waitlist_expired' &&
+        at.items[0].position === null,
+    );
+    check(
+      mailbox.unreadCount === 1 &&
+        mailbox.items[0].kind === 'waitlist_expired_1h' &&
+        mailbox.items[0].createdAt === cutoff,
+    );
+    tick(cutoff + 1);
+    await Promise.all([schedule(b), notices(b), stats(host, id)]);
+    check(
+      (
+        await one(
+          db,
+          'SELECT count(*) n FROM enrollment_notifications WHERE enrollment_id=?',
+          eid,
+        )
+      ).n === 1,
+    );
+  }));
+
+async function injectedFailure(db, host, id, cmd, marker) {
+  await db
+    .prepare(
+      "CREATE TRIGGER injected_fault BEFORE UPDATE ON activities BEGIN SELECT RAISE(ABORT,'" +
+        marker +
+        "'); END",
+    )
+    .run();
+  const result = await submit(host, id, cmd, [409, 503]);
+  console.log(
+    'M10 injected',
+    cmd.location ? 'location' : 'time',
+    result.status,
+    result.code,
+  );
+  check(
+    result.status === 503 &&
+      result.code === 'MANAGEMENT_UNAVAILABLE' &&
+      !result.error.includes(marker),
+  );
+  await confirm(host, id, cmd, 404);
+  await db.prepare('DROP TRIGGER injected_fault').run();
+}
+
+test('R1-fix M10 无关存储故障含相似约束名仍返回 503，失败回滚且原号可重试', () =>
+  isolated(async (db, person) => {
+    const [host, a] = await people(person, 2);
+    const start = Date.now() + 2 * 86400000;
+    const id = await createEvent(host, times(start), true);
+    const eid = await join(a, id, 1);
+    const before = (await schedule(a))[0];
+    const location = edit(2, { location: '东区新馆' });
+    const move = edit(2, times(start + hour));
+    const marker = 'active_checkin_blocks_reschedule';
+    await injectedFailure(
+      db,
+      host,
+      id,
+      location,
+      'unrelated_' + marker + '_failed',
+    );
+    await injectedFailure(db, host, id, move, marker + '_failed');
+    await injectedFailure(db, host, id, location, marker);
+    check(
+      (await stats(host, id)).checkedIn === 0 &&
+        (await roster(host, id)).rev === 2,
+    );
+    check(
+      JSON.stringify((await schedule(a))[0]) === JSON.stringify(before) &&
+        !(await notices(a)).items.length,
+    );
+    await point(host, id, eid);
+    const blocked = await submit(host, id, move, 409);
+    check(blocked.code === 'ACTIVE_CHECKINS');
+    await confirm(host, id, move, 404);
+    await submit(host, id, location);
+    await submit(host, id, location);
+    check(
+      (await confirm(host, id, location)).data.rev === 3 &&
+        (await notices(a)).items.length === 1,
+    );
   }));
