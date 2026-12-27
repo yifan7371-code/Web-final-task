@@ -1,6 +1,7 @@
 import { DatabaseSync } from 'node:sqlite';
 import { readFileSync, readdirSync } from 'node:fs';
 import { test, expect, vi } from 'vitest';
+import { failure } from '../../functions/_shared/organizerHttp.ts';
 import { drawCode } from '../../functions/_shared/checkinHttp.ts';
 import { commentText } from '../../functions/_shared/commentsHttp.ts';
 
@@ -83,5 +84,24 @@ test('M01 空库顺序升级后保留原触发器，复合外键拒绝错场和�
     expect(db.prepare('PRAGMA foreign_key_check').all()).toEqual([]);
   } finally {
     db.close();
+  }
+});
+
+test('改期按完整签到约束名识别冲突，兼容不同 D1 包装且不误判其他故障', async () => {
+  const name = 'active_checkin_blocks_reschedule';
+  const wrapped = new Error(
+    'D1 query failed: ' + name + ' (SQLITE_CONSTRAINT)',
+  );
+  const conflict = failure(wrapped, true);
+  expect(conflict.status).toBe(409);
+  expect((await conflict.json()).code).toBe('ACTIVE_CHECKINS');
+  for (const response of [
+    failure(wrapped, false),
+    failure(new Error('D1 unavailable'), true),
+    failure(new Error(name + '_failed'), true),
+    failure({ message: name }, true),
+  ]) {
+    expect(response.status).toBe(503);
+    expect((await response.json()).code).toBe('MANAGEMENT_UNAVAILABLE');
   }
 });

@@ -95,13 +95,13 @@ function verifyTarget(request: Request, id: string, key?: string) {
   if (forbidden.some((h) => request.headers.has(h)))
     invalid('身份只由当前会话确定。');
 }
-function failure(e: unknown, rescheduling: boolean) {
-  // 只匹配改期时 0008 触发器的完整 D1 错误，其他存储故障保留 503。
+export function failure(e: unknown, rescheduling: boolean) {
+  // D1 包装文案可能变化，只识别 0008 触发器的完整标记，避免误认其他约束名。
   if (
-    rescheduling &&
+    rescheduling === true &&
     e instanceof Error &&
-    e.message ===
-      'D1_ERROR: active_checkin_blocks_reschedule: SQLITE_CONSTRAINT (extended: SQLITE_CONSTRAINT_TRIGGER)'
+    !(e instanceof AuthError) &&
+    /\bactive_checkin_blocks_reschedule\b/.test(e.message)
   )
     e = new AuthError(
       409,
