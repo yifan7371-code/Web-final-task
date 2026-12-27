@@ -2,7 +2,7 @@
 
 基线 `d8e917c`，本地 D1 按顺序应用 0001～0008。下表路径均以 `/api` 开头，A 代表 `/activities/:id`，其中 id 为活动编号。时间均为 Unix 毫秒。成功为 200（发表评论为 201），响应 `{ok:true,data}`。失败为 `{ok:false,code,error}`。读写均不缓存。
 
-写入使用同源 Session Cookie、浏览器正常提供的 Origin 与同源 Fetch Metadata，按表发送 JSON，空对象也带 `Content-Type: application/json`。DELETE 兼容空请求。禁止额外字段、查询参数、自报身份或时间。通用错误有 400 INVALID_INPUT、401 LOGIN_REQUIRED、403 ORIGIN_DENIED、404 ACTIVITY_NOT_FOUND、405 METHOD_NOT_ALLOWED、415 JSON_REQUIRED 和 503 SERVICE_UNAVAILABLE。未知路径返回 404 API_NOT_FOUND。写入遇到网络中断或 503 先重新读取，尤其不要盲目重发评论或刷新签到码。
+写入使用同源 Session Cookie、浏览器正常提供的 Origin 与同源 Fetch Metadata，按表发送 JSON，空对象也带 `Content-Type: application/json`。删除收藏、删除评论与撤销签到的 DELETE 均应显式发送 JSON 空对象 `{}`。真正没有正文流的请求可能被接受，经过 HTTP 转换后可能带空流并因缺少 JSON 类型返回 415。禁止额外字段、查询参数、自报身份或时间。通用错误有 400 INVALID_INPUT、401 LOGIN_REQUIRED、403 ORIGIN_DENIED、404 ACTIVITY_NOT_FOUND、405 METHOD_NOT_ALLOWED、415 JSON_REQUIRED 和 503 SERVICE_UNAVAILABLE。未知路径返回 404 API_NOT_FOUND。写入遇到网络中断或 503 先重新读取，尤其不要盲目重发评论或刷新签到码。
 
 ## 柳一帆与李本灏 · 收藏、日程与通知
 

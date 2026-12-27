@@ -62,6 +62,25 @@ async function parseResponse<T>(
   return result.data;
 }
 
+// 本地 Pages 可能把无正文的 DELETE 交给 Functions 为空流。仅将现场撤销的
+// 省略正文规范为既有 JSON 空对象，显式正文、媒体类型和其他请求不改写。
+function checkinDelete(path: string, init: RequestInit, headers: Headers) {
+  if (
+    init.method !== 'DELETE' ||
+    init.body !== undefined ||
+    headers.has('Content-Type')
+  )
+    return init;
+  if (
+    !/^\/api\/activities\/[A-Za-z0-9][A-Za-z0-9_-]*\/checkins\/[A-Za-z0-9][A-Za-z0-9_-]*$/.test(
+      path,
+    )
+  )
+    return init;
+  headers.set('Content-Type', 'application/json');
+  return { ...init, body: '{}' };
+}
+
 export async function requestJson<T>(
   path: `/api/${string}`,
   valid: (value: unknown) => value is T,
@@ -73,7 +92,7 @@ export async function requestJson<T>(
   headers.set('Accept', 'application/json');
   try {
     const response = await fetch(path, {
-      ...options,
+      ...checkinDelete(path, options, headers),
       headers,
       credentials: 'same-origin',
       cache: 'no-store',
