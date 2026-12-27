@@ -1,3 +1,4 @@
+import { parseSchedule } from '@/domain/participantWeek';
 import { isAccount, isWrittenAccount } from '@/types/account';
 import { requestJson } from './httpApi';
 
@@ -41,6 +42,10 @@ export function safeDestination(next: string | null) {
   if (!next || next.length > 2048 || /[\\#\u0000-\u001f]/u.test(next))
     return '/me';
   const [path] = next.split('?');
+  if (path === '/schedule')
+    return parseSchedule(next.slice(path.length)).type === 'invalid'
+      ? '/me'
+      : next;
   if (!/^(?:\/|\/me|\/activities\/[a-zA-Z0-9][a-zA-Z0-9_-]*)$/.test(path))
     return '/me';
   return next;

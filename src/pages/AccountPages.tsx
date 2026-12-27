@@ -186,10 +186,10 @@ function SessionNotice() {
 }
 
 function accessDestination(params: URLSearchParams) {
-  const origin = params.get('next');
+  const origin = params.getAll('next').length === 1 ? params.get('next') : null;
   const next =
     origin &&
-    /^\/(?:schedule|organizer(?:\/new|\/[a-zA-Z0-9][a-zA-Z0-9_-]*(?:\/(?:edit|scan|report))?)?)$/.test(
+    /^\/(?:organizer(?:\/new|\/[a-zA-Z0-9][a-zA-Z0-9_-]*(?:\/(?:edit|scan|report))?)?)$/.test(
       origin,
     )
       ? origin
