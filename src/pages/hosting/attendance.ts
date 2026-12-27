@@ -1,3 +1,4 @@
+import { codeIssue, openingLead } from '@/domain/attendanceCode';
 import { isActivityId, isTimestamp } from '@/domain/validators';
 import { activityTextField } from '@/types/activityCreation';
 import { isObject, type PublicActivity } from '@/types/publicActivity';
@@ -28,7 +29,7 @@ export type AttendAction =
   | { method: 'scan'; token: string }
   | { method: 'manual'; enrollmentId: string }
   | { method: 'revoke'; checkInId: string; enrollmentId: string };
-export const opensAt = (a: PublicActivity) => a.startTime - 30 * 60000;
+export const opensAt = (a: PublicActivity) => a.startTime - openingLead;
 
 export function windowOf(a: PublicActivity, now: number) {
   if (a.status === 'cancelled') return 'cancelled';
@@ -126,10 +127,8 @@ function receipt(v: unknown, board: Board, action: AttendAction): v is Receipt {
 }
 export function ticketValue(raw: string) {
   const value = raw.trim();
-  if (/^https?:|^\/|^www\./i.test(value))
-    throw new Error('这是活动链接，请出示个人活动票。');
-  if (!value || value.length > 512 || /[\s\u0000-\u001f]/.test(value))
-    throw new Error('无法识别，请出示本场个人活动票。');
+  const issue = codeIssue(value);
+  if (issue) throw new Error(issue);
   return value;
 }
 

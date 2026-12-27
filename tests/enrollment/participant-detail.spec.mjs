@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from '../e2e/browser.ts';
 import { register } from './browser-client.mjs';
 import { device, local, sample } from '../../scripts/account-checks.mjs';
 import { member } from '../../scripts/creation-checks.mjs';

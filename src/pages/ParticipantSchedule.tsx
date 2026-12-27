@@ -60,6 +60,7 @@ function Card({
       ref={ref}
       tabIndex={-1}
       className="schedule-card"
+      data-selected={focus || undefined}
       data-state={a.status}
       aria-label={a.title}
     >
@@ -226,7 +227,7 @@ export function ParticipantSchedule() {
     <div className="page-stack" key={account.id}>
       <div className="section-heading">
         <h1>我的日程</h1>
-        <nav aria-label="日程与通知" className="control-group">
+        <nav aria-label="日程与通知" className="control-group schedule-links">
           <Link
             className={inbox ? 'button' : 'button button-primary'}
             aria-current={!inbox ? 'page' : undefined}

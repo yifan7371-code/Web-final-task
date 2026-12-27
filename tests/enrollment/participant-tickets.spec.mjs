@@ -1,5 +1,5 @@
-import { test, expect } from '@playwright/test';
-import { readFile } from 'node:fs/promises';
+import { test, expect } from '../e2e/browser.ts';
+import { downloadText } from '../e2e/download.mjs';
 import { local, device, sample } from '../../scripts/account-checks.mjs';
 import { member } from '../../scripts/creation-checks.mjs';
 import { createEvent, act, command } from '../../scripts/enrollment-checks.mjs';
@@ -39,11 +39,13 @@ test('无需签到的活动从日程打开票面、下载日历，退出后旧�
       () => document.documentElement.scrollWidth <= innerWidth,
     ),
   ).toBe(true);
-  const pending = page.waitForEvent('download');
-  await click(page, '导出日历 (.ics)');
-  const download = await pending;
-  expect(download.suggestedFilename()).toBe('activity-' + id + '.ics');
-  const body = await readFile(await download.path(), 'utf8');
+  const registration = await face.locator('.ticket-reference').innerText();
+  expect(registration).toMatch(/^[a-zA-Z0-9_-]+$/);
+  const body = await downloadText(page, 'activity-' + id + '.ics', () =>
+    click(page, '导出日历 (.ics)'),
+  );
+  expect(body).not.toContain(registration);
+  expect(body).not.toContain('试用同学');
   expect(body).toContain('SUMMARY:周末约球\r\n');
   expect(body).toContain('LOCATION:模拟球场');
   expect(body).not.toMatch(/token|enrollmentId|requestId|https?:/i);

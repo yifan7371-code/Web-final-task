@@ -89,7 +89,7 @@ export function TicketFace({
   return (
     <article className="participant-ticket" aria-label={a.title}>
       <header>
-        <span>正式报名</span>
+        <span>正式报名 · {ticket.nickname}</span>
         <h2>{a.title}</h2>
       </header>
       <dl>
@@ -104,6 +104,10 @@ export function TicketFace({
         <div>
           <dt>签到方式</dt>
           <dd>{a.checkInEnabled ? '现场扫码签到' : '无需签到'}</dd>
+        </div>
+        <div>
+          <dt>报名编号</dt>
+          <dd className="ticket-reference">{ticket.enrollmentId}</dd>
         </div>
       </dl>
       {a.checkInEnabled && <ScanPanel {...ticket} />}
@@ -167,12 +171,14 @@ export function Records({
         <Link
           className={visits ? 'button' : 'button button-primary'}
           to="/records"
+          aria-current={!visits ? 'page' : undefined}
         >
           报名历史
         </Link>
         <Link
           className={visits ? 'button button-primary' : 'button'}
           to="/records?view=visits"
+          aria-current={visits ? 'page' : undefined}
         >
           到场足迹
         </Link>

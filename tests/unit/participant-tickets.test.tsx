@@ -81,6 +81,18 @@ test('签到开放前一毫秒、开放边界、凭证过期、活动结束和�
   ] as const)
     expect(visibleCode({ ...slot, status }, check)).toBeUndefined();
 });
+test('票面不生成扫码端明确不能接收的公开链接和无效码', () => {
+  for (const code of [
+    'https://campus.test/activities/lecture',
+    '/activities/lecture',
+    'www.example.com',
+    'two words',
+    'a\nb',
+  ]) {
+    expect(visibleCode(slot, { ...check, code })).toBeUndefined();
+  }
+});
+
 test('模拟本人凭证在签到、撤销、到期和切换为无需签到时更新，不进入链接', () => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
   const host = document.createElement('div');
@@ -90,7 +102,13 @@ test('模拟本人凭证在签到、撤销、到期和切换为无需签到时�
       root.render(
         <MemoryRouter>
           <TicketFace
-            ticket={{ slot: activity, rev: 1, check: state }}
+            ticket={{
+              slot: activity,
+              rev: 1,
+              check: state,
+              enrollmentId: state.enrollmentId,
+              nickname: '小林',
+            }}
             reload={() => {}}
           />
         </MemoryRouter>,
@@ -101,6 +119,8 @@ test('模拟本人凭证在签到、撤销、到期和切换为无需签到时�
     show(check);
     expect(host.querySelector('svg')).not.toBeNull();
     expect(host.innerHTML).not.toContain(check.code);
+    expect(host.textContent).toContain('小林');
+    expect(host.textContent).toContain(check.enrollmentId);
     show({ ...check, checkedAt: startTime });
     expect(host.querySelector('svg')).toBeNull();
     expect(host.textContent).toContain('已签到');
@@ -200,7 +220,12 @@ test('本人取码与场次、账号、报名绑定，非扫码活动不调用�
   const load = () =>
     loadTicket(check.accountId, slot.id, new AbortController().signal);
   try {
-    expect((await load())?.check).toEqual(check);
+    const ticket = await load();
+    expect(ticket?.check).toEqual(check);
+    expect(ticket).toMatchObject({
+      enrollmentId: check.enrollmentId,
+      nickname: '测试',
+    });
     for (const key of ['activityId', 'accountId', 'enrollmentId']) {
       read.mockResolvedValueOnce({ ...check, [key]: 'other' });
       await expect(load()).rejects.toThrow('签到信息与报名不一致');

@@ -1,3 +1,6 @@
+import { codeIssue, openingLead } from '@/domain/attendanceCode';
+import { isTimestamp } from '@/domain/validators';
+import { displayedNickname } from '@/types/account';
 import { accountApi } from './accountApi';
 import { getActivity, ApiError } from './httpApi';
 import { getMyEnrollment } from './enrollmentApi';
@@ -23,9 +26,11 @@ export interface CheckIn {
 export interface Ticket {
   slot: Slot;
   rev: number;
+  enrollmentId: string;
+  nickname: string;
   check?: CheckIn;
 }
-export const openingLead = 30 * 60000;
+export { openingLead };
 
 // 仅定义视图所需数据。签到和完整历史将在 A4 对接时由服务层转换。
 export const ticketApi: {
@@ -57,9 +62,10 @@ export function visibleCode(slot: Slot, check: CheckIn) {
   if (!(check.now >= slot.startTime - openingLead && check.now < slot.endTime))
     return;
   if (
-    !check.code?.trim() ||
-    check.code.length > 512 ||
-    !(Number(check.expiresAt) > check.now)
+    typeof check.code !== 'string' ||
+    codeIssue(check.code) ||
+    !isTimestamp(check.expiresAt) ||
+    check.expiresAt <= check.now
   )
     return;
   return check.code;
@@ -68,6 +74,7 @@ async function verifyViewer(accountId: string, signal: AbortSignal) {
   const viewer = await accountApi.session(signal);
   if (viewer.id !== accountId)
     throw new ApiError(401, 'LOGIN_REQUIRED', '账号已切换。');
+  return viewer;
 }
 async function checkFor(
   slot: Slot,
@@ -79,6 +86,7 @@ async function checkFor(
     return;
   const check = await ticketApi.checkIn(slot.id, signal);
   if (
+    !isTimestamp(check.now) ||
     check.accountId !== accountId ||
     check.activityId !== slot.id ||
     check.enrollmentId !== enrollmentId
@@ -110,8 +118,15 @@ export async function loadTicket(
     position,
   };
   const check = await checkFor(slot, accountId, own.enrollmentId, signal);
-  await verifyViewer(accountId, signal);
-  return { slot, rev, check };
+  const viewer = await verifyViewer(accountId, signal);
+  // 与发起人名单按报名编号核对。昵称可能重复，操作请求编号不进入票面或日历。
+  return {
+    slot,
+    rev,
+    check,
+    enrollmentId: own.enrollmentId,
+    nickname: displayedNickname(viewer.nickname) || '昵称待修改',
+  };
 }
 export async function loadHistory(
   accountId: string,
