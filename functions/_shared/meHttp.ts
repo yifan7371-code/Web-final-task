@@ -23,15 +23,21 @@ export type Query = [string, ...(string | number | null)[]];
 const actorSql = `WITH actor AS (SELECT u.id,u.nickname FROM users u JOIN sessions s
  ON s.user_id=u.id AND s.auth_version=u.auth_version
  WHERE s.token_digest=? AND u.id=? AND s.expires_at>?) `;
+function privateStatements(db: D1Database, viewer: Session, queries: Query[]) {
+  const args = [viewer.hash, viewer.account.id, authNow()];
+  return queries.map(([sql, ...params]) =>
+    db.prepare(actorSql + sql).bind(...args, ...params),
+  );
+}
 export async function privateBatch(
   db: D1Database,
   viewer: Session,
   ...queries: Query[]
 ) {
-  const args = [viewer.hash, viewer.account.id, authNow()];
-  const statements = [['SELECT id FROM actor'] as Query, ...queries].map(
-    ([sql, ...params]) => db.prepare(actorSql + sql).bind(...args, ...params),
-  );
+  const statements = privateStatements(db, viewer, [
+    ['SELECT id FROM actor'],
+    ...queries,
+  ]);
   const [auth, ...results] =
     await db.batch<Record<string, unknown>>(statements);
   if (!auth.results.length) unauthorized();
@@ -125,29 +131,41 @@ async function bookmarks(
   return authJson({ activityId: id, bookmarked: add });
 }
 
-// 资格快照仅用于清退。另按真实账号查全历史，候补顺位在全场有效队列内计算。
-export async function sweep(
+// 复用同批会话校验。清退或争用后整批重读，只交付最后一次有效快照。
+export function sweep(
   db: D1Database,
   viewer: Session,
   clock: () => number,
+  render: (today: number, rows: Record<string, unknown>[][]) => Response = () =>
+    new Response(null),
+  ...queries: Query[]
 ) {
-  // 清退或争用后会重读，使用最后一次通过资格检查的快照时间。
-  let today = 0;
-  await withCurrentState(
+  return withCurrentState(
     db,
     viewer,
     null,
-    (state) => {
-      today = state.now;
-      return new Response(null);
-    },
+    (state, rows) => render(state.now, rows),
     clock,
+    false,
+    privateStatements(db, viewer, queries),
   );
-  return today;
 }
-async function schedule(db: D1Database, viewer: Session, today: number) {
-  const [rows] = await privateBatch(db, viewer, [
-    `SELECT a.id,e.id enrollmentId,a.title,a.start_time startTime,a.end_time endTime,
+// 按真实账号查全历史，候补顺位在全场有效队列内计算。
+function schedule(db: D1Database, viewer: Session, clock: () => number) {
+  return sweep(
+    db,
+    viewer,
+    clock,
+    (today, [rows]) =>
+      authJson({
+        today,
+        items: rows.map((row) => ({
+          ...row,
+          checkInEnabled: row.checkInEnabled === 1,
+        })),
+      }),
+    [
+      `SELECT a.id,e.id enrollmentId,a.title,a.start_time startTime,a.end_time endTime,
  a.location,a.check_in_enabled checkInEnabled,e.status,
  CASE WHEN e.status='waitlisted' THEN (SELECT COUNT(*) FROM enrollments q
  WHERE q.activity_id=e.activity_id AND q.status='waitlisted' AND q.queue_no<=e.queue_no) END position,
@@ -155,14 +173,8 @@ async function schedule(db: D1Database, viewer: Session, today: number) {
  c.checked_in_at checkedInAt FROM actor JOIN enrollments e ON actor.id=e.account_id
  JOIN activities a ON e.activity_id=a.id LEFT JOIN activity_checkins c ON c.enrollment_id=e.id
  ORDER BY a.start_time,a.id,e.created_at,e.id`,
-  ]);
-  return authJson({
-    today,
-    items: rows.map((row) => ({
-      ...row,
-      checkInEnabled: row.checkInEnabled === 1,
-    })),
-  });
+    ],
+  );
 }
 
 function place(raw: unknown) {
@@ -276,9 +288,8 @@ export async function meRoute(
     if (kind === 'bookmarks') return bookmarks(db, viewer, request, id);
     const mark = request.method === 'PATCH';
     if (mark) await readFields(request, []);
-    const today = await sweep(db, viewer, clock);
-    return kind === 'schedule'
-      ? schedule(db, viewer, today)
-      : inbox(db, viewer, mark, id);
+    if (kind === 'schedule') return schedule(db, viewer, clock);
+    await sweep(db, viewer, clock);
+    return inbox(db, viewer, mark, id);
   });
 }

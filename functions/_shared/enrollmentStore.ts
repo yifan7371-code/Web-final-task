@@ -4,6 +4,7 @@ import type {
   StoreSnapshot,
   NotificationItem,
 } from '../../src/types';
+import { isObject } from '../../src/types/publicActivity';
 import type { EnrollmentResult } from '../../src/types/participation';
 import type { ManagementReceipt } from '../../src/types/organizer';
 import { sweepExpiredWaitlists } from '../../src/domain/enrollment';
@@ -77,9 +78,10 @@ async function load(
   viewer: Viewer,
   key: string | null,
   clock: () => number,
-): Promise<State> {
-  // 一批读取同一份场次、有效日程和全局版本，避免拼出跨时刻的结果。
-  const [head, events, members, saved] = await db.batch([
+  reads: D1PreparedStatement[],
+) {
+  // 本人日程、到场等只读投影也必须与资格同批。单独签到不会推进报名版本。
+  const [head, events, members, saved, ...extra] = await db.batch([
     db
       .prepare(
         'SELECT revision,EXISTS(' +
@@ -90,11 +92,12 @@ async function load(
     db.prepare(eventsSql),
     db.prepare(membersSql),
     db.prepare(savedSql).bind(key),
+    ...reads,
   ]);
   const meta = head.results[0] as { valid: number; revision: number };
   if (viewer && !meta.valid) unauthorized();
   const enrollments = members.results as Member[];
-  return {
+  const state: State = {
     revision: Number(meta.revision),
     activities: events.results as EventRow[],
     enrollments,
@@ -102,6 +105,11 @@ async function load(
     saved: saved.results[0] as Saved | undefined,
     now: clock(),
   };
+  const rows = extra.map(({ results }) => {
+    if (!results.every(isObject)) throw new Error();
+    return results;
+  });
+  return { state, rows };
 }
 
 function difference(state: State, plan: Plan) {
@@ -191,21 +199,22 @@ export async function withCurrentState(
   db: D1Database,
   viewer: Viewer,
   key: string | null,
-  decide: (state: State) => Response | Plan,
+  decide: (state: State, rows: Record<string, unknown>[][]) => Response | Plan,
   clock: () => number = Date.now,
   manageWrite = false,
+  reads: D1PreparedStatement[] = [],
 ): Promise<Response> {
   // 过期处理在任何资格判断之前，清退本身是原子操作。争用后重新读、重新算，
   // 包括重查原回执。仅测试依赖能注入业务时钟，请求参数不能改变时间。
   for (let attempt = 0; attempt < 8; attempt++) {
-    const state = await load(db, viewer, key, clock);
+    const { state, rows } = await load(db, viewer, key, clock, reads);
     // 编辑和取消把原截止、变更后的新截止及跨场递补放在一次提交内。
     const swept = manageWrite ? state : sweepExpiredWaitlists(state, state.now);
     if (swept !== state) {
       await commit(db, state, null, { snapshot: swept });
       continue;
     }
-    const plan = decide(state);
+    const plan = decide(state, rows);
     if (plan instanceof Response) return plan;
     if (await commit(db, state, viewer, plan)) return success(plan);
   }

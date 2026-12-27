@@ -64,10 +64,17 @@ async function generate({ db, viewer, id, now }: Visit) {
   }
   throw new Error();
 }
-async function overview({ db, viewer, id, now }: Visit) {
-  const [event, totals, items] = await privateBatch(
+function overview(
+  db: D1Database,
+  viewer: Session,
+  id: string,
+  clock: () => number,
+) {
+  return sweep(
     db,
     viewer,
+    clock,
+    (now, rows) => arrivalSummary(id, now, rows),
     eventQuery(id),
     [
       `SELECT a.status,a.end_time endTime,a.checkin_code checkinCode,a.checkin_code_updated_at updatedAt,
@@ -81,6 +88,12 @@ async function overview({ db, viewer, id, now }: Visit) {
       id,
     ],
   );
+}
+function arrivalSummary(
+  id: string,
+  now: number,
+  [event, totals, items]: Row[][],
+) {
   validateEvent(event[0], true);
   const summary = totals[0];
   const closed = summary.status !== 'open' || Number(summary.endTime) <= now;
@@ -265,9 +278,8 @@ export async function checkinRoute(
     if (!isActivityId(id) || (eid && !isActivityId(eid))) invalid();
     const submit = kind === 'checkins' && request.method === 'POST';
     const input = await readAction(request, submit);
-    const today = await sweep(db, viewer, clock);
-    if (request.method === 'GET')
-      return overview({ db, viewer, id, now: today });
+    if (request.method === 'GET') return overview(db, viewer, id, clock);
+    await sweep(db, viewer, clock);
     const ctx = { db, viewer, id, now: clock() };
     if (kind === 'checkin-code') return generate(ctx);
     if (eid) return revoke(ctx, eid);
