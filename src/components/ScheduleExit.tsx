@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import {
   getMyEnrollment,
   prepareExit,
@@ -12,6 +13,10 @@ import type { Slot } from '@/services/memberApi';
 import type { EnrollmentCommand } from '@/types/participation';
 
 type Request = { item: Slot; cmd: EnrollmentCommand };
+export type Recovery = {
+  pending?: Request;
+  setPending: (value?: Request) => void;
+};
 type Check = { request: Request; button: HTMLButtonElement };
 
 async function verify(item: Slot, signal: AbortSignal) {
@@ -88,25 +93,47 @@ function Confirmation({
     </dialog>
   );
 }
-export function useScheduleExit(reload: () => void) {
+export function useScheduleExit(
+  reload: () => void,
+  { pending, setPending }: Recovery,
+) {
+  const { key } = useLocation();
   const { refresh } = useAccount();
   const [check, setCheck] = useState<Check>();
-  const [pending, setPending] = useState<Request>();
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
-  const active = useRef<AbortController | null>(null);
+  const active = useRef<{
+    controller: AbortController;
+    checking: boolean;
+  } | null>(null);
+  const focus = useRef(false);
   const status = useRef<HTMLDivElement>(null);
-  useEffect(() => () => active.current?.abort(), []);
+  useLayoutEffect(() => () => active.current?.controller.abort(), []);
+  useLayoutEffect(() => {
+    // 查询参数和历史记录也会切换日程。仅终止未提交的核对。
+    focus.current = false;
+    setCheck(undefined);
+    if (!active.current?.checking) return;
+    active.current.controller.abort();
+    active.current = null;
+    setBusy(false);
+  }, [key]);
   useEffect(() => {
     if (!message || busy) return;
-    const frame = requestAnimationFrame(() => status.current?.focus());
+    const frame = requestAnimationFrame(() => {
+      if (focus.current) status.current?.focus();
+    });
     return () => cancelAnimationFrame(frame);
   }, [message, busy]);
 
-  async function run(task: (signal: AbortSignal) => Promise<void>) {
+  async function run(
+    checking: boolean,
+    task: (signal: AbortSignal) => Promise<void>,
+  ) {
     if (active.current) return;
     const controller = new AbortController();
-    active.current = controller;
+    active.current = { controller, checking };
+    focus.current = true;
     const { signal } = controller;
     setBusy(true);
     setMessage('');
@@ -126,7 +153,7 @@ export function useScheduleExit(reload: () => void) {
   }
   function exit(item: Slot, button: HTMLButtonElement) {
     if (check || pending) return;
-    void run(async (signal) => {
+    void run(true, async (signal) => {
       const request = await verify(item, signal);
       if (signal.aborted) return;
       if (request) setCheck({ request, button });
@@ -138,13 +165,14 @@ export function useScheduleExit(reload: () => void) {
   }
   function save(request: Request, lookup: boolean) {
     setCheck(undefined);
-    void run(async (signal) => {
+    void run(false, async (signal) => {
+      // 已发送的命令只在本人日程和通知之间暂存，切回后可核对原号。
+      setPending(request);
       const call = lookup ? confirmEnrollment : submitEnrollment;
       const result = await call(request.item.id, request.cmd, signal);
       if (signal.aborted) return;
       if (result.state === 'pending') {
         setMessage('退出结果待确认，请核对原操作。');
-        setPending(request);
         return;
       }
       setPending(undefined);
@@ -171,7 +199,7 @@ export function useScheduleExit(reload: () => void) {
       )}
       {(busy || message || pending) && (
         <div className="week-feedback" ref={status} role="status" tabIndex={-1}>
-          {busy ? '正在核对报名…' : message}
+          {busy ? '正在核对报名…' : message || '退出结果待确认，请核对原操作。'}
           {pending && !busy && (
             <>
               <button onClick={() => save(pending, true)}>核对原操作</button>
