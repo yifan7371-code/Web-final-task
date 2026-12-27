@@ -1,7 +1,15 @@
-import { test, expect } from '@playwright/test';
+import { expect } from '@playwright/test';
+import { test } from '../nickname/fixtures.mjs';
+import { details } from '../../scripts/enrollment-checks.mjs';
+import { member } from '../../scripts/creation-checks.mjs';
 import { local, sample } from '../../scripts/account-checks.mjs';
 import {
   changed,
+  setup,
+  join,
+  leave,
+  dbState,
+  count,
   calendar,
   inbox,
   button,
@@ -84,3 +92,139 @@ test('R2-04/11/12 通知与指定周分别登录、注册回跳，修改密码�
     await other.close();
   }
 });
+
+const notices = local + '/api/me/notices',
+  schedule = local + '/api/me/schedule';
+async function orderReads(page, holdAgenda) {
+  const requests = [];
+  page.on('request', (r) => {
+    if ([schedule, notices].includes(r.url())) requests.push(r.url());
+  });
+  await page.addInitScript(
+    ({ holdAgenda, notices, schedule }) => {
+      const start = window.fetch;
+      const gate = (window.pair = {
+        waiting: Promise.withResolvers(),
+        send: Promise.withResolvers(),
+        snapshot: Promise.withResolvers(),
+        deliver: Promise.withResolvers(),
+      });
+      let firstNotice = true,
+        firstSchedule = true;
+      window.fetch = async (url, init) => {
+        const full = new URL(url, location.href).href;
+        if (full === notices && firstNotice) {
+          firstNotice = false;
+          gate.waiting.resolve();
+          await gate.send.promise;
+        }
+        const response = await start(url, init);
+        if (full === schedule && firstSchedule) {
+          firstSchedule = false;
+          gate.snapshot.resolve((await response.clone().json()).data.items[0]);
+          if (holdAgenda) await gate.deliver.promise;
+        }
+        return response;
+      };
+    },
+    { holdAgenda, notices, schedule },
+  );
+  return { requests };
+}
+async function promoteBetween(page, g, former, id, eid, db, holdAgenda, gate) {
+  const url = calendar + '?activity=' + id;
+  const card = page.locator('.week-event');
+  await page.goto(url);
+  await page.evaluate(() => window.pair.waiting.promise);
+  const first = await page.evaluate(() => window.pair.snapshot.promise);
+  expect([first.status, first.position, first.enrollmentId === eid]).toEqual([
+    'waitlisted',
+    1,
+    true,
+  ]);
+  if (!holdAgenda) {
+    await expect(card).toBeFocused();
+    await expect(card).toContainText('候补第 1 位');
+    await button(page, '上一周').focus();
+  } else await expect(page.getByText('正在读取日程…')).toBeVisible();
+  await page.evaluate(() => {
+    window.changes = [];
+    for (const type of ['focus', 'visibilitychange'])
+      window.addEventListener(type, () => window.changes.push(type));
+  });
+  await leave(former, id);
+  expect(dbState(db, eid)).toBe('enrolled');
+  expect(count(db, g.uid)).toBe(1);
+  const fresh = page.waitForResponse((r) => r.url() === notices && r.ok());
+  expect(gate.requests.filter((r) => r === notices)).toHaveLength(0);
+  await page.evaluate(() => window.pair.send.resolve());
+  const reply = (await (await fresh).json()).data;
+  expect(reply.items[0].kind).toBe('waitlist_promoted');
+  await expect(page.locator('.member-badge')).toHaveText('1');
+  if (holdAgenda) await expect(page.getByText('正在读取日程…')).toBeVisible();
+  await page.evaluate(() => window.pair.deliver.resolve());
+  await expect(card).toBeVisible();
+  const repeat = page.waitForResponse((r) => r.url() === notices && r.ok());
+  await expect.soft(card).toContainText('已报名');
+  await repeat;
+  await expect(page).toHaveURL(url);
+  const reads = gate.requests.filter((x) => x === schedule).length;
+  const stayed = await page.evaluate(
+    () => !document.hidden && window.changes.length === 0,
+  );
+  console.log(
+    'first pair heldAgenda, unread, card, schedule GET, stayed',
+    holdAgenda,
+    reply.unreadCount,
+    await card.locator('.week-status').textContent(),
+    reads,
+    stayed,
+  );
+  expect([reads, stayed]).toEqual([2, true]);
+  await expect(card).toContainText('已报名');
+  if (holdAgenda) await expect(card).toBeFocused();
+  else await expect(button(page, '上一周')).toBeFocused();
+}
+async function checkRejoin(page, g, former, id, gate) {
+  await g.me('PATCH', 'me/notices', 200, {});
+  await leave(g.me, id);
+  await join(former, id, (await details(former, id)).rev);
+  await join(g.me, id, (await details(g.me, id)).rev, true);
+  const before = gate.requests.filter((x) => x === schedule).length;
+  const fresh = page.waitForResponse((r) => r.url() === notices && r.ok());
+  await page.reload();
+  await page.evaluate(() => {
+    window.pair.send.resolve();
+    window.pair.deliver.resolve();
+  });
+  expect((await (await fresh).json()).data.items[0].read).toBe(true);
+  await expect(page.locator('.week-event')).toBeFocused();
+  await expect(page.locator('.week-event')).toContainText('候补第 1 位');
+  await expect(page.locator('.member-badge')).toHaveCount(0);
+  await page.waitForLoadState('networkidle');
+  expect(gate.requests.filter((x) => x === schedule).length - before).toBe(1);
+}
+for (const held of [false, true]) {
+  test(
+    'R2-05/10 初次通知先暂停发送，真实递补后' +
+      (held ? '先显示角标再释放较早取得的日程' : '先显示候补再取得转正通知') +
+      '，历史重报只读一次',
+    async ({ context, page, db }) => {
+      const g = await setup(context),
+        former = await member(local);
+      const id = await g.event('天文交流会', 1, 15);
+      await join(former, id);
+      const eid = await join(g.me, id, 2, true);
+      const gate = await orderReads(page, held);
+      try {
+        await promoteBetween(page, g, former, id, eid, db, held, gate);
+      } finally {
+        await page.evaluate(() => {
+          window.pair.send.resolve();
+          window.pair.deliver.resolve();
+        });
+      }
+      await checkRejoin(page, g, former, id, gate);
+    },
+  );
+}
