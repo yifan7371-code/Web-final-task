@@ -42,6 +42,7 @@ function failure(e: unknown, session: () => void): Snapshot {
 function channelSession(
   update: (value: Snapshot) => void,
   session: () => void,
+  data: Inbox | undefined,
 ) {
   const channel =
     typeof BroadcastChannel === 'function'
@@ -50,7 +51,6 @@ function channelSession(
   let active: AbortController | undefined;
   let disposed = false,
     writing = false;
-  let data: Inbox | undefined;
   function start() {
     active?.abort();
     active = new AbortController();
@@ -139,19 +139,21 @@ export function NoticeProvider({ children }: { children: ReactNode }) {
   const inbox = pathname === '/schedule' && search === '?view=inbox';
   const [box, set] = useState<Snapshot & { owner?: string }>(initial);
   const controller = useRef<Controls | null>(null);
+  const last = useRef<{ owner: string; data?: Inbox }>();
   useLayoutEffect(() => {
     if (!owner) {
+      last.current = undefined;
       set(initial);
       return;
     }
+    // 路由切换时，界面与新控制器接续同一账号的同一份已校验列表。
     const api = channelSession(
-      (value) =>
-        set((old) => {
-          if (value.loading && !value.data && old.owner === owner)
-            return { ...value, owner, data: old.data };
-          return { ...value, owner };
-        }),
+      (value) => {
+        last.current = { owner, data: value.data };
+        set({ ...value, owner });
+      },
       refresh,
+      last.current?.owner === owner ? last.current.data : undefined,
     );
     controller.current = api;
     return () => {
