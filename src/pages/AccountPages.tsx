@@ -189,7 +189,7 @@ function accessDestination(params: URLSearchParams) {
   const origin = params.get('next');
   const next =
     origin &&
-    /^\/(?:schedule|organizer(?:\/new|\/[a-zA-Z0-9][a-zA-Z0-9_-]*(?:\/(?:edit|scan|report))?)?)$/.test(
+    /^\/organizer(?:\/new|\/[a-zA-Z0-9][a-zA-Z0-9_-]*(?:\/(?:edit|scan|report))?)?$/.test(
       origin,
     )
       ? origin
@@ -258,12 +258,19 @@ function PersonalEntries() {
           </button>
         ))}
       </div>
-      {selected === '发起管理' ? (
+      {selected === '我的活动' ? (
+        <div className="control-group">
+          <Link to="/schedule">查看我的日程</Link>
+          <Link to="/records">报名历史</Link>
+        </div>
+      ) : selected === '到场足迹' ? (
+        <Link to="/records?view=visits">查看到场足迹</Link>
+      ) : selected === '消息' ? (
+        <Link to="/schedule?view=inbox">查看站内通知</Link>
+      ) : selected === '发起管理' ? (
         <HostedActivities />
       ) : selected === '收藏' ? (
         <Link to="/?view=bookmarks">查看我的收藏</Link>
-      ) : selected === '我的活动' ? (
-        <Link to="/schedule">查看我的日程</Link>
       ) : (
         <p role="status">
           {selected}暂未开放。<Link to="/">浏览活动大厅</Link>

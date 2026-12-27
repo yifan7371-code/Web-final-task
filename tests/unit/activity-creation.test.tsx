@@ -201,7 +201,9 @@ test('离开发起摘要后旧响应不能覆盖当前栏目', async () => {
     expect(fetcher.mock.calls[0][1].signal.aborted).toBe(true);
     await act(async () => release(Response.json({ ok: true, data: [item] })));
     expect(node.textContent).not.toContain(item.title);
-    expect(node.textContent).toContain('消息暂未开放');
+    expect(
+      node.querySelector('a[href="/schedule?view=inbox"]')?.textContent,
+    ).toBe('查看站内通知');
   } finally {
     await close();
   }

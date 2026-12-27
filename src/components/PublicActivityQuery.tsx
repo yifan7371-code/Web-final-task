@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useAccount } from '@/context/AccountContext';
+import { scheduleLink } from '@/domain/participantWeek';
 import { isActivityId } from '@/domain/validators';
 import { ApiError, getActivity } from '@/services/httpApi';
 import type { PublicActivity } from '@/types/publicActivity';
@@ -77,11 +78,21 @@ function ActivitySummary({
           </span>
         </div>
         {account && a.participation.status && (
-          <p>
-            {a.participation.status === 'enrolled'
-              ? '本人已报名'
-              : '本人候补第 ' + a.participation.position + ' 位'}
-          </p>
+          <div className="control-group">
+            <p>
+              {a.participation.status === 'enrolled'
+                ? '本人已报名'
+                : '本人候补第 ' + a.participation.position + ' 位'}
+            </p>
+            <Link className="page-link" to={scheduleLink(a.id)}>
+              查看举办周日程
+            </Link>
+            {a.participation.status === 'enrolled' && (
+              <Link className="page-link" to={'/tickets/' + a.id}>
+                查看活动票
+              </Link>
+            )}
+          </div>
         )}
         {a.status !== 'cancelled' && actions}
         <p className="public-reference">

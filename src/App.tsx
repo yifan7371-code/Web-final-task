@@ -1,3 +1,5 @@
+import { ParticipantTickets } from '@/pages/ParticipantTickets';
+import { ParticipantSchedule } from '@/pages/ParticipantSchedule';
 import { useEffect, useRef } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { AppHeader } from '@/components/AppHeader';
@@ -114,7 +116,9 @@ function AppLayout({ title }: AppProps) {
                   </ManageRoute>
                 }
               />
-              <Route path="/schedule" element={<Discovery schedule />} />
+              <Route path="/schedule" element={<ParticipantSchedule />} />
+              <Route path="/tickets/:eid" element={<ParticipantTickets />} />
+              <Route path="/records" element={<ParticipantTickets />} />
             </Route>
             <Route path="/activities/:id" element={<PublicActivityQuery />} />
             <Route path="/login" element={<AccessPage />} />

@@ -172,6 +172,13 @@
   gap: 0.39rem;
   flex: 1;
 }
+.campus .event-week {
+  color: var(--jade);
+  font-size: 0.81rem;
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
 .event-info h2 {
   font-size: 1.21rem;
   margin: 0.06rem 0 0.18rem;

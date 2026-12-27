@@ -1,3 +1,5 @@
+import { useEffect, useState } from 'react';
+import { participantApi } from '@/services/participantSchedule';
 import { Link, NavLink, Navigate, Outlet, useLocation } from 'react-router-dom';
 import {
   CalendarDays,
@@ -17,13 +19,43 @@ const sections = [
   ['/me', '个人中心', UserRound],
 ] as const;
 
+function UnreadCount({ id }: { id: string }) {
+  const [count, setCount] = useState(0);
+  useEffect(() => {
+    const c = new AbortController();
+    participantApi.inbox
+      ?.count(id, c.signal)
+      .then((value) => {
+        if (!c.signal.aborted) setCount(value);
+      })
+      .catch(() => {
+        // 未读数不可用时保留日程入口。
+        if (!c.signal.aborted) setCount(0);
+      });
+    return () => c.abort();
+  }, [id]);
+  return count > 0 ? (
+    <span className="campus-unread" aria-label={count + ' 条未读通知'}>
+      {count > 99 ? '99+' : count}
+    </span>
+  ) : null;
+}
+
 function Navigation() {
+  const { account } = useAccount();
+  const { pathname } = useLocation();
   return (
     <nav aria-label="主导航" className="campus-nav">
       {sections.map(([path, title, Icon]) => (
         <NavLink key={path} to={path} end={path === '/'}>
           <Icon size={19} aria-hidden="true" />
           {title}
+          {path === '/schedule' &&
+            account &&
+            pathname !== path &&
+            participantApi.inbox && (
+              <UnreadCount key={account.id + pathname} id={account.id} />
+            )}
         </NavLink>
       ))}
     </nav>
