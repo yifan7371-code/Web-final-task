@@ -1,0 +1,242 @@
+.campus .back-link {
+  justify-self: start;
+  text-decoration: none;
+  min-height: 1.5rem;
+}
+.host-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.8rem;
+}
+.campus .host-card {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 1rem;
+  color: var(--color-text);
+  padding: 1.25rem;
+}
+.host-card .c-stack,
+.manage-title.c-stack {
+  gap: 0.36rem;
+}
+.host-card p {
+  font-size: 0.91rem;
+}
+.campus .host-card:hover {
+  border-color: var(--jade);
+  text-decoration: none;
+}
+.host-date {
+  display: grid;
+  place-items: center;
+  border-radius: 0.92rem;
+  background: #e3f4ed;
+  color: var(--jade);
+  width: 3rem;
+  height: 3rem;
+}
+.editor-layout,
+.manage-columns {
+  display: grid;
+  align-items: start;
+  grid-template-columns: minmax(0, 1.95fr) minmax(17rem, 1fr);
+  gap: 1.25rem;
+}
+.host-editor fieldset {
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+  border: 0;
+}
+.host-editor h2 small {
+  font-size: 0.82rem;
+  color: var(--color-muted);
+  font-weight: 500;
+}
+.host-editor .field + h2 {
+  padding-top: 1.1rem;
+  border-top: 1px solid var(--color-border);
+}
+.editor-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.94rem;
+  align-items: start;
+}
+.editor-title {
+  grid-template-columns: minmax(0, 1.7fr) minmax(8rem, 1fr);
+}
+.signup-choice legend {
+  padding: 0;
+  margin-bottom: 0.52rem;
+  font-size: 0.94rem;
+  font-weight: 650;
+}
+.signup-choice label {
+  display: grid;
+  align-items: center;
+  grid-template-columns: auto 1fr;
+  gap: 0.35rem 0.6rem;
+  padding: 1rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.75rem;
+  font-weight: 650;
+  cursor: pointer;
+  height: 100%;
+  align-content: start;
+}
+.signup-choice label.chosen {
+  background: #edf9f1;
+  border-color: var(--jade);
+  color: var(--color-blue);
+}
+.signup-choice label small {
+  grid-column: 2;
+  color: var(--color-muted);
+  font-weight: 400;
+  font-size: 0.82rem;
+}
+.signup-choice:disabled label {
+  cursor: default;
+}
+.signup-choice p {
+  margin-top: 0.6rem;
+}
+.file-preview,
+.cover-block .detail-cover,
+.cover-task .detail-cover {
+  object-fit: contain;
+  width: 100%;
+  height: auto;
+  max-height: 15rem;
+  border-radius: 0.76rem;
+  background: #f3f7f4;
+}
+.cover-block .detail-cover {
+  aspect-ratio: 16/9;
+}
+.file-button {
+  position: relative;
+  cursor: pointer;
+  overflow: hidden;
+}
+.file-button input {
+  cursor: pointer;
+  position: absolute;
+  opacity: 0;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.file-button:focus-within {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+.cover-block .c-muted,
+.editor-submit p {
+  line-height: 1.55;
+}
+.editor-submit {
+  padding: 1rem 1.4rem;
+}
+.editor-submit .c-btn {
+  min-width: 9rem;
+}
+.editor-submit p {
+  flex: 1 1 15rem;
+}
+.change-before,
+.change-after {
+  padding: 1rem;
+  border-radius: 0.75rem;
+  background: #f4f6f4;
+  font-size: 0.94rem;
+}
+.change-after {
+  background: #e8f8ef;
+}
+.publication {
+  max-width: 37rem;
+  width: 100%;
+  margin: 1.25rem auto;
+}
+.publication h1 {
+  color: var(--jade);
+}
+.publication h1:focus {
+  outline: none;
+}
+.publication .badge {
+  justify-self: start;
+}
+.share-poster {
+  width: auto;
+  max-height: 54dvh;
+  margin: auto;
+}
+.roster-lines {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.roster-lines > li {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.48rem 0.9rem;
+  padding: 1rem 0;
+  border-top: 1px solid var(--color-border);
+}
+.roster-person {
+  display: grid;
+  gap: 0.2rem;
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+.roster-lines .c-muted {
+  font-size: 0.82rem;
+}
+.campus .field [aria-invalid='true'] {
+  border-color: #a7352d;
+}
+@media (max-width: 54rem) {
+  .editor-layout,
+  .manage-columns {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+  }
+  .cover-block .detail-cover {
+    max-height: 10rem;
+  }
+  .host-card .host-date {
+    display: none;
+  }
+  .campus .host-card {
+    grid-template-columns: 1fr auto;
+    padding: 1rem;
+  }
+}
+@media (max-width: 39rem) {
+  .host-editor .editor-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .editor-submit {
+    padding: 1rem;
+  }
+  .editor-submit .c-btn {
+    width: 100%;
+  }
+  .editor-row:has(input[name='capacity']) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .manage-columns .c-btn {
+    font-size: 0.86rem;
+    padding: 0.51rem 0.72rem;
+  }
+  .campus .field input[type='datetime-local'] {
+    appearance: none;
+  }
+}

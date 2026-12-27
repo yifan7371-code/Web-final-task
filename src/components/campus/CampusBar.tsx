@@ -62,12 +62,14 @@ export function CampusBar() {
               </Link>
             </>
           )}
-          {account && pathname !== '/organizer/new' && (
-            <Link className="c-btn solid" to="/organizer/new">
-              <Plus size={17} aria-hidden="true" />
-              发布活动
-            </Link>
-          )}
+          {account &&
+            pathname !== '/organizer' &&
+            pathname !== '/organizer/new' && (
+              <Link className="c-btn solid" to="/organizer/new">
+                <Plus size={17} aria-hidden="true" />
+                发布活动
+              </Link>
+            )}
         </div>
       </div>
     </header>

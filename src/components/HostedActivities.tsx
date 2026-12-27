@@ -63,7 +63,9 @@ export function HostedActivities() {
           ))}
         </ul>
       )}
-      <p>发布、编辑和名单管理页面暂未开放。</p>
+      <Link className="c-btn" to="/organizer">
+        进入发起管理
+      </Link>
     </div>
   );
 }

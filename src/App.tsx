@@ -15,6 +15,10 @@ import { NotFoundPage } from '@/pages/NotFoundPage';
 import { OrganizerPage } from '@/pages/OrganizerPage';
 import { SchedulePage } from '@/pages/SchedulePage';
 
+import { HostedList, ManageRoute } from '@/pages/hosting/Management';
+import { Editor } from '@/pages/hosting/Editor';
+import { Overview } from '@/pages/hosting/Overview';
+
 const shared = import.meta.env.VITE_API_MODE === 'http';
 
 interface AppProps {
@@ -72,6 +76,26 @@ function AppLayout({ title }: AppProps) {
           <Routes>
             <Route path="/" element={<Discovery />} />
             <Route element={<MemberOnly />}>
+              <Route path="/organizer" element={<HostedList />} />
+              <Route path="/organizer/new" element={<Editor />} />
+              <Route
+                path="/organizer/:id"
+                element={
+                  <ManageRoute>
+                    {(snapshot, reload) => (
+                      <Overview snapshot={snapshot} reload={reload} />
+                    )}
+                  </ManageRoute>
+                }
+              />
+              <Route
+                path="/organizer/:id/edit"
+                element={
+                  <ManageRoute>
+                    {({ activity }) => <Editor original={activity} />}
+                  </ManageRoute>
+                }
+              />
               <Route path="/schedule" element={<Discovery schedule />} />
             </Route>
             <Route path="/activities/:id" element={<PublicActivityQuery />} />

@@ -177,7 +177,10 @@ test('个人中心真实请求失败可重试，未发布时不生成示例活�
       node.querySelector('.hosted-activities a')?.getAttribute('href'),
     ).toBe(saved.detailPath);
     expect(node.textContent).toContain('无需签到');
-    expect(node.textContent).toContain('名单管理页面暂未开放');
+    expect(
+      node.querySelector('.hosted-activities a[href="/organizer"]')
+        ?.textContent,
+    ).toBe('进入发起管理');
   } finally {
     await close();
   }

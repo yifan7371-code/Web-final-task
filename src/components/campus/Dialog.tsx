@@ -1,4 +1,10 @@
-import { useEffect, useId, useRef, type ReactNode } from 'react';
+import {
+  useEffect,
+  useId,
+  useRef,
+  type ReactNode,
+  type RefObject,
+} from 'react';
 import { X } from 'lucide-react';
 
 export function Dialog({
@@ -6,24 +12,26 @@ export function Dialog({
   children,
   close,
   locked = false,
+  returnTo,
 }: {
   title: string;
   children: ReactNode;
   close: () => void;
   locked?: boolean;
+  returnTo?: RefObject<HTMLElement>;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const id = useId();
   useEffect(() => {
     const element = ref.current!;
-    const opener = document.activeElement;
+    const opener = returnTo?.current ?? document.activeElement;
     element.showModal();
     return () => {
       element.close();
       if (opener instanceof HTMLElement && opener.isConnected)
         opener.focus({ preventScroll: true });
     };
-  }, []);
+  }, [returnTo]);
   return (
     <dialog
       ref={ref}

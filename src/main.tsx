@@ -13,6 +13,7 @@ import '@/styles/public-query.css';
 import '@/styles/account.css';
 import '@/styles/campus.css';
 import '@/styles/discovery.css';
+import '@/styles/hosting.css';
 
 const root = document.getElementById('root');
 
