@@ -16,7 +16,7 @@ import { OrganizerPage } from '@/pages/OrganizerPage';
 import { SchedulePage } from '@/pages/SchedulePage';
 
 import { HostedList, ManageRoute } from '@/pages/hosting/Management';
-import { Editor } from '@/pages/hosting/Editor';
+import { Editor } from '@/pages/hosting/Editor.jsx';
 import { CheckIn } from '@/pages/hosting/CheckIn';
 import { Report } from '@/pages/hosting/Report';
 import { Overview } from '@/pages/hosting/Overview';
