@@ -95,11 +95,13 @@ function verifyTarget(request: Request, id: string, key?: string) {
   if (forbidden.some((h) => request.headers.has(h)))
     invalid('身份只由当前会话确定。');
 }
-function failure(e: unknown) {
-  // 仅识别 0008 的具体约束，其他数据库异常仍走原有 503。
+function failure(e: unknown, rescheduling: boolean) {
+  // 只匹配改期时 0008 触发器的完整 D1 错误，其他存储故障保留 503。
   if (
+    rescheduling &&
     e instanceof Error &&
-    e.message.includes('active_checkin_blocks_reschedule')
+    e.message ===
+      'D1_ERROR: active_checkin_blocks_reschedule: SQLITE_CONSTRAINT (extended: SQLITE_CONSTRAINT_TRIGGER)'
   )
     e = new AuthError(
       409,
@@ -144,6 +146,7 @@ export async function organizerRoute(
   const route = routeFor(path, request.method);
   if (!route) return null;
   const { id, kind, key, method } = route;
+  let rescheduling = false;
   try {
     if (method !== request.method)
       throw new AuthError(405, 'METHOD_NOT_ALLOWED', '请求方法不符。');
@@ -188,12 +191,20 @@ export async function organizerRoute(
         const event = owned(state, id, actor);
         // 先核对本人的原成功回执，旧操作重放不会把已改期或取消的场次改回去。
         if (state.saved) return receipt(state, id, actor, cmd.requestId, hash);
-        return manageEvent(state, event, cmd, hash);
+        const plan = manageEvent(state, event, cmd, hash);
+        const next = plan.management?.event;
+        if (!next) throw new Error();
+        rescheduling =
+          cmd.operation === 'edit' &&
+          event.checkInEnabled === 1 &&
+          (next.startTime !== event.startTime ||
+            next.endTime !== event.endTime);
+        return plan;
       },
       clock,
       true,
     );
   } catch (error) {
-    return failure(error);
+    return failure(error, rescheduling);
   }
 }
