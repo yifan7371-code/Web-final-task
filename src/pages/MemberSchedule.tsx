@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   Bell,
   CalendarDays,
@@ -18,14 +18,11 @@ import {
   monday,
   focusItem,
   parseSchedule,
-  scheduleLink,
   shortDate,
   range,
   time,
   weekAllowed,
 } from '@/domain/participantWeek';
-import { isActivityId } from '@/domain/validators';
-import { useAccount } from '@/context/AccountContext';
 import { stamp } from '@/components/campus/helpers';
 import { QueryNotice } from '@/components/RequestControls';
 import { MemberInbox } from '@/components/MemberInbox';
@@ -35,18 +32,6 @@ import type { Agenda, Slot } from '@/services/memberApi';
 
 type Target = ReturnType<typeof parseSchedule>;
 const weekdays = ['周一', '周二', '周三', '周四', '周五', '周六', '周日'];
-export function DetailWeekLink() {
-  const { id } = useParams();
-  const { account } = useAccount();
-  if (!account || !isActivityId(id)) return null;
-  return (
-    <Link className="week-detail-link" to={scheduleLink(id)}>
-      <CalendarDays size={17} aria-hidden="true" />
-      查看举办周日程
-    </Link>
-  );
-}
-
 function sliceTime(s: Slot, date: number) {
   const from = s.startTime < date ? '接上日' : time(s.startTime);
   const until = s.endTime > date + day ? '至次日' : time(s.endTime);
@@ -109,6 +94,11 @@ function Card({ s, date, target, today, actions, start }: CardProps) {
       </div>
       {s.cancelReason && <p>取消原因：{s.cancelReason}</p>}
       <Reminder s={s} />
+      {first && s.status === 'enrolled' && (
+        <Link className="week-ticket" to={'/tickets/' + s.id}>
+          查看活动票
+        </Link>
+      )}
       <div className="week-actions">
         <Link to={'/activities/' + s.id}>详情</Link>
         {first && current(s) && today < s.startTime && (

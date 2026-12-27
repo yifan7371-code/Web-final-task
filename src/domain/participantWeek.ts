@@ -46,12 +46,9 @@ export function focusItem(items: Slot[], id: string) {
     same.at(-1)
   );
 }
-export function weeklyItems(
-  items: Slot[],
-  start: number,
-  waiting: boolean,
-  cancelled: boolean,
-) {
+export function weeklyItems<
+  T extends Pick<Slot, 'startTime' | 'endTime' | 'status'>,
+>(items: T[], start: number, waiting: boolean, cancelled: boolean) {
   const visible = items
     .filter((a) => {
       if (a.status === 'waitlisted') return waiting;

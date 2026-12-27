@@ -1,3 +1,4 @@
+import { ParticipantTickets } from '@/pages/ParticipantTickets';
 import { useEffect, useRef } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { AppHeader } from '@/components/AppHeader';
@@ -7,7 +8,7 @@ import { AccessPage, ProfilePage } from '@/pages/AccountPages';
 import { PublicActivityQuery } from '@/components/PublicActivityQuery';
 import { CampusBar, MemberOnly } from '@/components/campus/CampusBar';
 import { ScheduleRecovery } from '@/components/ScheduleExit';
-import { DetailWeekLink, MemberSchedule } from '@/pages/MemberSchedule';
+import { MemberSchedule } from '@/pages/MemberSchedule';
 import { Discovery } from '@/pages/discovery/Discovery';
 import { SessionProvider } from '@/context/SessionContext';
 import { StoreProvider } from '@/context/StoreContext';
@@ -21,7 +22,6 @@ import { SchedulePage } from '@/pages/SchedulePage';
 import { HostedList, ManageRoute } from '@/pages/hosting/Management';
 import { Editor } from '@/pages/hosting/Editor.jsx';
 import { CheckIn } from '@/pages/hosting/CheckIn';
-import { Report } from '@/pages/hosting/Report';
 import { Overview } from '@/pages/hosting/Overview';
 
 const shared = import.meta.env.VITE_API_MODE === 'http';
@@ -104,21 +104,14 @@ function AppLayout({ title }: AppProps) {
                 }
               />
               <Route
-                path="/organizer/:id/scan"
+                path="/organizer/:id/checkin"
                 element={
                   <ManageRoute>
                     {(snapshot) => <CheckIn snapshot={snapshot} />}
                   </ManageRoute>
                 }
               />
-              <Route
-                path="/organizer/:id/report"
-                element={
-                  <ManageRoute>
-                    {(snapshot) => <Report snapshot={snapshot} />}
-                  </ManageRoute>
-                }
-              />
+              <Route path="/tickets/:eid" element={<ParticipantTickets />} />
             </Route>
             <Route
               element={
@@ -129,15 +122,7 @@ function AppLayout({ title }: AppProps) {
             >
               <Route path="/schedule" element={<MemberSchedule />} />
             </Route>
-            <Route
-              path="/activities/:id"
-              element={
-                <div className="week-detail">
-                  <DetailWeekLink />
-                  <PublicActivityQuery />
-                </div>
-              }
-            />
+            <Route path="/activities/:id" element={<PublicActivityQuery />} />
             <Route path="/login" element={<AccessPage />} />
             <Route path="/register" element={<AccessPage register />} />
             <Route path="/me" element={<ProfilePage />} />

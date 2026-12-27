@@ -172,6 +172,13 @@
   gap: 0.39rem;
   flex: 1;
 }
+.campus .event-week {
+  color: var(--jade);
+  font-size: 0.81rem;
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
 .event-info h2 {
   font-size: 1.21rem;
   margin: 0.06rem 0 0.18rem;
@@ -486,20 +493,46 @@
   }
 }
 @media (min-width: 64rem) {
-  .discovery > .hall-results .event-grid:has(> :nth-child(2):last-child) {
+  .hall-list .event-grid:has(> :nth-child(2):last-child) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .discovery
-    > .hall-results
+  /* 宽卡片保留内置插画的主体，用户上传的照片沿用原有裁切。 */
+  .hall-list .event-grid:has(> :nth-child(2):last-child) .event-picture {
+    overflow: hidden;
+  }
+  .hall-list
     .event-grid:has(> :nth-child(2):last-child)
     .event-picture
-    img[src*='/covers/'] {
+    img[src^='/covers/'] {
+    display: block;
+    margin-inline: auto;
+    width: auto;
     object-fit: contain;
+    transform: scale(1.4);
+    mask-image: linear-gradient(
+      to right,
+      transparent,
+      #000 19%,
+      #000 81%,
+      transparent
+    );
   }
   .event-picture:has(img[src$='/lecture.svg']) {
     background: #d8dff2;
   }
   .event-picture:has(img[src$='/sports.svg']) {
     background: #d6e9ee;
+  }
+  .event-picture:has(img[src$='/club.svg']) {
+    background: #d8e8ea;
+  }
+  .event-picture:has(img[src$='/tech.svg']) {
+    background: #d9e3f4;
+  }
+  .event-picture:has(img[src$='/volunteer.svg']) {
+    background: #dceae3;
+  }
+  .event-picture:has(img[src$='/default.svg']) {
+    background: #d6e5f4;
   }
 }

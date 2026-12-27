@@ -1,5 +1,4 @@
-import QRCodeWriter from '@zxing/library/esm/core/qrcode/QRCodeWriter';
-import BarcodeFormat from '@zxing/library/esm/core/BarcodeFormat';
+import { shareCode } from './shareCode';
 import { stamp } from '@/components/campus/helpers';
 import type { PublicActivity } from '@/types/publicActivity';
 
@@ -10,21 +9,25 @@ export function drawCode(
   y: number,
   edge: number,
 ) {
-  const qr = new QRCodeWriter().encode(
-    value,
-    BarcodeFormat.QR_CODE,
-    edge,
-    edge,
-    new Map(),
-  );
+  const qr = shareCode(value);
+  if (!qr) return false;
+  const unit = Math.floor(edge / (qr.length + 8));
+  const border = Math.floor((edge - unit * qr.length) / 2);
   context.fillStyle = '#fff';
   context.fillRect(x, y, edge, edge);
   context.fillStyle = '#082e2c';
-  for (let row = 0; row < qr.getHeight(); row++) {
-    for (let col = 0; col < qr.getWidth(); col++) {
-      if (qr.get(col, row)) context.fillRect(x + col, y + row, 1, 1);
-    }
-  }
+  qr.forEach((row, r) =>
+    row.forEach((dark, c) => {
+      if (dark)
+        context.fillRect(
+          x + border + c * unit,
+          y + border + r * unit,
+          unit,
+          unit,
+        );
+    }),
+  );
+  return true;
 }
 function caption(
   ctx: CanvasRenderingContext2D,
@@ -53,6 +56,12 @@ async function cover(ctx: CanvasRenderingContext2D, a: PublicActivity) {
   img.src = a.coverUrl ?? '/covers/' + a.category + '.svg';
   try {
     await img.decode();
+    // 内置 SVG 只有 640×360 的 viewBox。部分浏览器按 300×150 计算
+    // 自然尺寸，用源像素裁剪会只剩左上角。直接把整幅绘入目标矩形。
+    if (!a.coverUrl) {
+      ctx.drawImage(img, 0, (340 - 405) / 2, 720, 405);
+      return;
+    }
     const scale = Math.max(720 / img.naturalWidth, 340 / img.naturalHeight);
     const w = 720 / scale,
       h = 340 / scale;
@@ -88,7 +97,8 @@ export async function poster(a: PublicActivity, link: string) {
   ctx.fillStyle = '#006954';
   ctx.font = 'bold 23px sans-serif';
   ctx.fillText(
-    '荔园活动站     /     ' + (a.checkInEnabled ? '现场扫码签到' : '无需签到'),
+    '荔园活动站     /     ' +
+      (a.checkInEnabled ? '现场 6 位签到码' : '无需签到'),
     55,
     401,
   );
@@ -101,7 +111,14 @@ export async function poster(a: PublicActivity, link: string) {
   caption(ctx, a.location, 621, 1);
   ctx.fillStyle = '#e5f4ee';
   ctx.fillRect(0, 675, 720, 275);
-  drawCode(ctx, link, 442, 691, 242);
+  if (!drawCode(ctx, link, 442, 691, 242)) {
+    ctx.fillStyle = '#005e4c';
+    ctx.font = '18px monospace';
+    if (link.length > 300) throw new Error('地址过长，请复制活动链接分享。');
+    for (let i = 0; i < link.length; i += 50)
+      ctx.fillText(link.slice(i, i + 50), 55, 724 + (i / 50) * 34);
+    return canvas.toDataURL('image/png');
+  }
   ctx.fillStyle = '#005e4c';
   ctx.font = 'bold 33px sans-serif';
   ctx.fillText('扫码查看活动', 55, 803);

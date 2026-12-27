@@ -1,4 +1,4 @@
-import { useCallback } from 'react';
+import { useCallback, useEffect } from 'react';
 import { useAccount } from '@/context/AccountContext';
 import { useJob, useQuery } from '@/components/campus/helpers';
 import { isActivityId } from '@/domain/validators';
@@ -9,7 +9,7 @@ const base = '/api/me/bookmarks';
 const validList = (v: unknown): v is string[] =>
   Array.isArray(v) && v.every(isActivityId) && v.length === new Set(v).size;
 
-// FR-34 的地址按 02 表 16。响应校验集中在此，待 A3 补齐后与公共声明对照。
+// FR-25。大厅与详情共用相同的用户收藏接口，成功和丢回包都按服务器重读。
 export function useBookmarks() {
   const { account } = useAccount();
   const read = useCallback(
@@ -21,8 +21,16 @@ export function useBookmarks() {
   );
   const { data, reload, loading, error } = useQuery(read);
   const job = useJob();
+  useEffect(() => {
+    const sync = () => {
+      if (!document.hidden && account && !job.busy) reload();
+    };
+    document.addEventListener('visibilitychange', sync);
+    return () => document.removeEventListener('visibilitychange', sync);
+  }, [account, job.busy, reload]);
   function toggle(id: string) {
-    if (!account || !data || loading || error || !isActivityId(id)) return;
+    if (!account || !data || loading || job.busy || error || !isActivityId(id))
+      return;
     const bookmarked = !data.includes(id);
     void job.run(async (signal) => {
       try {

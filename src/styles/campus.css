@@ -105,6 +105,16 @@
   position: relative;
   white-space: nowrap;
 }
+.campus-unread {
+  position: absolute;
+  right: -0.6rem;
+  top: 0.45rem;
+  border-radius: 1rem;
+  padding-inline: 0.35rem;
+  color: white;
+  font: 700 0.7rem/1.15rem system-ui;
+  background: #993e11;
+}
 .campus-nav a:is(.active, :hover) {
   color: var(--jade);
 }

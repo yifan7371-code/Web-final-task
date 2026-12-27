@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from '../e2e/browser.ts';
 import { register } from './browser-client.mjs';
 import { device, local, sample } from '../../scripts/account-checks.mjs';
 import { member } from '../../scripts/creation-checks.mjs';
@@ -19,7 +19,7 @@ test('访客在两种活动详情先看到签到方式，登录后回到原活�
   await expect(article(page)).toContainText('无需签到');
   await expect(button(page, '报名')).toBeDisabled();
   await enter(page, 'campus-lecture');
-  await expect(article(page)).toContainText('现场扫码签到');
+  await expect(article(page)).toContainText('现场 6 位签到码');
   const login = article(page).getByRole('link', { name: '登录后报名' });
   await expect(login).toBeVisible();
   await login.click();

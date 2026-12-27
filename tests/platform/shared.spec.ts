@@ -20,11 +20,24 @@ async function inspect(page: Page, size: string) {
   );
   await expect(page.getByRole('link', { name: '发布活动' })).toHaveCount(0);
   await expect(page.getByRole('article')).toHaveCount(2);
+  if (size === 'desktop') {
+    const layout = await page.locator('.event-grid').evaluate((grid) => {
+      const [first, last] = Array.from(grid.children, (card) =>
+        card.getBoundingClientRect(),
+      );
+      return {
+        offset: Math.abs(last.top - first.top),
+        gap: Math.abs(grid.getBoundingClientRect().right - last.right),
+      };
+    });
+    expect(layout.offset).toBeLessThan(1);
+    expect(layout.gap).toBeLessThan(1);
+  }
   await expect(page.getByRole('article', { name: ball })).toContainText(
     '无需签到',
   );
   await expect(page.getByRole('article', { name: lecture })).toContainText(
-    '现场扫码签到',
+    '现场 6 位签到码',
   );
   await expect(page.getByRole('article', { name: ball })).toContainText(
     '余位 8',

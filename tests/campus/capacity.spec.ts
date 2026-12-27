@@ -12,7 +12,7 @@ import {
   unique,
 } from './fixtures';
 
-test('T08 本地共享库：带图发布，两账号同时抢一席，主动候补、退出递补与名单同步', async ({
+test('T04 本地共享库：带图发布，两账号同时抢一席，主动候补、退出递补与名单同步', async ({
   page,
   browser,
 }) => {
@@ -20,7 +20,7 @@ test('T08 本地共享库：带图发布，两账号同时抢一席，主动候�
   await register(page, '课程发起人');
   await activityForm(page, title, true, 48);
   await field(page, 'capacity').fill('1');
-  await field(page, 'waitlistLimit').fill('1');
+  await field(page, 'waitlistLimit').fill('2');
   await field(page, 'cover').setInputFiles(await samplePicture(page));
   const url = await finish(page);
   await expect(page.getByText('封面已上传并核对')).toBeVisible();
@@ -39,7 +39,7 @@ test('T08 本地共享库：带图发布，两账号同时抢一席，主动候�
           'src',
           /cover\?v=1$/,
         );
-        await expect(p.locator('article')).toContainText('现场扫码签到');
+        await expect(p.locator('article')).toContainText('现场 6 位签到码');
         await expect(button(p, '报名')).toBeEnabled();
       }),
     );
@@ -59,11 +59,21 @@ test('T08 本地共享库：带图发布，两账号同时抢一席，主动候�
       first = visitors[1 - loser];
     await expect(first.locator('article')).toContainText('本人已报名');
     await expect(button(second, '加入候补')).toBeEnabled();
-    await expect(second.locator('article')).toContainText('候补 0/1');
+    await expect(second.locator('article')).toContainText('候补 0/2');
     await button(second, '加入候补').click();
     await expect(second.locator('article')).toContainText('本人候补第 1 位');
     await button(page, '刷新名单').click();
     await expect(page.locator('.roster-lines')).toContainText('候补第 1 位');
+    const entry = page
+      .locator('.roster-lines li')
+      .filter({ hasText: names[loser] })
+      .locator('.roster-person .c-muted');
+    const registration = (await entry.innerText()).replace(/^报名编号\s*/, '');
+    expect(registration).toMatch(/^[A-Za-z0-9_-]+$/);
+    await expect(link(second, '查看活动票')).toHaveCount(0);
+    await expect(link(first, '查看活动票')).toBeVisible();
+    const originalTicket = await link(first, '查看活动票').getAttribute('href');
+    expect(originalTicket).toBe('/tickets/' + url.split('/').pop());
     await shot(page, 'queue');
     await button(first, '退出报名').click();
     await expect(first.getByRole('group', { name: '确认退出' })).toContainText(
@@ -77,7 +87,33 @@ test('T08 本地共享库：带图发布，两账号同时抢一席，主动候�
     await expect(page.locator('.roster-lines li')).toHaveCount(1);
     await expect(page.locator('.roster-lines')).toContainText(names[loser]);
     await expect(page.locator('.roster-lines')).toContainText('正式报名');
+    await expect(entry).toContainText(registration);
     await shot(page, 'promoted');
+
+    // 同一活动链接按本人资格取票。退出者失去票面，转正者沿用候补编号。
+    await first.goto(originalTicket!);
+    await expect(first.getByText('当前没有这场活动的有效报名。')).toBeVisible();
+    await expect(first.locator('.ticket-reference')).toHaveCount(0);
+    await link(second, '返回活动大厅').click();
+    const card = second.getByRole('article', { name: title, exact: true });
+    await card
+      .getByRole('link', { name: '查看日程：' + title, exact: true })
+      .click();
+    const selected = second
+      .getByRole('article', { name: title, exact: true })
+      .first();
+    await expect(selected).toBeFocused();
+    await expect(selected).toContainText('正式报名');
+    await selected.getByRole('link', { name: '查看活动票' }).click();
+    await expect(second).toHaveURL(baseURL + originalTicket);
+    await expect(second.locator('.ticket-reference')).toHaveText(registration);
+    await expect(second.locator('.participant-ticket header')).toContainText(
+      names[loser],
+    );
+    await expect(
+      second.getByRole('img', { name: '本人签到二维码' }),
+    ).toHaveCount(0);
+    await shot(second, 'promoted-ticket');
     console.log('候补递补实测', codes.join('/'), url.split('/').pop());
   } finally {
     await Promise.all(contexts.map((c) => c.close()));

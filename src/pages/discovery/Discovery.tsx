@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useSearchParams } from 'react-router-dom';
 import {
   ArrowUpRight,
@@ -17,6 +17,7 @@ import {
   useQuery,
 } from '@/components/campus/helpers';
 import { QueryNotice } from '@/components/RequestControls';
+import { scheduleLink } from '@/domain/participantWeek';
 import { timeRangesOverlap } from '@/domain/conflict';
 import { useAccount } from '@/context/AccountContext';
 import { getActivities } from '@/services/httpApi';
@@ -116,9 +117,18 @@ function EventCard({ activity: a, bookmarks, refresh, rows }: ItemProps) {
       <div className="event-info">
         <div className="c-flow">
           <span className="event-rule" data-check-in={a.checkInEnabled}>
-            {a.checkInEnabled ? '现场扫码签到' : '无需签到'}
+            {a.checkInEnabled ? '现场 6 位签到码' : '无需签到'}
           </span>
           <Status a={a} />
+          {a.participation.status && (
+            <Link
+              className="event-week"
+              to={scheduleLink(a.id)}
+              aria-label={'查看日程：' + a.title}
+            >
+              查看日程
+            </Link>
+          )}
         </div>
         <h2>
           <Link to={path}>{a.title}</Link>
@@ -161,24 +171,27 @@ function EventCard({ activity: a, bookmarks, refresh, rows }: ItemProps) {
 
 function useHallState(identity: string) {
   const [params, setParams] = useSearchParams();
-  const [stored, store] = useState(() => loadFilters(identity));
+  const [filters, store] = useState(() => loadFilters(identity));
+  const previous = useRef(filters);
   const [persisted, setPersisted] = useState(true);
   const view = params.get('view');
   const bookmarks = view === 'bookmarks';
-  const filters = {
-    ...stored,
-    map: view === 'map' || (view !== 'list' && stored.map),
-  };
+
+  // 只在地址变化时应用明确的视图。切回列表时，旧地址可能比本地状态晚一帧更新。
   useEffect(() => {
-    if (view === 'map' && !stored.map) {
-      const next = { ...stored, map: true };
-      store(next);
-      setPersisted(saveFilters(identity, next));
-    }
-  }, [view, stored, identity]);
+    if (view !== 'map' && view !== 'list') return;
+    const map = view === 'map';
+    store((current) => (current.map === map ? current : { ...current, map }));
+  }, [view]);
+
+  useEffect(() => {
+    if (filters === previous.current) return;
+    previous.current = filters;
+    setPersisted(saveFilters(identity, filters));
+  }, [identity, filters]);
+
   function change(patch: Partial<Filters>) {
     const next = { ...filters, ...patch };
-    setPersisted(saveFilters(identity, next));
     store(next);
     if (patch.map !== undefined && !bookmarks)
       setParams(next.map ? { view: 'map' } : {}, { replace: true });
@@ -192,20 +205,14 @@ function useHallState(identity: string) {
   };
 }
 
-function Browse({
-  identity,
-  schedule,
-}: {
-  identity: string;
-  schedule: boolean;
-}) {
+function Browse({ identity }: { identity: string }) {
   const hall = useHallState(identity);
   const feed = useQuery(getActivities);
   const bookmarks = useBookmarks();
   if (feed.error)
     return <QueryNotice failed message={feed.error} retry={feed.reload} />;
   if (!feed.data) return <QueryNotice message="正在读取活动…" />;
-  if (!feed.data.length && !schedule)
+  if (!feed.data.length)
     return (
       <QueryNotice
         message="暂无公开活动，稍后可重新加载。"
@@ -219,7 +226,6 @@ function Browse({
       reload={feed.reload}
       loading={feed.loading}
       bookmarks={bookmarks}
-      schedule={schedule}
     />
   );
 }
@@ -230,40 +236,24 @@ function HallResults({
   reload,
   loading,
   bookmarks,
-  schedule,
 }: {
   hall: ReturnType<typeof useHallState>;
   rows: PublicActivity[];
   reload: () => void;
   loading: boolean;
   bookmarks: ItemProps['bookmarks'];
-  schedule: boolean;
 }) {
   const { change, filters } = hall;
-  const items = rows.filter((a) =>
-    schedule
-      ? Boolean(a.participation.status)
-      : !hall.bookmarks || bookmarks.ids.includes(a.id),
-  );
-  const { eligible, results, hidden } = selectActivities(
-    items,
-    schedule ? { ...defaults, showConflict: true } : filters,
-  );
-  const map = !schedule && filters.map;
+  const items = hall.bookmarks
+    ? rows.filter((a) => bookmarks.ids.includes(a.id))
+    : rows;
+  const { eligible, results, hidden } = selectActivities(items, filters);
+  const { map } = filters;
   return (
     <section className="discovery">
-      {schedule ? (
-        <div className="c-row">
-          <h1>我的日程</h1>
-          <button className="c-btn" onClick={reload}>
-            刷新日程
-          </button>
-        </div>
-      ) : (
-        <HallFilters {...hall} items={items} reload={reload} />
-      )}
+      <HallFilters {...hall} items={items} reload={reload} />
       <HallNotices hall={hall} bookmarks={bookmarks} hidden={hidden} />
-      <div className={map ? 'map-layout' : ''}>
+      <div className={map ? 'map-layout' : 'hall-list'}>
         {map && (
           <VenueMap
             selected={filters.venue}
@@ -290,19 +280,12 @@ function HallResults({
             </div>
           ) : (
             <div className="c-panel c-stack empty-box">
-              {schedule ? (
-                <>
-                  <p>还没有已报名或候补的活动。</p>
-                  <Link to="/">发现活动</Link>
-                </>
-              ) : (
-                <EmptyResults
-                  onlySaved={hall.bookmarks}
-                  loading={bookmarks.loading}
-                  error={bookmarks.error}
-                  reset={() => change(defaults)}
-                />
-              )}
+              <EmptyResults
+                onlySaved={hall.bookmarks}
+                loading={bookmarks.loading}
+                error={bookmarks.error}
+                reset={() => change(defaults)}
+              />
             </div>
           )}
         </div>
@@ -334,8 +317,7 @@ function EmptyResults({
   );
 }
 
-// 日程页交接前只投影本人真实报名和候补，B2 接入后移除 schedule 分支。
-export function Discovery({ schedule = false }: { schedule?: boolean }) {
+export function Discovery() {
   const { account, status } = useAccount();
   const [params] = useSearchParams();
   if (status === 'checking') return <QueryNotice message="正在核对登录状态…" />;
@@ -344,7 +326,7 @@ export function Discovery({ schedule = false }: { schedule?: boolean }) {
   if (!account && params.get('view') === 'bookmarks')
     return <Navigate replace to={loginFor('/?view=bookmarks')} />;
   const identity = account?.id ?? 'guest';
-  return <Browse key={identity} identity={identity} schedule={schedule} />;
+  return <Browse key={identity} identity={identity} />;
 }
 
 function HallNotices({

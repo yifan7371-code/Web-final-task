@@ -17,7 +17,7 @@ async function display(page, id, fields, scan, cancelled) {
     await article.waitFor();
     await article.getByText(fields.location, { exact: true }).waitFor();
     await article
-      .getByText(scan ? '现场扫码签到' : '无需签到', { exact: true })
+      .getByText(scan ? '现场 6 位签到码' : '无需签到', { exact: true })
       .waitFor();
     await article
       .getByText(cancelled ? '报名 0/2' : '报名 1/2', { exact: true })

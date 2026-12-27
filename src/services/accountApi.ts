@@ -41,6 +41,13 @@ export const accountApi = {
 export function safeDestination(next: string | null) {
   if (!next || next.length > 2048 || /[\\#\u0000-\u001f]/u.test(next))
     return '/me';
+  if (/^\/tickets\/[a-zA-Z0-9][a-zA-Z0-9_-]*$/.test(next)) return next;
+  if (
+    /^\/organizer(?:\/[a-zA-Z0-9][a-zA-Z0-9_-]*(?:\/(?:edit|checkin))?)?$/.test(
+      next,
+    )
+  )
+    return next;
   const [path] = next.split('?');
   if (path === '/schedule')
     return parseSchedule(next.slice(path.length)).type === 'invalid'

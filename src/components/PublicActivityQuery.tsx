@@ -1,12 +1,15 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useAccount } from '@/context/AccountContext';
+import { scheduleLink } from '@/domain/participantWeek';
 import { isActivityId } from '@/domain/validators';
 import { ApiError, getActivity } from '@/services/httpApi';
 import type { PublicActivity } from '@/types/publicActivity';
 import { CATEGORY_LABELS } from './activityPresentation';
 import { ActivityCover } from './ActivityCover';
 import { ActivityParticipation } from './ActivityParticipation';
+import { Bookmark } from 'lucide-react';
+import { useBookmarks } from '@/pages/discovery/bookmarks';
 import { QueryNotice } from './RequestControls';
 
 const when = new Intl.DateTimeFormat('zh-CN', {
@@ -26,9 +29,39 @@ function ActivityLabels({ activity: a }: { activity: PublicActivity }) {
       <span className="category-label">{CATEGORY_LABELS[a.category]}</span>
       {a.status === 'cancelled' && <span className="status-label">已取消</span>}
       <span className="status-label" data-check-in={a.checkInEnabled}>
-        {a.checkInEnabled ? '现场扫码签到' : '无需签到'}
+        {a.checkInEnabled ? '现场 6 位签到码' : '无需签到'}
       </span>
     </div>
+  );
+}
+
+function DetailBookmark({ activity: a }: { activity: PublicActivity }) {
+  const bookmarks = useBookmarks();
+  const saved = bookmarks.ids.includes(a.id);
+  if (bookmarks.error)
+    return (
+      <div className="c-flow">
+        <span role="status">收藏暂不可用</span>
+        <button className="c-btn" onClick={bookmarks.reload}>
+          重试收藏
+        </button>
+      </div>
+    );
+  return (
+    <button
+      className="c-btn"
+      disabled={bookmarks.disabled}
+      aria-pressed={saved}
+      aria-label={(saved ? '取消收藏' : '收藏') + '《' + a.title + '》'}
+      onClick={() => bookmarks.toggle(a.id)}
+    >
+      <Bookmark
+        size={16}
+        fill={saved ? 'currentColor' : 'none'}
+        aria-hidden="true"
+      />
+      {saved ? '取消收藏' : '收藏'}
+    </button>
   );
 }
 
@@ -51,7 +84,10 @@ function ActivitySummary({
         }}
       />
       <div className="public-info">
-        <ActivityLabels activity={a} />
+        <div className="c-row">
+          <ActivityLabels activity={a} />
+          {account && <DetailBookmark activity={a} />}
+        </div>
         <h1>{a.title}</h1>
         <dl className="activity-meta">
           <div>
@@ -77,11 +113,21 @@ function ActivitySummary({
           </span>
         </div>
         {account && a.participation.status && (
-          <p>
-            {a.participation.status === 'enrolled'
-              ? '本人已报名'
-              : '本人候补第 ' + a.participation.position + ' 位'}
-          </p>
+          <div className="control-group">
+            <p>
+              {a.participation.status === 'enrolled'
+                ? '本人已报名'
+                : '本人候补第 ' + a.participation.position + ' 位'}
+            </p>
+            <Link className="page-link" to={scheduleLink(a.id)}>
+              查看举办周日程
+            </Link>
+            {a.participation.status === 'enrolled' && (
+              <Link className="page-link" to={'/tickets/' + a.id}>
+                查看活动票
+              </Link>
+            )}
+          </div>
         )}
         {a.status !== 'cancelled' && actions}
         <p className="public-reference">

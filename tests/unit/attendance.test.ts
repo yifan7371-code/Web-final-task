@@ -1,13 +1,13 @@
 import { expect, test } from 'vitest';
 import {
-  attendanceRate,
-  isSummary,
-  windowOf,
-  ticketValue,
+  boardState,
   ensureAction,
-  type Board,
+  official,
+  outcome,
+  snapshotBoard,
 } from '@/pages/hosting/attendance';
-import { photoList } from '@/pages/hosting/reviewApi';
+import { isRoster } from '@/types/organizer';
+import { shareCode } from '@/pages/hosting/shareCode';
 import type { Snapshot } from '@/pages/hosting/Management';
 import type { RosterEntry } from '@/types/organizer';
 
@@ -75,104 +75,80 @@ const snapshot: Snapshot = {
     cancelReason: null,
   },
 };
-const checkIns = entries.slice(0, 3).map((e) => ({
-  checkInId: 'c' + e.enrollmentId,
-  enrollmentId: e.enrollmentId,
-  method: 'scan' as const,
-  checkedInAt: start,
-}));
-const summary = {
-  activityId: 'talk',
-  serverTime: end,
-  enrolled: 4,
-  feedbackCount: 2,
-  averageRating: 4.5,
-  checkIns,
-};
 
-test('只计算本场有效正式名单，不可混入退出、候补、重复登记或未到者的评价', () => {
-  expect(isSummary(summary, snapshot)).toBe(true);
-  expect(attendanceRate(3, 4)).toBe('75%');
-  expect(attendanceRate(0, 0)).toBe('暂无数据');
-  for (const invalid of [
-    { activityId: 'elsewhere' },
-    { enrolled: 6 },
-    { feedbackCount: 4 },
-    { averageRating: 6 },
-    { feedbackCount: 0 },
-    { checkIns: [...checkIns, checkIns[0]] },
-    { checkIns: [{ ...checkIns[0], checkedInAt: end }] },
-    ...['five', 'six', 'not-on-the-list'].map((enrollmentId) => ({
-      checkIns: [
-        ...checkIns,
-        { ...checkIns[0], checkInId: 'fresh', enrollmentId },
-      ],
-    })),
-  ])
-    expect(isSummary({ ...summary, ...invalid }, snapshot)).toBe(false);
+function desk() {
+  const b = snapshotBoard(structuredClone(snapshot));
+  b.roster.serverTime = start - 7200000;
+  b.roster.checkinCode = null;
+  for (const row of official(b)) row.checkedInAt = null;
+  return b;
+}
+test('0007 名单可管理，但不能把未交付的签到数据当作零人到场', () => {
+  expect(isRoster(snapshot.roster)).toBe(true);
+  expect(boardState(snapshotBoard(snapshot), start)).toBe('unavailable');
+  const b = desk();
+  delete b.roster.entries[0].checkedInAt;
+  expect(boardState(b)).toBe('unavailable');
 });
-test('无需签到时不接收出勤指标，按正式人数检查反馈', () => {
-  const ball = {
-    ...snapshot,
-    activity: { ...snapshot.activity, checkInEnabled: false },
-  };
-  const noScan = {
-    activityId: 'talk',
-    serverTime: end,
-    enrolled: 4,
-    feedbackCount: 4,
-    averageRating: 4,
-  };
-  expect(isSummary(noScan, ball)).toBe(true);
-  expect(isSummary({ ...noScan, checkIns: [] }, ball)).toBe(false);
-  expect(windowOf(ball.activity, start)).toBe('disabled');
+test('六位码保留前导零，名单拒绝畸形签到时间、错码和未约定的私有字段', () => {
+  const b = desk();
+  b.roster.checkinCode = '002718';
+  expect(isRoster(b.roster)).toBe(true);
+  for (const code of [2718, 123456, 'bad', '1234567', '12 456', '123456\n'])
+    expect(isRoster({ ...b.roster, checkinCode: code })).toBe(false);
+  b.roster.entries[0].checkedInAt = NaN;
+  expect(isRoster(b.roster)).toBe(false);
+  expect(isRoster({ ...snapshot.roster, username: 'x' })).toBe(false);
 });
-test('13:29 未开放、13:30 开放、16:00 结束，取消优先', () => {
-  const a = snapshot.activity;
-  expect(windowOf(a, start - 31 * 60000)).toBe('early');
-  expect(windowOf(a, start - 30 * 60000)).toBe('open');
-  expect(windowOf(a, end - 1)).toBe('open');
-  expect(windowOf(a, end)).toBe('ended');
-  expect(windowOf({ ...a, status: 'cancelled' }, start)).toBe('cancelled');
+test('取消、未启用和恰好结束均不能写；开场前可由发起人生成', () => {
+  const b = desk();
+  expect(boardState(b, end - 1)).toBe('open');
+  expect(boardState(b, end)).toBe('ended');
+  expect(() =>
+    ensureAction(b, { method: 'generate', previous: null }),
+  ).not.toThrow();
+  b.activity.checkInEnabled = false;
+  expect(boardState(b)).toBe('disabled');
+  b.activity.status = 'cancelled';
+  expect(boardState(b)).toBe('cancelled');
+  expect(() =>
+    ensureAction(b, { method: 'manual', enrollmentId: 'one' }),
+  ).toThrow();
 });
-test('分享链接不能当作票，手动登记和撤销只能绑定本场正式报名编号', () => {
-  const board: Board = {
-    ...snapshot,
-    summary: { ...summary, serverTime: start },
-    loadedAt: performance.now(),
-  };
-  expect(() => ticketValue('https://campus.test/activities/talk')).toThrow(
-    '活动链接',
-  );
+test('补签只认本场正式报名，不能按昵称误选候补与退出者', () => {
+  const b = desk();
+  expect(official(b)).toHaveLength(4);
+  for (const enrollmentId of ['five', 'six', 'other'])
+    expect(() => ensureAction(b, { method: 'manual', enrollmentId })).toThrow();
   expect(() =>
-    ensureAction(board, { method: 'manual', enrollmentId: 'five' }),
-  ).toThrow('正式名单');
-  expect(() =>
-    ensureAction(board, {
-      method: 'revoke',
-      enrollmentId: 'two',
-      checkInId: 'cone',
-    }),
-  ).toThrow('已发生变化');
-  expect(() =>
-    ensureAction(board, {
-      method: 'revoke',
-      enrollmentId: 'one',
-      checkInId: 'cone',
-    }),
+    ensureAction(b, { method: 'manual', enrollmentId: 'two' }),
   ).not.toThrow();
 });
-test('照片地址必须匹配当前场次、槽位和照片版本，拒绝外站与重复记录', () => {
-  const photo = {
-    photoId: 'p1',
-    slot: 1,
-    url: '/api/activities/talk/photos/1?v=p1',
-    uploadId: 'a1',
-  };
-  expect(photoList('talk', [photo])).toBe(true);
-  expect(photoList('ball', [photo])).toBe(false);
-  expect(photoList('talk', [photo, photo])).toBe(false);
-  expect(photoList('talk', [{ ...photo, url: 'https://other.example/' }])).toBe(
-    false,
-  );
+test('确认期间跨端更新码或到场记录，不能覆盖别人的新操作', () => {
+  const b = desk();
+  b.roster.checkinCode = '056789';
+  expect(() =>
+    ensureAction(b, { method: 'generate', previous: '001234' }),
+  ).toThrow();
+  const enrollmentId = 'one';
+  const action = { method: 'manual', enrollmentId } as const;
+  expect(outcome(b, action)).toContain('未确认');
+  b.roster.entries[0].checkedInAt = start;
+  expect(() => ensureAction(b, action)).toThrow();
+  expect(outcome(b, action)).toContain('已确认到场');
+  expect(() =>
+    ensureAction(b, { method: 'revoke', enrollmentId, checkedInAt: start - 1 }),
+  ).toThrow();
+  expect(() =>
+    ensureAction(b, { method: 'revoke', enrollmentId, checkedInAt: start }),
+  ).not.toThrow();
+});
+test('海报只编码完整 URL，超长不截断，底图与定位图形完整', () => {
+  const url = 'https://campus.test/activities/lecture';
+  const qr = shareCode(url)!;
+  expect(qr).toHaveLength(41);
+  expect(qr.every((row) => row.every((n) => n === 0 || n === 1))).toBe(true);
+  expect([...qr[1].slice(0, 7)]).toEqual([1, 0, 0, 0, 0, 0, 1]);
+  expect(shareCode(url.padEnd(134, 'a'))).not.toBeNull();
+  expect(shareCode(url.padEnd(135, 'a'))).toBeNull();
 });

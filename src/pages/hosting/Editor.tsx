@@ -24,7 +24,7 @@ import {
   type FormValues,
 } from './editor';
 import { managePath, readManagement } from './Management';
-import { readBoard } from './attendance';
+import { getRoster } from '@/services/organizerApi';
 import { Published, type Completion } from './Share';
 
 type Request =
@@ -127,8 +127,12 @@ async function checkReschedule(
     return;
   const { cmd } = request.draft;
   if (cmd.operation !== 'edit' || (!cmd.startTime && !cmd.endTime)) return;
-  const board = await readBoard(source.id, signal);
-  if (board.summary.checkIns?.length)
+  const roster = await getRoster(source.id, signal);
+  if (
+    roster.entries.some(
+      (row) => row.status === 'enrolled' && row.checkedInAt != null,
+    )
+  )
     throw new Error(
       '本场已有有效签到，不能直接改期。请先核对现场名单并处理误签。',
     );

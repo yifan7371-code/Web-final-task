@@ -1,5 +1,5 @@
 import { useCallback, useState, type ReactNode } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useParams, useMatch } from 'react-router-dom';
 import {
   ArrowLeft,
   CalendarDays,
@@ -58,11 +58,15 @@ function Permission({
     [id],
   );
   const q = useQuery(read);
+  const local = useMatch('/organizer/:id/checkin') && q.data;
   return (
     <div className="c-stack">
-      <Link className="c-text back-link" to="/organizer">
+      <Link
+        className="c-text back-link"
+        to={local ? managePath(id) : '/organizer'}
+      >
         <ArrowLeft size={16} />
-        返回发起管理
+        {local ? '返回本场管理' : '返回发起管理'}
       </Link>
       {q.error ? (
         <QueryNotice failed message={q.error} retry={q.reload} />
@@ -134,7 +138,7 @@ export function HostedList() {
                 <div className="c-flow">
                   <h2>{a.title}</h2>
                   <span className="badge">
-                    {a.checkInEnabled ? '现场扫码签到' : '无需签到'}
+                    {a.checkInEnabled ? '现场 6 位签到码' : '无需签到'}
                   </span>
                   {a.status === 'cancelled' && (
                     <span className="badge off">已取消</span>
@@ -166,7 +170,7 @@ export function ActivityTitle({
       <div className="c-flow">
         <span className="badge">{subtitle}</span>
         <span className="c-muted">
-          {a.checkInEnabled ? '现场扫码签到' : '无需签到'}
+          {a.checkInEnabled ? '现场 6 位签到码' : '无需签到'}
         </span>
         {a.status === 'cancelled' && <span className="badge off">已取消</span>}
       </div>

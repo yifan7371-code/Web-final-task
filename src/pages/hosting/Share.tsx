@@ -52,7 +52,7 @@ function PosterLink({
               alt={activity.title + '的公开活动海报与二维码'}
             />
             <p className="c-muted">
-              扫码打开公开详情。现场签到请让参与者出示个人活动票。
+              扫码仅打开公开活动详情，海报不含名单或签到码。
             </p>
             <a className="c-btn solid" href={image} download="荔园活动海报.png">
               <Download size={18} />

@@ -1,15 +1,11 @@
-.week-detail {
-  position: relative;
-}
-.week-detail-link {
+.member-space .week-ticket {
   display: inline-flex;
   align-items: center;
-  gap: 0.35rem;
-  font-size: 0.94rem;
-  font-weight: 650;
-  position: absolute;
-  inset: 0 0 auto auto;
-  z-index: 1;
+  grid-column: 1 / -1;
+  min-height: 2.25rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--accent);
 }
 .member-space {
   display: grid;
