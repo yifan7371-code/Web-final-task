@@ -53,23 +53,48 @@ async function stubBoard(
     lose: false,
     offline: false,
   };
-  await page.route(path + '/roster', async (r) => {
-    if (state.offline) return r.abort();
-    const resp = await r.fetch();
-    const { data } = await resp.json();
-    data.serverTime = state.clock;
-    data.checkinCode = state.code;
-    data.entries[0].checkedInAt = state.at;
-    return r.fulfill({ json: { ok: true, data } });
-  });
   await page.route(path + '/checkin-code', async (r) => {
     expect(r.request().method()).toBe('POST');
     expect(r.request().postDataJSON()).toEqual({});
     state.writes.push('generate');
     state.code = state.code ? '781256' : '013507';
-    return r.fulfill({ json: { ok: true, data: { checkinCode: state.code } } });
+    return r.fulfill({
+      json: {
+        ok: true,
+        data: {
+          activityId: info.id,
+          checkinCode: state.code,
+          updatedAt: state.clock,
+        },
+      },
+    });
   });
   await page.route(path + '/checkins', async (r) => {
+    if (r.request().method() === 'GET') {
+      if (state.offline) return r.abort();
+      const items =
+        state.at === null
+          ? []
+          : [
+              {
+                enrollmentId: info.entry,
+                checkedInAt: state.at,
+                method: 'manual',
+              },
+            ];
+      const data = {
+        activityId: info.id,
+        today: state.clock,
+        status: 'open',
+        endTime: info.end,
+        checkinCode: state.clock >= info.end ? null : state.code,
+        updatedAt: state.code ? info.start - 7200000 : null,
+        enrolled: 1,
+        checkedIn: items.length,
+        items,
+      };
+      return r.fulfill({ json: { ok: true, data } });
+    }
     expect(r.request().method()).toBe('POST');
     expect(r.request().postDataJSON()).toEqual({
       method: 'manual',
@@ -81,13 +106,24 @@ async function stubBoard(
       state.lose = false;
       return r.abort();
     }
-    return r.fulfill({ json: { ok: true, data: { checkedInAt: state.at } } });
+    return r.fulfill({
+      json: {
+        ok: true,
+        data: {
+          enrollmentId: info.entry,
+          checkedInAt: state.at,
+          method: 'manual',
+        },
+      },
+    });
   });
   await page.route(path + '/checkins/' + info.entry, async (r) => {
     expect(r.request().method()).toBe('DELETE');
     state.writes.push('delete');
     state.at = null;
-    return r.fulfill({ json: { ok: true, data: { revoked: true } } });
+    return r.fulfill({
+      json: { ok: true, data: { enrollmentId: info.entry, checkedIn: false } },
+    });
   });
   return state;
 }

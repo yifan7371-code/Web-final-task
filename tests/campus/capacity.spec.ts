@@ -103,7 +103,10 @@ test('T04 本地共享库：带图发布，两账号同时抢一席，主动候�
       .getByRole('article', { name: title, exact: true })
       .first();
     await expect(selected).toBeFocused();
-    await expect(selected).toContainText('正式报名');
+    await expect(selected.locator('.week-status')).toHaveText('已报名');
+    await expect(
+      selected.getByRole('link', { name: '查看活动票' }),
+    ).toHaveAttribute('href', originalTicket!);
     await selected.getByRole('link', { name: '查看活动票' }).click();
     await expect(second).toHaveURL(baseURL + originalTicket);
     await expect(second.locator('.ticket-reference')).toHaveText(registration);
