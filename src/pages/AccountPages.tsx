@@ -246,7 +246,12 @@ function PersonalEntries() {
         ))}
       </div>
       {selected === '我的活动' ? (
-        <Link to="/schedule">查看我的日程</Link>
+        <div className="control-group">
+          <Link to="/schedule">查看我的日程</Link>
+          <Link to="/records">报名历史</Link>
+        </div>
+      ) : selected === '到场足迹' ? (
+        <Link to="/records?view=visits">查看到场足迹</Link>
       ) : selected === '消息' ? (
         <Link to="/schedule?view=inbox">查看站内通知</Link>
       ) : selected === '发起管理' ? (

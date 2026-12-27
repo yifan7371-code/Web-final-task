@@ -47,8 +47,8 @@ export function PublicHeader({ title }: { title: string }) {
   const where = location.pathname + location.search;
   const login = '/login?next=' + encodeURIComponent(where);
   const publicView =
-    location.pathname === '/' ||
-    location.pathname === '/schedule' ||
+    ['/', '/schedule', '/records'].includes(location.pathname) ||
+    location.pathname.startsWith('/tickets/') ||
     location.pathname.startsWith('/activities/');
   return (
     <header className="site-header">
