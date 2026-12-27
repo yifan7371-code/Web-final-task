@@ -38,7 +38,7 @@ export function CampusBar() {
   return (
     <header className="campus-top">
       <div className="container campus-bar">
-        <Link className="campus-logo" to="/" aria-label="活动大厅">
+        <Link className="campus-logo" to="/" aria-label="荔园活动站 · 活动大厅">
           <svg aria-hidden="true" viewBox="0 0 40 40" width="37" height="37">
             <path
               fill="currentColor"

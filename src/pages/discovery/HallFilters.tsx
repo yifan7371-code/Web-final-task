@@ -119,6 +119,8 @@ function FilterChoices({ filters: f, change }: Props) {
 
 function ActiveFilters({ filters: f, change }: Props) {
   const active = [
+    f.category && CATEGORY_LABELS[f.category],
+    f.keyword.trim() && '搜索“' + f.keyword.trim() + '”',
     f.date,
     f.venue,
     f.capacity !== defaults.capacity && f.capacity,

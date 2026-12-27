@@ -146,3 +146,32 @@ test('换图回执来自旧版本时只展示最新封面，不用旧图覆盖',
   });
   expect(request.mock.calls.every((c) => !c[1].method)).toBe(true);
 });
+
+test('封面压缩输出上限 120 KiB，超一个字节在发请求前拒绝', async () => {
+  const { uploadCover } = await import('@/services/activityCoverApi');
+  const request = vi.fn().mockResolvedValueOnce(
+    Response.json({
+      ok: true,
+      data: {
+        activityId: 'demo',
+        uploadId: 'exact',
+        coverVersion: 1,
+        coverUrl: '/api/activities/demo/cover?v=1',
+      },
+    }),
+  );
+  vi.stubGlobal('fetch', request);
+  const job = (n: number) => ({
+    activityId: 'demo',
+    uploadId: 'exact',
+    expectedVersion: 0,
+    jpeg: new Blob([new Uint8Array(n)], { type: 'image/jpeg' }),
+  });
+  await expect(uploadCover(job(120 * 1024))).resolves.toMatchObject({
+    coverVersion: 1,
+  });
+  await expect(uploadCover(job(120 * 1024 + 1))).rejects.toMatchObject({
+    code: 'INVALID_COVER',
+  });
+  expect(request).toHaveBeenCalledTimes(1);
+});

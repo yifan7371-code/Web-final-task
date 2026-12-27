@@ -297,6 +297,10 @@
   border-radius: 0.75rem;
   padding: 0.5rem 0.85rem;
 }
+.campus .small-warning a {
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
 .campus [role='alert'] {
   color: #992e24;
 }

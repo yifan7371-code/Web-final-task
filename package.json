@@ -13,6 +13,7 @@
     "db:init": "npm run db:migrate && npm run db:seed",
     "dev:shared": "npm run build:shared && wrangler pages dev dist --ip 127.0.0.1 --port 8788",
     "check:functions": "tsc -p tsconfig.functions.json && eslint functions --max-warnings=0",
+    "test:campus": "npm run build:shared && playwright test --config tests/campus/playwright.config.ts",
     "test:shared": "npm run build:shared && playwright test --config playwright.shared.config.ts",
     "probe:auth": "node scripts/probe-auth.mjs",
     "test:diagnostics": "vitest run tests/unit/signup-diagnostics.test.mjs tests/unit/password.test.mjs tests/unit/account-checks.test.mjs",

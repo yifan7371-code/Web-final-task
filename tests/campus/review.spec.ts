@@ -65,14 +65,12 @@ async function reviewPage(
     averageRating: count ? 4.5 : null,
     ...(scan
       ? {
-          checkIns: source.ids
-            .slice(0, 3)
-            .map((enrollmentId, i) => ({
-              checkInId: 'sim-' + i,
-              enrollmentId,
-              checkedInAt: source.start,
-              method: 'manual',
-            })),
+          checkIns: source.ids.slice(0, 3).map((enrollmentId, i) => ({
+            checkInId: 'sim-' + i,
+            enrollmentId,
+            checkedInAt: source.start,
+            method: 'manual',
+          })),
         }
       : {}),
   };

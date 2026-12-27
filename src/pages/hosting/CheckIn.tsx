@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { RefreshCw } from 'lucide-react';
 import { Dialog } from '@/components/campus/Dialog';
@@ -220,6 +220,10 @@ function Desk({
     useRegistration(reload);
   const a = board.activity;
   const phase = windowOf(a, boardNow(board));
+  // 核对时可能跨过结束时刻或换了一份名单。旧确认框不再接受写入。
+  useEffect(() => {
+    if (action && (phase !== 'open' || loading) && !job.busy) choose(undefined);
+  }, [action, phase, loading, job.busy, choose]);
   const pending = awaiting(notice, board);
   const enabled = canRecord(phase, !!pending, loading, job.busy);
   if (['cancelled', 'disabled'].includes(phase))

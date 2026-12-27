@@ -82,6 +82,7 @@ test('带图发布丢回包后查回原编号，异账号报名、编辑通知�
       await field(page, 'location').fill(place);
       await button(page, '预览变更').click();
       await expect(page.getByRole('dialog')).toContainText('预计通知 1 人');
+      await expect(page.getByRole('dialog')).not.toContainText('签到记录');
       await button(page, '确认保存').click();
       await link(page, '管理本场活动').click();
       await expect(page.getByRole('main')).toContainText(place);

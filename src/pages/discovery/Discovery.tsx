@@ -17,6 +17,7 @@ import {
   useQuery,
 } from '@/components/campus/helpers';
 import { QueryNotice } from '@/components/RequestControls';
+import { timeRangesOverlap } from '@/domain/conflict';
 import { useAccount } from '@/context/AccountContext';
 import { getActivities } from '@/services/httpApi';
 import type { PublicActivity } from '@/types/publicActivity';
@@ -34,6 +35,7 @@ import { VenueMap } from './VenueMap';
 
 type ItemProps = {
   activity: PublicActivity;
+  rows: PublicActivity[];
   bookmarks: ReturnType<typeof useBookmarks>;
   refresh: () => void;
 };
@@ -51,7 +53,36 @@ function Status({ a }: { a: PublicActivity }) {
   return null;
 }
 
-function EventCard({ activity: a, bookmarks, refresh }: ItemProps) {
+function Conflicts({
+  activity: a,
+  rows,
+}: Pick<ItemProps, 'activity' | 'rows'>) {
+  if (a.participation.choice !== 'TIME_CONFLICT') return null;
+  const clashes = rows.filter(
+    (item) =>
+      item.id !== a.id &&
+      item.status === 'open' &&
+      item.participation.status === 'enrolled' &&
+      timeRangesOverlap(item.startTime, item.endTime, a.startTime, a.endTime),
+  );
+  return (
+    <div className="small-warning">
+      与
+      {clashes.length ? (
+        clashes.map((item) => (
+          <Link key={item.id} to={detailPath(item.id)}>
+            《{item.title}》
+          </Link>
+        ))
+      ) : (
+        <Link to="/schedule">我的日程</Link>
+      )}
+      时间冲突。请先核对已报名的活动。
+    </div>
+  );
+}
+
+function EventCard({ activity: a, bookmarks, refresh, rows }: ItemProps) {
   const { account } = useAccount();
   const path = detailPath(a.id);
   const saved = bookmarks.ids.includes(a.id);
@@ -100,6 +131,7 @@ function EventCard({ activity: a, bookmarks, refresh }: ItemProps) {
           <MapPin size={16} aria-hidden="true" />
           {a.location}
         </p>
+        <Conflicts activity={a} rows={rows} />
         <div className="event-numbers">
           <strong>{capacityText(a)}</strong>
           <span>
@@ -250,6 +282,7 @@ function HallResults({
                 <EventCard
                   key={a.id}
                   activity={a}
+                  rows={rows}
                   bookmarks={bookmarks}
                   refresh={reload}
                 />
@@ -306,6 +339,8 @@ export function Discovery({ schedule = false }: { schedule?: boolean }) {
   const { account, status } = useAccount();
   const [params] = useSearchParams();
   if (status === 'checking') return <QueryNotice message="正在核对登录状态…" />;
+  if (status === 'failed')
+    return <p role="alert">无法确认登录状态，请在顶部重试。</p>;
   if (!account && params.get('view') === 'bookmarks')
     return <Navigate replace to={loginFor('/?view=bookmarks')} />;
   const identity = account?.id ?? 'guest';

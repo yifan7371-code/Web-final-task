@@ -204,6 +204,7 @@ test('T11、13、14、15 页面验证：实际解码、断网读回、重复登�
   await button(page, '下一位').click();
   await button(page, '确认签到').click();
   await expect(page.locator('main')).toContainText('已登记，仍计一次');
+  await expect(button(page, '下一位')).toBeEnabled();
   await shot(page, 'checkin-duplicate');
   await button(page, '撤销签到').click();
   await button(page, '确认撤销').click();
@@ -246,4 +247,33 @@ test('离开页面关闭正在取景的相机；无需签到的活动手输地�
   await expect(page.locator('main')).toContainText('不可登记');
   await expect(button(page, '开始扫码')).toHaveCount(0);
   expect(reads).toBe(0);
+});
+
+test('本场已有有效签到时，预览仍可核对，提交不发改期写入', async ({
+  page,
+  browser,
+}) => {
+  const info = await lecture(page, browser);
+  const state = await stubBoard(page, info);
+  state.arrivals.push({
+    enrollmentId: info.entry,
+    checkInId: 'sign-a',
+    checkedInAt: state.clock,
+    method: 'manual',
+  });
+  let sent = 0;
+  page.on('request', (req) => {
+    if (req.method() === 'PATCH') sent++;
+  });
+  await link(page, '管理本场活动').click();
+  await link(page, '编辑活动').click();
+  const start = page.locator('[name=startTime]');
+  await start.fill(
+    new Date(info.start + 8 * 3600000 + 60000).toISOString().slice(0, 16),
+  );
+  await button(page, '预览变更').click();
+  await expect(page.getByRole('dialog')).toContainText('改期前将核对签到记录');
+  await button(page, '确认保存').click();
+  await expect(page.getByRole('alert')).toContainText('已有有效签到');
+  expect(sent).toBe(0);
 });

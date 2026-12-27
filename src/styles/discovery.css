@@ -458,7 +458,14 @@
 }
 @media (max-width: 22rem) {
   .discover-banner {
+    padding-block: 0.78rem;
+    gap: 0.68rem;
+    min-height: 6.4rem;
     background-size: auto 55%;
+  }
+  .event-numbers,
+  .event-actions {
+    padding-top: 0.4rem;
   }
   .extra-filters {
     grid-template-columns: minmax(0, 1fr);

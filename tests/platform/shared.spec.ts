@@ -1,4 +1,5 @@
-import { expect, test, chromium, type Page } from '@playwright/test';
+import { chromium, type Page } from '@playwright/test';
+import { test, expect } from '../e2e/browser';
 
 const ball = '周六篮球约球';
 const lecture = '校园讲座：读懂夜空';
@@ -37,7 +38,26 @@ async function inspect(page: Page, size: string) {
     path: evidence + size + '-hall.png',
     fullPage: true,
   });
-  const readings = [await page.locator('main').innerText()];
+  // 手机分类按钮用简称，逐个核对完整无障碍名称。卡片和详情仍比较实际可见文本。
+  const categories = page.getByRole('group', { name: '活动分类' });
+  const labels = [
+    '全部',
+    '学术讲座',
+    '社团文化',
+    '体育运动',
+    '志愿实践',
+    '技术分享',
+  ];
+  const compact = ['全部', '讲座', '社团', '体育', '志愿', '技术'];
+  for (const [idx, name] of labels.entries()) {
+    const control = categories.getByRole('button', { name, exact: true });
+    await expect(control).toBeVisible();
+    expect(await control.innerText()).toBe(
+      size === 'mobile' ? compact[idx] : name,
+    );
+    await expect(control).toHaveAttribute('aria-pressed', String(idx === 0));
+  }
+  const readings = [await page.locator('.hall-results').innerText()];
   for (const [title, path] of [
     [ball, ballPath],
     [lecture, lecturePath],
@@ -63,25 +83,31 @@ async function inspect(page: Page, size: string) {
   return readings;
 }
 
-test('两个独立浏览器进程分别读取大厅和两场详情，刷新后设置、版本和人数相同', async ({
+test('两个独立会话分别读取大厅和两场详情，刷新后设置、版本和人数相同', async ({
   page,
+  browser,
 }) => {
-  const separate = await chromium.launch({
-    channel: process.env.PLAYWRIGHT_CHANNEL,
+  // 桌面环境沿用双进程。远程 Edge 通过两个独立的浏览上下文隔离会话。
+  const separate =
+    process.env.EDGE_CDP_URL || process.env.WSL_DISTRO_NAME
+      ? null
+      : await chromium.launch({ channel: process.env.PLAYWRIGHT_CHANNEL });
+  const session = await (separate ?? browser).newContext({
+    baseURL: 'http://127.0.0.1:8791',
+    viewport: { width: 375, height: 812 },
+    timezoneId: 'UTC',
+    locale: 'zh-CN',
   });
   try {
-    const phone = await separate.newPage({
-      baseURL: 'http://127.0.0.1:8791',
-      viewport: { width: 375, height: 812 },
-      timezoneId: 'UTC',
-    });
+    const phone = await session.newPage();
     const [desktop, mobile] = await Promise.all([
       inspect(page, 'desktop'),
       inspect(phone, 'mobile'),
     ]);
     expect(mobile).toEqual(desktop);
   } finally {
-    await separate.close();
+    await session.close();
+    await separate?.close();
   }
 });
 

@@ -24,6 +24,7 @@ import {
   type FormValues,
 } from './editor';
 import { managePath, readManagement } from './Management';
+import { readBoard } from './attendance';
 import { Published, type Completion } from './Share';
 
 type Request =
@@ -67,7 +68,8 @@ function EditPreview({
   close: () => void;
 }) {
   const patch = changes(before, after);
-  const moved = Boolean(patch.startTime || patch.endTime || patch.location);
+  const rescheduled = Boolean(patch.startTime || patch.endTime);
+  const moved = rescheduled || Boolean(patch.location);
   return (
     <Dialog title="确认活动变更" close={close}>
       <div className="c-stack">
@@ -93,8 +95,11 @@ function EditPreview({
         {moved ? (
           <p>
             预计通知 {before.enrolled + before.waitlisted} 人，含{' '}
-            {before.enrolled} 位正式报名者和 {before.waitlisted}{' '}
-            位候补者。已有签到的场次须先核对签到记录。
+            {before.enrolled} 位正式报名者和 {before.waitlisted} 位候补者。
+            {rescheduled &&
+              before.checkInEnabled &&
+              before.enrolled > 0 &&
+              '改期前将核对签到记录，有效签到未处理时不能改期。'}
           </p>
         ) : (
           <p>时间与地点未改变，不发送改期通知。</p>
@@ -110,6 +115,23 @@ function EditPreview({
       </div>
     </Dialog>
   );
+}
+
+// 只在改时间且已有正式报名时读取登记。版本冲突仍由写接口最终仲裁。
+async function checkReschedule(
+  request: Request,
+  source: PublicActivity | undefined,
+  signal: AbortSignal,
+) {
+  if (request.kind !== 'edit' || !source?.checkInEnabled || !source.enrolled)
+    return;
+  const { cmd } = request.draft;
+  if (cmd.operation !== 'edit' || (!cmd.startTime && !cmd.endTime)) return;
+  const board = await readBoard(source.id, signal);
+  if (board.summary.checkIns?.length)
+    throw new Error(
+      '本场已有有效签到，不能直接改期。请先核对现场名单并处理误签。',
+    );
 }
 
 function useSubmission(source?: PublicActivity) {
@@ -131,6 +153,7 @@ function useSubmission(source?: PublicActivity) {
   }
   function send(request: Request, check = false) {
     void job.run(async (signal) => {
+      if (!check && !pending) await checkReschedule(request, source, signal);
       const result = await save(request, signal, check);
       signal.throwIfAborted();
       hold(result.state === 'pending' ? request : undefined);
@@ -152,6 +175,11 @@ function useSubmission(source?: PublicActivity) {
     if (selection?.jpeg) finish(source.id);
   }
   return {
+    locked:
+      job.busy ||
+      !!pending ||
+      conflict ||
+      Boolean(selection && !selection.jpeg),
     job,
     selection,
     pick,
@@ -260,7 +288,7 @@ export function Editor({ original }: { original?: PublicActivity }) {
   }
   function prepare(event: FormEvent) {
     event.preventDefault();
-    if (job.busy || api.pending || api.conflict) return;
+    if (api.locked || preview) return;
     const result = validateForm(form, source);
     if ('issue' in result) {
       setIssue(result.issue);

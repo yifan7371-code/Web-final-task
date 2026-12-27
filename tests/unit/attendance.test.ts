@@ -75,14 +75,12 @@ const snapshot: Snapshot = {
     cancelReason: null,
   },
 };
-const checkIns = entries
-  .slice(0, 3)
-  .map((e) => ({
-    checkInId: 'c' + e.enrollmentId,
-    enrollmentId: e.enrollmentId,
-    method: 'scan' as const,
-    checkedInAt: start,
-  }));
+const checkIns = entries.slice(0, 3).map((e) => ({
+  checkInId: 'c' + e.enrollmentId,
+  enrollmentId: e.enrollmentId,
+  method: 'scan' as const,
+  checkedInAt: start,
+}));
 const summary = {
   activityId: 'talk',
   serverTime: end,

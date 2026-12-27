@@ -76,10 +76,10 @@ export function venueOf(location: string) {
 function matchesCapacity(a: PublicActivity, mode: Capacity) {
   if (mode === '全部名额') return true;
   const { choice, status } = a.participation;
-  if (a.status === 'cancelled' || choice === 'STARTED') return false;
+  if (a.status === 'cancelled') return false;
+  if (mode === '有余位') return a.remaining > 0;
+  if (choice === 'STARTED') return false;
   switch (mode) {
-    case '有余位':
-      return a.remaining > 0;
     case '我可报名':
       return choice === 'ENROLL' && !status;
     case '可候补':

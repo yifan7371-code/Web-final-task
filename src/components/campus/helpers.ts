@@ -6,12 +6,8 @@ export const clockOptions = {
   timeZone: 'Asia/Shanghai',
   hourCycle: 'h23',
 } as const;
-const times = new Intl.DateTimeFormat('zh-CN', {
+const weekday = new Intl.DateTimeFormat('zh-CN', {
   ...clockOptions,
-  month: 'long',
-  day: 'numeric',
-  hour: '2-digit',
-  minute: '2-digit',
   weekday: 'short',
 });
 const stamps = new Intl.DateTimeFormat('zh-CN', {
@@ -22,8 +18,27 @@ const stamps = new Intl.DateTimeFormat('zh-CN', {
   hour: '2-digit',
   minute: '2-digit',
 });
-export const timeRange = (a: { startTime: number; endTime: number }) =>
-  times.formatRange(a.startTime, a.endTime);
+export function timeRange({
+  startTime,
+  endTime,
+}: {
+  startTime: number;
+  endTime: number;
+}) {
+  const start = fieldTime(startTime);
+  const end = fieldTime(endTime);
+  if (start.slice(0, 10) !== end.slice(0, 10))
+    return stamp(startTime) + ' 至 ' + stamp(endTime);
+  return (
+    start.slice(5, 10).replace('-', '/') +
+    ' ' +
+    weekday.format(startTime) +
+    ' · ' +
+    start.slice(-5) +
+    '–' +
+    end.slice(-5)
+  );
+}
 export const stamp = (t: number) => stamps.format(t);
 export const fieldTime = (t: number) =>
   new Date(t + 8 * 3600000).toISOString().slice(0, 16);

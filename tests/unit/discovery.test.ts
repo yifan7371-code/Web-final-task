@@ -63,7 +63,12 @@ test('有余位仍可能已报名或撞期，我可报名只接受服务端明�
       capacity,
       showConflict: true,
     }).results.map((a) => a.id);
-  expect(ids('有余位')).toEqual(['ENROLL', 'WITHDRAW', 'TIME_CONFLICT']);
+  expect(ids('有余位')).toEqual([
+    'ENROLL',
+    'WITHDRAW',
+    'TIME_CONFLICT',
+    'STARTED',
+  ]);
   expect(ids('我可报名')).toEqual(['ENROLL']);
   expect(ids('可候补')).toEqual(['WAITLIST']);
   expect(selectActivities(rows, defaults).hidden).toBe(1);
