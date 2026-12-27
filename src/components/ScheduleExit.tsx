@@ -1,4 +1,12 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import {
+  createContext,
+  useContext,
+  type ReactNode,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 import { useLocation } from 'react-router-dom';
 import {
   getMyEnrollment,
@@ -13,10 +21,31 @@ import type { Slot } from '@/services/memberApi';
 import type { EnrollmentCommand } from '@/types/participation';
 
 type Request = { item: Slot; cmd: EnrollmentCommand };
-export type Recovery = {
+type Recovery = {
   pending?: Request;
   setPending: (value?: Request) => void;
 };
+const ExitContext = createContext<Recovery | null>(null);
+
+// 仅在日程路径内持有未决命令。身份复核会卸载私有子页，
+// 等本人重新确认才允许继续，复核失败或换号立即清除。
+export function ScheduleRecovery({ children }: { children: ReactNode }) {
+  const { account, status } = useAccount();
+  const owner = status === 'ready' ? account?.id : undefined;
+  const [saved, set] = useState<{ owner: string; request: Request }>();
+  useLayoutEffect(() => {
+    if (status !== 'checking' && saved && saved.owner !== owner) set(undefined);
+  }, [saved, owner, status]);
+  function setPending(request?: Request) {
+    if (owner) set(request ? { owner, request } : undefined);
+  }
+  const pending = saved && saved.owner === owner ? saved.request : undefined;
+  return (
+    <ExitContext.Provider value={{ pending, setPending }}>
+      {children}
+    </ExitContext.Provider>
+  );
+}
 type Check = { request: Request; button: HTMLButtonElement };
 
 async function verify(item: Slot, signal: AbortSignal) {
@@ -93,10 +122,13 @@ function Confirmation({
     </dialog>
   );
 }
-export function useScheduleExit(
-  reload: () => void,
-  { pending, setPending }: Recovery,
-) {
+function useRecovery() {
+  const recovery = useContext(ExitContext);
+  if (!recovery) throw new Error('缺少日程操作上下文。');
+  return recovery;
+}
+export function useScheduleExit(reload: () => void) {
+  const { pending, setPending } = useRecovery();
   const { key } = useLocation();
   const { refresh } = useAccount();
   const [check, setCheck] = useState<Check>();

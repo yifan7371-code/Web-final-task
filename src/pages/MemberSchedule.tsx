@@ -30,7 +30,7 @@ import { stamp } from '@/components/campus/helpers';
 import { QueryNotice } from '@/components/RequestControls';
 import { MemberInbox } from '@/components/MemberInbox';
 import { useMemberAgenda, useNotices } from '@/context/MemberNotices';
-import { useScheduleExit, type Recovery } from '@/components/ScheduleExit';
+import { useScheduleExit } from '@/components/ScheduleExit';
 import type { Agenda, Slot } from '@/services/memberApi';
 
 type Target = ReturnType<typeof parseSchedule>;
@@ -322,20 +322,14 @@ function Board({
     </>
   );
 }
-function Calendar({
-  target,
-  recovery,
-}: {
-  target: Target;
-  recovery: Recovery;
-}) {
+function Calendar({ target }: { target: Target }) {
   const { data, error, loading, reload } = useMemberAgenda();
   const notices = useNotices();
   const sync = () => {
     reload();
     notices.reload();
   };
-  const { actions, feedback } = useScheduleExit(sync, recovery);
+  const { actions, feedback } = useScheduleExit(sync);
   if (error)
     return (
       <>
@@ -360,7 +354,6 @@ function Calendar({
 
 export function MemberSchedule() {
   const { search } = useLocation();
-  const [pending, setPending] = useState<Recovery['pending']>();
   const target = parseSchedule(search);
   const inbox = target.type === 'inbox';
   return (
@@ -381,11 +374,7 @@ export function MemberSchedule() {
           </Link>
         </nav>
       </header>
-      {inbox ? (
-        <MemberInbox />
-      ) : (
-        <Calendar target={target} recovery={{ pending, setPending }} />
-      )}
+      {inbox ? <MemberInbox /> : <Calendar target={target} />}
     </section>
   );
 }

@@ -6,6 +6,7 @@ import { AccountProvider } from '@/context/AccountContext';
 import { AccessPage, ProfilePage } from '@/pages/AccountPages';
 import { PublicActivityQuery } from '@/components/PublicActivityQuery';
 import { CampusBar, MemberOnly } from '@/components/campus/CampusBar';
+import { ScheduleRecovery } from '@/components/ScheduleExit';
 import { DetailWeekLink, MemberSchedule } from '@/pages/MemberSchedule';
 import { Discovery } from '@/pages/discovery/Discovery';
 import { SessionProvider } from '@/context/SessionContext';
@@ -118,6 +119,14 @@ function AppLayout({ title }: AppProps) {
                   </ManageRoute>
                 }
               />
+            </Route>
+            <Route
+              element={
+                <ScheduleRecovery>
+                  <MemberOnly />
+                </ScheduleRecovery>
+              }
+            >
               <Route path="/schedule" element={<MemberSchedule />} />
             </Route>
             <Route
