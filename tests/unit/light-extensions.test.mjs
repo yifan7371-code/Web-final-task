@@ -1,6 +1,40 @@
-import { test, expect } from 'vitest';
 import { DatabaseSync } from 'node:sqlite';
 import { readFileSync, readdirSync } from 'node:fs';
+import { test, expect, vi } from 'vitest';
+import { drawCode } from '../../functions/_shared/checkinHttp.ts';
+import { commentText } from '../../functions/_shared/commentsHttp.ts';
+
+test('M08 确定性验证拒绝抽样与前导零', () => {
+  const values = [1048575, 12345, 0, 999999];
+  const mock = vi
+    .spyOn(crypto, 'getRandomValues')
+    .mockImplementation((array) => {
+      array[0] = values.shift();
+      return array;
+    });
+  try {
+    expect(drawCode()).toBe('012345');
+    expect(drawCode()).toBe('000000');
+    expect(drawCode()).toBe('999999');
+    expect(mock).toHaveBeenCalledTimes(4);
+  } finally {
+    mock.mockRestore();
+  }
+});
+test('M07 去除首尾空白，按 Unicode 码点计数，保留换行与字面字符', () => {
+  expect(commentText('  中\n🌙<>  ')).toBe('中\n🌙<>');
+  expect(commentText('🌙'.repeat(300))).toBe('🌙'.repeat(300));
+  for (const v of [
+    '🌙'.repeat(301),
+    '\u2800\u200D',
+    '\u0000你好',
+    '\ud800',
+    123,
+    false,
+    {},
+  ])
+    expect(() => commentText(v)).toThrow();
+});
 
 function database() {
   const db = new DatabaseSync(':memory:');
