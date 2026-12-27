@@ -1,3 +1,4 @@
+import { ParticipantSchedule } from '@/pages/ParticipantSchedule';
 import { useEffect, useRef } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { AppHeader } from '@/components/AppHeader';
@@ -75,6 +76,7 @@ function AppLayout({ title }: AppProps) {
             <Route path="/activities/:id" element={<PublicActivityQuery />} />
             <Route path="/login" element={<AccessPage />} />
             <Route path="/register" element={<AccessPage register />} />
+            <Route path="/schedule" element={<ParticipantSchedule />} />
             <Route path="/me" element={<ProfilePage />} />
             <Route path="*" element={<NotFoundPage />} />
           </Routes>

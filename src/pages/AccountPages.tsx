@@ -245,7 +245,11 @@ function PersonalEntries() {
           </button>
         ))}
       </div>
-      {selected === '发起管理' ? (
+      {selected === '我的活动' ? (
+        <Link to="/schedule">查看我的日程</Link>
+      ) : selected === '消息' ? (
+        <Link to="/schedule?view=inbox">查看站内通知</Link>
+      ) : selected === '发起管理' ? (
         <HostedActivities />
       ) : (
         <p role="status">

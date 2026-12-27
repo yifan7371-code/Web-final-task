@@ -1,3 +1,5 @@
+import { scheduleLink } from '@/domain/participantWeek';
+import { participantApi } from '@/services/participantSchedule';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import { useAccount } from '@/context/AccountContext';
@@ -20,13 +22,34 @@ const when = new Intl.DateTimeFormat('zh-CN', {
   hourCycle: 'h23',
 });
 
+function ScheduleLink({ id }: { id: string }) {
+  const [count, setCount] = useState<number>();
+  useEffect(() => {
+    const c = new AbortController();
+    participantApi.inbox
+      ?.count(id, c.signal)
+      .then((v) => {
+        if (!c.signal.aborted) setCount(v);
+      })
+      .catch(() => {
+        /* 通知不可用时保留导航 */
+      });
+    return () => c.abort();
+  }, [id]);
+  return (
+    <Link to="/schedule">我的日程{count ? ' · ' + count + ' 未读' : ''}</Link>
+  );
+}
+
 export function PublicHeader({ title }: { title: string }) {
   const { account, status, refresh } = useAccount();
   const location = useLocation();
   const where = location.pathname + location.search;
   const login = '/login?next=' + encodeURIComponent(where);
   const publicView =
-    location.pathname === '/' || location.pathname.startsWith('/activities/');
+    location.pathname === '/' ||
+    location.pathname === '/schedule' ||
+    location.pathname.startsWith('/activities/');
   return (
     <header className="site-header">
       <div className="container header-layout">
@@ -37,6 +60,12 @@ export function PublicHeader({ title }: { title: string }) {
           </Link>
           <nav aria-label="主导航" className="public-access">
             <Link to="/">活动大厅</Link>
+            {account && location.pathname !== '/schedule' && (
+              <ScheduleLink
+                key={account.id + location.pathname}
+                id={account.id}
+              />
+            )}
             {status === 'failed' && (
               <ActionButton onClick={refresh}>重试登录状态</ActionButton>
             )}
@@ -76,6 +105,15 @@ function ActivityLabels({ activity: a }: { activity: PublicActivity }) {
       </span>
     </div>
   );
+}
+
+function ScheduleEntry({ activity }: { activity: PublicActivity }) {
+  const { account } = useAccount();
+  return account && activity.participation.status ? (
+    <Link className="page-link" to={scheduleLink(activity.id)}>
+      查看举办周日程
+    </Link>
+  ) : null;
 }
 
 function ActivitySummary({
@@ -141,6 +179,7 @@ function ActivitySummary({
         {detail ? (
           <>
             {a.status !== 'cancelled' && actions}
+            <ScheduleEntry activity={a} />
             <p className="public-reference">
               活动编号 {a.id} · 版本 {a.rev}
             </p>
