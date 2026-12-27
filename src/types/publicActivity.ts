@@ -45,8 +45,15 @@ function isCount(value: unknown): value is number {
   return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
 }
 
+function validOccupancy(row: Record<string, unknown>) {
+  // 取消后保留容量和历史，当前人数必须归零。开放场次仍允许空位与撞期候补并存。
+  return (
+    row.status !== 'cancelled' || (row.enrolled === 0 && row.waitlisted === 0)
+  );
+}
 function validCounts(row: Record<string, unknown>) {
   return (
+    validOccupancy(row) &&
     isCount(row.capacity) &&
     row.capacity > 0 &&
     isCount(row.enrolled) &&

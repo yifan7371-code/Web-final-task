@@ -5,5 +5,5 @@ import account from './playwright.account.config';
 export default defineConfig({
   ...account,
   testDir: './tests/creation',
-  outputDir: '.local/evidence/a3-3-r1/creation-results',
+  outputDir: '.local/evidence/a3-4-r1/creation-results',
 });

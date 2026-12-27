@@ -71,14 +71,14 @@ test('本地 D1 两类公开查询与人数一致，不返回名单、身份或�
     expect(detail.status()).toBe(200);
     expect(await detail.json()).toEqual({ ok: true, data: activity });
     await writeFile(
-      '.local/evidence/a3-3-r1/' + activity.id + '.json',
+      '.local/evidence/a3-4-r1/' + activity.id + '.json',
       await detail.text(),
     );
   }
-  await writeFile('.local/evidence/a3-3-r1/activities.json', await list.text());
+  await writeFile('.local/evidence/a3-4-r1/activities.json', await list.text());
 });
 
-test('API 404、未知子路径、访客发布和未接通的编辑均返回 JSON', async ({
+test('API 404、未知子路径、访客发布和编辑、未开放的方法均返回 JSON', async ({
   request,
 }) => {
   for (const url of [
@@ -106,9 +106,17 @@ test('API 404、未知子路径、访客发布和未接通的编辑均返回 JSO
   const edit = await request.patch(endpoint + '/pickup-basketball', {
     data: { checkInEnabled: true },
   });
-  expect(edit.status()).toBe(405);
-  expect(edit.headers().allow).toBe('GET');
+  expect(edit.status()).toBe(401);
   expect(await edit.json()).toMatchObject({
+    ok: false,
+    code: 'LOGIN_REQUIRED',
+  });
+  const unsupported = await request.put(endpoint + '/pickup-basketball', {
+    data: {},
+  });
+  expect(unsupported.status()).toBe(405);
+  expect(unsupported.headers().allow).toBe('GET, PATCH');
+  expect(await unsupported.json()).toMatchObject({
     ok: false,
     code: 'METHOD_NOT_ALLOWED',
   });

@@ -66,6 +66,18 @@ export function PublicHeader({ title }: { title: string }) {
   );
 }
 
+function ActivityLabels({ activity: a }: { activity: PublicActivity }) {
+  return (
+    <div className="activity-labels">
+      <span className="category-label">{CATEGORY_LABELS[a.category]}</span>
+      {a.status === 'cancelled' && <span className="status-label">已取消</span>}
+      <span className="status-label" data-check-in={a.checkInEnabled}>
+        {a.checkInEnabled ? '现场扫码签到' : '无需签到'}
+      </span>
+    </div>
+  );
+}
+
 function ActivitySummary({
   activity,
   detail,
@@ -88,12 +100,7 @@ function ActivitySummary({
         }}
       />
       <div className="public-info">
-        <div className="activity-labels">
-          <span className="category-label">{CATEGORY_LABELS[a.category]}</span>
-          <span className="status-label" data-check-in={a.checkInEnabled}>
-            {a.checkInEnabled ? '现场扫码签到' : '无需签到'}
-          </span>
-        </div>
+        <ActivityLabels activity={a} />
         {detail ? (
           <h1>{a.title}</h1>
         ) : (
@@ -113,7 +120,10 @@ function ActivitySummary({
         </dl>
         {detail && <p>{a.description}</p>}
         <div className="public-seats">
-          <strong>余位 {a.remaining}</strong>
+          {/* 取消会释放所有名额，容量差值仍然存在，但不代表还能报名。 */}
+          <strong>
+            {a.status === 'cancelled' ? '报名已停止' : '余位 ' + a.remaining}
+          </strong>
           <span>
             报名 {a.enrolled}/{a.capacity}
           </span>
@@ -130,7 +140,7 @@ function ActivitySummary({
         )}
         {detail ? (
           <>
-            {actions}
+            {a.status !== 'cancelled' && actions}
             <p className="public-reference">
               活动编号 {a.id} · 版本 {a.rev}
             </p>

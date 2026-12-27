@@ -249,7 +249,7 @@ test('双进程各自发布，丢失响应后原编号恢复，跨端重登只�
     }
     // 只保存已核对字段名单的公开数据，绝不保存账户、请求编号或会话。
     await writeFile(
-      '.local/evidence/a3-3-r1/created-public.json',
+      '.local/evidence/a3-4-r1/created-public.json',
       JSON.stringify(rows, null, 2),
     );
     stage = '本人摘要与详情入口';

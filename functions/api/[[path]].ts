@@ -1,5 +1,6 @@
 import { toPublic } from '../_shared/activities';
 import { enrollmentRoute } from '../_shared/enrollmentHttp';
+import { organizerRoute } from '../_shared/organizerHttp';
 import { withCurrentState } from '../_shared/enrollmentStore';
 import { accountRoute } from '../_shared/accounts';
 import { creationRoute } from '../_shared/activityCreation';
@@ -37,12 +38,16 @@ export const onRequest: PagesFunction<{
     env.A2_SIGNUP_DIAGNOSTICS,
   );
   if (accountResponse) return accountResponse;
+  // 固定的 /activities/requests/:key 优先。合法发布编号也可能叫 roster 或 cancel，
+  // 不能把 requests 误当成一场活动的编号，导致原发布回执查不到。
+  const creation = await creationRoute(env.DB, request, path);
+  if (creation) return creation;
+  const management = await organizerRoute(env.DB, request, path);
+  if (management) return management;
   const enrollment = await enrollmentRoute(env.DB, request, path);
   if (enrollment) return enrollment;
   const cover = await coverRoute(env.DB, request, path);
   if (cover) return cover;
-  const creation = await creationRoute(env.DB, request, path);
-  if (creation) return creation;
   return publicQuery(request, env.DB, path);
 };
 
@@ -57,7 +62,7 @@ async function publicQuery(request: Request, db: D1Database, path: string) {
     return json(
       { ok: false, code: 'METHOD_NOT_ALLOWED', error: '该操作暂未开放。' },
       405,
-      route[1] ? 'GET' : 'GET, POST',
+      route[1] ? 'GET, PATCH' : 'GET, POST',
     );
 
   const id = route[1];

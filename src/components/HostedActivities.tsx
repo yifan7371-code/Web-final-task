@@ -57,6 +57,7 @@ export function HostedActivities() {
               <p>
                 {when.format(item.startTime)} · {item.location} ·{' '}
                 {item.checkInEnabled ? '现场扫码签到' : '无需签到'}
+                {item.status === 'cancelled' && ' · 已取消'}
               </p>
             </li>
           ))}

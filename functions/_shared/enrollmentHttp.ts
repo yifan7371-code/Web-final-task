@@ -17,6 +17,7 @@ function replay(state: State, id: string, actor: string, hash?: string) {
   const r = state.saved;
   if (
     !r?.result ||
+    !['enroll', 'waitlist', 'withdraw'].includes(r.operation) ||
     r.activityId !== id ||
     r.owner !== actor ||
     (hash && hash !== r.hash)
