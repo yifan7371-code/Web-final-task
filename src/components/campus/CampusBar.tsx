@@ -6,6 +6,7 @@ import {
   Plus,
   UserRound,
 } from 'lucide-react';
+import { useNotices } from '@/context/MemberNotices';
 import { useAccount } from '@/context/AccountContext';
 import { ActionButton, QueryNotice } from '@/components/RequestControls';
 import { loginFor } from './helpers';
@@ -17,13 +18,36 @@ const sections = [
   ['/me', '个人中心', UserRound],
 ] as const;
 
+function Badge() {
+  const { data, error } = useNotices();
+  const n = data?.unreadCount;
+  if (!n && !error) return null;
+  return (
+    <span className="member-badge" id="member-count" aria-hidden="true">
+      {error ? '?' : n && n > 99 ? '99+' : n}
+    </span>
+  );
+}
 function Navigation() {
+  const { data, error } = useNotices();
+  const count = data?.unreadCount;
+  const hint = error
+    ? '通知读取失败'
+    : count
+      ? count + ' 条未读通知'
+      : undefined;
   return (
     <nav aria-label="主导航" className="campus-nav">
       {sections.map(([path, title, Icon]) => (
-        <NavLink key={path} to={path} end={path === '/'}>
+        <NavLink
+          key={path}
+          to={path}
+          end={path === '/'}
+          aria-description={path === '/schedule' ? hint : undefined}
+        >
           <Icon size={19} aria-hidden="true" />
           {title}
+          {path === '/schedule' && <Badge />}
         </NavLink>
       ))}
     </nav>

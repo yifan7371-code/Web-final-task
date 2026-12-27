@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { AppHeader } from '@/components/AppHeader';
+import { NoticeProvider } from '@/context/MemberNotices';
 import { AccountProvider } from '@/context/AccountContext';
 import { AccessPage, ProfilePage } from '@/pages/AccountPages';
 import { PublicActivityQuery } from '@/components/PublicActivityQuery';
@@ -32,7 +33,9 @@ export function App({ title }: AppProps) {
   if (shared)
     return (
       <AccountProvider>
-        <AppLayout title={title} />
+        <NoticeProvider>
+          <AppLayout title={title} />
+        </NoticeProvider>
       </AccountProvider>
     );
   return (

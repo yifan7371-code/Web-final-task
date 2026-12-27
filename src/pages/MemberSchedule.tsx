@@ -28,6 +28,8 @@ import { isActivityId } from '@/domain/validators';
 import { useAccount } from '@/context/AccountContext';
 import { stamp, useQuery } from '@/components/campus/helpers';
 import { QueryNotice } from '@/components/RequestControls';
+import { MemberInbox } from '@/components/MemberInbox';
+import { useNotices } from '@/context/MemberNotices';
 import { useScheduleExit } from '@/components/ScheduleExit';
 import { getAgenda, type Agenda, type Slot } from '@/services/memberApi';
 
@@ -317,7 +319,12 @@ function Board({
 }
 function Calendar({ target }: { target: Target }) {
   const { data, error, loading, reload } = useQuery(getAgenda);
-  const { actions, feedback } = useScheduleExit(reload);
+  const notices = useNotices();
+  const sync = () => {
+    reload();
+    notices.reload();
+  };
+  const { actions, feedback } = useScheduleExit(sync);
   if (error)
     return (
       <>
@@ -332,7 +339,7 @@ function Calendar({ target }: { target: Target }) {
       <Board
         agenda={data}
         target={target}
-        refresh={reload}
+        refresh={sync}
         loading={loading}
         actions={actions}
       />
@@ -362,7 +369,7 @@ export function MemberSchedule() {
           </Link>
         </nav>
       </header>
-      <Calendar target={target} />
+      {inbox ? <MemberInbox /> : <Calendar target={target} />}
     </section>
   );
 }
