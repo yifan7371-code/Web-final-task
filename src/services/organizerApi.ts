@@ -165,7 +165,12 @@ const conflicts = [
   'ACTIVITY_STARTED',
   'ACTIVITY_CANCELLED',
 ];
-const editOnly = ['SCHEDULE_CONFLICT', 'CAPACITY_TOO_LOW', 'WAITLIST_TOO_LOW'];
+const editOnly = [
+  'SCHEDULE_CONFLICT',
+  'CAPACITY_TOO_LOW',
+  'WAITLIST_TOO_LOW',
+  'ACTIVE_CHECKINS',
+];
 type Action = Operation | 'receipt' | 'roster';
 function validError(action: Action, status: number, code: string) {
   if (action === 'receipt' && status === 404)
