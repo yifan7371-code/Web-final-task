@@ -1,5 +1,7 @@
 import type { Browser, Page } from '@playwright/test';
-import { BarcodeFormat, QRCodeWriter } from '@zxing/library';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { TicketCode } from '../../src/components/TicketCode';
 import { test, expect } from '../e2e/browser';
 import {
   activityForm,
@@ -109,19 +111,10 @@ async function stubBoard(
   });
   return state;
 }
-function qrPoints(value: string) {
-  const matrix = new QRCodeWriter().encode(
-    value,
-    BarcodeFormat.QR_CODE,
-    256,
-    256,
-    new Map(),
-  );
-  const pixels = [];
-  for (let y = 0; y < 256; y++)
-    for (let x = 0; x < 256; x++)
-      if (matrix.get(x, y)) pixels.push(256 * y + x);
-  return pixels;
+// 测试票使用参加者的实际二维码组件，避免只测解码库读取自己生成的码。
+function ticketImage(code: string) {
+  const svg = renderToStaticMarkup(createElement(TicketCode, { code }));
+  return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
 }
 type CamWindow = Window & { track?: MediaStreamTrack };
 async function camera(
@@ -129,9 +122,11 @@ async function camera(
   kind: 'poster' | 'ticket' | 'wrong' | 'denied' | 'empty',
   poster?: string,
 ) {
-  const points = qrPoints(kind === 'wrong' ? 'other-ticket' : 'test-ticket-x');
+  const image = ticketImage(
+    kind === 'wrong' ? 'other-ticket' : 'test-ticket-x',
+  );
   await page.evaluate(
-    ({ kind, poster, points }) => {
+    ({ kind, poster, image }) => {
       Object.defineProperty(navigator.mediaDevices, 'getUserMedia', {
         configurable: true,
         value: async () => {
@@ -143,21 +138,21 @@ async function camera(
           ctx.fillStyle = '#fff';
           ctx.fillRect(0, 0, 512, 512);
           ctx.fillStyle = '#000';
-          if (poster) {
+          if (kind !== 'empty') {
             const img = new Image();
-            img.src = poster;
+            img.src = poster ?? image;
             await img.decode();
-            ctx.drawImage(img, 442, 691, 242, 242, 14, 14, 484, 484);
-          } else if (kind !== 'empty')
-            for (const p of points)
-              ctx.fillRect((p % 256) * 2, Math.floor(p / 256) * 2, 2, 2);
+            if (poster)
+              ctx.drawImage(img, 442, 691, 242, 242, 14, 14, 484, 484);
+            else ctx.drawImage(img, 44, 44, 424, 424);
+          }
           const stream = canvas.captureStream(5);
           (window as CamWindow).track = stream.getVideoTracks()[0];
           return stream;
         },
       });
     },
-    { kind, poster, points },
+    { kind, poster, image },
   );
 }
 const track = (page: Page) =>

@@ -1,10 +1,13 @@
 import BinaryBitmap from '@zxing/library/esm/core/BinaryBitmap';
 import RGBLuminanceSource from '@zxing/library/esm/core/RGBLuminanceSource';
 import HybridBinarizer from '@zxing/library/esm/core/common/HybridBinarizer';
+import DecodeHintType from '@zxing/library/esm/core/DecodeHintType';
 import QRCodeReader from '@zxing/library/esm/core/qrcode/QRCodeReader';
 import NotFoundException from '@zxing/library/esm/core/NotFoundException';
 import ChecksumException from '@zxing/library/esm/core/ChecksumException';
 import FormatException from '@zxing/library/esm/core/FormatException';
+
+const isolatedCode = new Map([[DecodeHintType.PURE_BARCODE, true]]);
 
 export function decodePixels(image: ImageData) {
   const { width, height, data } = image;
@@ -14,19 +17,23 @@ export function decodePixels(image: ImageData) {
     gray[n] = (data[p] + data[p + 1] * 2 + data[p + 2]) >> 2;
   }
   const frame = new RGBLuminanceSource(gray, width, height);
-  try {
-    const bitmap = new BinaryBitmap(new HybridBinarizer(frame));
-    return new QRCodeReader().decode(bitmap).getText();
-  } catch (error) {
-    // 未对焦或画面中尚无完整票码，继续取下一帧。
-    if (
-      error instanceof NotFoundException ||
-      error instanceof ChecksumException ||
-      error instanceof FormatException
-    )
-      return null;
-    throw error;
+  const bitmap = new BinaryBitmap(new HybridBinarizer(frame));
+  const reader = new QRCodeReader();
+  // 先定位真实取景中的二维码。正面、留白完整的码有时会定位失败，
+  // 再从同一帧的黑白边界直接采样，后续仍须通过票码和服务端校验。
+  for (const hints of [undefined, isolatedCode]) {
+    try {
+      return reader.decode(bitmap, hints).getText();
+    } catch (error) {
+      if (
+        !(error instanceof NotFoundException) &&
+        !(error instanceof ChecksumException) &&
+        !(error instanceof FormatException)
+      )
+        throw error;
+    }
   }
+  return null;
 }
 
 export function readFrame(video: HTMLVideoElement, canvas: HTMLCanvasElement) {

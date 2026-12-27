@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, Navigate, useLocation, useParams } from 'react-router-dom';
-import { QRCodeSVG } from 'qrcode.react';
+import { TicketCode } from '@/components/TicketCode';
 import { useAccount } from '@/context/AccountContext';
 import { scheduleLink } from '@/domain/participantWeek';
 import { isActivityId } from '@/domain/validators';
@@ -56,14 +56,7 @@ function ScanPanel({ slot, check }: Ticket) {
   if (!code) return <p role="status">暂时无法亮码，请刷新活动票。</p>;
   return (
     <div className="ticket-code">
-      <QRCodeSVG
-        value={code}
-        size={212}
-        marginSize={4}
-        level="M"
-        aria-label="本人签到二维码"
-        role="img"
-      />
+      <TicketCode code={code} />
       <p>请向本场发起人出示，勿转发。签到后自动更新。</p>
     </div>
   );
