@@ -5,6 +5,7 @@ import { AccountProvider } from '@/context/AccountContext';
 import { AccessPage, ProfilePage } from '@/pages/AccountPages';
 import { PublicActivityQuery } from '@/components/PublicActivityQuery';
 import { CampusBar, MemberOnly } from '@/components/campus/CampusBar';
+import { DetailWeekLink, MemberSchedule } from '@/pages/MemberSchedule';
 import { Discovery } from '@/pages/discovery/Discovery';
 import { SessionProvider } from '@/context/SessionContext';
 import { StoreProvider } from '@/context/StoreContext';
@@ -114,9 +115,17 @@ function AppLayout({ title }: AppProps) {
                   </ManageRoute>
                 }
               />
-              <Route path="/schedule" element={<Discovery schedule />} />
+              <Route path="/schedule" element={<MemberSchedule />} />
             </Route>
-            <Route path="/activities/:id" element={<PublicActivityQuery />} />
+            <Route
+              path="/activities/:id"
+              element={
+                <div className="week-detail">
+                  <DetailWeekLink />
+                  <PublicActivityQuery />
+                </div>
+              }
+            />
             <Route path="/login" element={<AccessPage />} />
             <Route path="/register" element={<AccessPage register />} />
             <Route path="/me" element={<ProfilePage />} />
