@@ -684,3 +684,121 @@ test('R1-fix M10 无关存储故障含相似约束名仍返回 503，失败回�
         (await notices(a)).items.length === 1,
     );
   }));
+
+// 在甲取到业务时间后立即启动乙。甲若还要访问 D1，必等乙提交后才恢复。
+// 同批读取则甲已有之前的数据，允许返回那一份完整快照。
+async function overlap(db) {
+  let startSecond,
+    pending,
+    now = Date.now();
+  const observed = {
+    prepare: (sql) => db.prepare(sql),
+    async batch(items) {
+      if (pending) await pending;
+      return db.batch(items);
+    },
+  };
+  const first = await user(observed, () => {
+    const stamp = now;
+    if (startSecond) {
+      const run = startSecond;
+      startSecond = null;
+      now++;
+      pending = run();
+    }
+    return stamp;
+  });
+  return {
+    first,
+    async race(at, read, write) {
+      now = at - 1;
+      startSecond = write;
+      const earlier = await read();
+      check(!startSecond && !!pending);
+      return [earlier, await pending];
+    },
+  };
+}
+
+test('R1-pair M05 甲读日程途中乙完成截止清退，允许两种完整快照，禁止混合', () =>
+  isolated(async (db, person, tick) => {
+    const [host, a] = await people(person, 2);
+    const { first: b, race } = await overlap(db);
+    const start = Date.now() + 2 * 86400000;
+    const cutoff = start - hour;
+    const id = await createEvent(host, times(start), true);
+    await join(a, id, 1);
+    const eid = await join(b, id, 2, true);
+    tick(cutoff);
+    const [first, second] = await race(
+      cutoff,
+      () => get(b, 'me/schedule'),
+      () => get(a, 'me/schedule'),
+    );
+    const item = first.items[0];
+    console.log(
+      'M05 pair schedule',
+      first.today - cutoff,
+      item.status,
+      item.position,
+      second.today - cutoff,
+    );
+    check(second.today === cutoff && item.enrollmentId === eid);
+    const before =
+      first.today === cutoff - 1 &&
+      item.status === 'waitlisted' &&
+      item.position === 1;
+    const after =
+      first.today === cutoff &&
+      item.status === 'waitlist_expired' &&
+      item.position === null;
+    check(before || after);
+    const next = await get(b, 'me/schedule');
+    check(next.today === cutoff && next.items[0].status === 'waitlist_expired');
+    check(
+      (
+        await one(
+          db,
+          "SELECT count(*) n FROM enrollment_notifications WHERE enrollment_id=? AND kind='waitlist_expired_1h' AND created_at=?",
+          eid,
+          cutoff,
+        )
+      ).n === 1,
+    );
+  }));
+
+test('R1-pair M05 甲读到场时乙自行填码，不能让到场时间晚于响应时钟', () =>
+  isolated(async (db, person, tick) => {
+    const { first: host, race } = await overlap(db);
+    const a = await person();
+    const id = await createEvent(host, {}, true);
+    const eid = await join(a, id, 1);
+    const code = await generate(host, id);
+    const at = Date.now() + 5000;
+    tick(at);
+    const [seen, saved] = await race(
+      at,
+      () => stats(host, id),
+      () => sign(a, id, code),
+    );
+    console.log(
+      'M05 pair checkins',
+      seen.today - at,
+      seen.checkedIn,
+      saved.data.checkedInAt - at,
+    );
+    check(saved.data.checkedInAt === at && saved.data.enrollmentId === eid);
+    const before =
+      seen.today === at - 1 && seen.checkedIn === 0 && !seen.items.length;
+    const after =
+      seen.today === at &&
+      seen.checkedIn === 1 &&
+      seen.items[0].checkedInAt === at;
+    check(before || after);
+    const next = await stats(host, id);
+    check(
+      next.today === at &&
+        next.checkedIn === 1 &&
+        next.items[0].enrollmentId === eid,
+    );
+  }));
