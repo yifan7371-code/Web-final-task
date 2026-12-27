@@ -1,16 +1,22 @@
 import {
   createContext,
   useContext,
+  useEffect,
   useLayoutEffect,
   useRef,
   useState,
   type ReactNode,
 } from 'react';
 import { useLocation } from 'react-router-dom';
-import { getInbox, markInbox, type Inbox } from '@/services/memberApi';
+import {
+  getAgenda,
+  getInbox,
+  markInbox,
+  type Inbox,
+} from '@/services/memberApi';
 import { ApiError } from '@/services/httpApi';
 import { useAccount } from './AccountContext';
-import { readable } from '@/components/campus/helpers';
+import { readable, useQuery } from '@/components/campus/helpers';
 
 type Snapshot = {
   data?: Inbox;
@@ -27,6 +33,34 @@ const Context = createContext<Snapshot & Controls>({
   mark: () => {},
 });
 export const useNotices = () => useContext(Context);
+// R1 通知只追加。新记录到达才重读本人的卡片和标题，标记已读不触发。
+export function useMemberAgenda() {
+  const { data } = useNotices();
+  const agenda = useQuery(getAgenda);
+  const { reload } = agenda;
+  const count = data?.items.length;
+  const last = useRef<number>();
+  useEffect(() => {
+    if (count === undefined) return;
+    if (last.current !== undefined && count !== last.current) reload();
+    last.current = count;
+  }, [count, reload]);
+  return agenda;
+}
+function same(first: Inbox | undefined, next: Inbox) {
+  return (
+    first?.items.length === next.items.length &&
+    next.items.every(
+      (n, i) =>
+        n.id === first.items[i].id && n.readAt === first.items[i].readAt,
+    )
+  );
+}
+function confirmation(next: Inbox, targets?: string[]) {
+  return targets && !verified(next, targets)
+    ? '部分通知仍未读，请重试。'
+    : undefined;
+}
 function verified(box: Inbox, targets: string[]) {
   const read = new Set(box.items.filter((n) => n.read).map((n) => n.id));
   return targets.every((id) => read.has(id));
@@ -43,6 +77,7 @@ function channelSession(
   update: (value: Snapshot) => void,
   session: () => void,
   data: Inbox | undefined,
+  interval: number,
 ) {
   const channel =
     typeof BroadcastChannel === 'function'
@@ -51,28 +86,37 @@ function channelSession(
   let active: AbortController | undefined;
   let disposed = false,
     writing = false;
+  let timer: number | undefined;
+  let dirty = false;
   function start() {
+    window.clearTimeout(timer);
     active?.abort();
     active = new AbortController();
     return active.signal;
   }
-  async function reload(targets?: string[]) {
+  function finish(signal: AbortSignal) {
+    if (signal.aborted) return;
+    active = undefined;
+    if (dirty) void reload(undefined, true);
+    else if (!document.hidden) timer = window.setTimeout(visible, interval);
+  }
+  async function reload(targets?: string[], quiet = false) {
     if (disposed || writing) return;
     const signal = start();
-    update({ data, loading: true });
+    dirty = false;
+    if (!quiet) update({ data, loading: true });
     try {
       const next = await getInbox(signal);
       if (signal.aborted) return;
+      if (quiet && same(data, next)) return;
       data = next;
-      const message =
-        targets && !verified(next, targets)
-          ? '部分通知仍未读，请重试。'
-          : undefined;
-      update({ data, message });
+      update({ data, message: confirmation(next, targets) });
     } catch (e) {
       if (signal.aborted) return;
       data = undefined;
       update(failure(e, session));
+    } finally {
+      finish(signal);
     }
   }
   async function mark(id?: string) {
@@ -99,6 +143,7 @@ function channelSession(
       if (signal.aborted) return;
       if (e instanceof ApiError && e.status === 401) {
         writing = false;
+        active = undefined;
         data = undefined;
         update(failure(e, session));
         return;
@@ -111,10 +156,15 @@ function channelSession(
     void reload(targets);
   }
   function visible() {
-    if (!document.hidden) void reload();
+    window.clearTimeout(timer);
+    if (!document.hidden && !active) void reload(undefined, true);
   }
-  const timer = window.setInterval(visible, 60000);
-  if (channel) channel.onmessage = () => void reload();
+  // 前一次返回后才排下一次，合并聚焦和可见事件，慢读不被定时器中断。
+  if (channel)
+    channel.onmessage = () => {
+      if (active) dirty = true;
+      else void reload(undefined, true);
+    };
   window.addEventListener('focus', visible);
   document.addEventListener('visibilitychange', visible);
   void reload();
@@ -125,7 +175,7 @@ function channelSession(
       disposed = true;
       active?.abort();
       channel?.close();
-      window.clearInterval(timer);
+      window.clearTimeout(timer);
       window.removeEventListener('focus', visible);
       document.removeEventListener('visibilitychange', visible);
     },
@@ -154,6 +204,7 @@ export function NoticeProvider({ children }: { children: ReactNode }) {
       },
       refresh,
       last.current?.owner === owner ? last.current.data : undefined,
+      pathname === '/schedule' ? 10000 : 30000,
     );
     controller.current = api;
     return () => {

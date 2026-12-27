@@ -1,10 +1,10 @@
 import { useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { CheckCheck, Inbox, RefreshCw } from 'lucide-react';
-import { useQuery, stamp } from './campus/helpers';
+import { stamp } from './campus/helpers';
 import { QueryNotice } from './RequestControls';
-import { useNotices } from '@/context/MemberNotices';
-import { getAgenda, type Notice, type Place } from '@/services/memberApi';
+import { useMemberAgenda, useNotices } from '@/context/MemberNotices';
+import type { Notice, Place } from '@/services/memberApi';
 import { scheduleLink, time, dateText } from '@/domain/participantWeek';
 
 const names = {
@@ -125,7 +125,7 @@ function NoticeTools({ count }: { count: number }) {
 }
 export function MemberInbox() {
   const { data, error, reload, message } = useNotices();
-  const schedule = useQuery(getAgenda);
+  const schedule = useMemberAgenda();
   const titles = new Map(schedule.data?.items.map((s) => [s.id, s.title]));
   if (error) return <QueryNotice failed retry={reload} message={error} />;
   if (!data) return <QueryNotice message="正在读取通知…" />;

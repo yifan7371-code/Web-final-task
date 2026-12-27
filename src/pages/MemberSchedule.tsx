@@ -26,12 +26,12 @@ import {
 } from '@/domain/participantWeek';
 import { isActivityId } from '@/domain/validators';
 import { useAccount } from '@/context/AccountContext';
-import { stamp, useQuery } from '@/components/campus/helpers';
+import { stamp } from '@/components/campus/helpers';
 import { QueryNotice } from '@/components/RequestControls';
 import { MemberInbox } from '@/components/MemberInbox';
-import { useNotices } from '@/context/MemberNotices';
+import { useMemberAgenda, useNotices } from '@/context/MemberNotices';
 import { useScheduleExit, type Recovery } from '@/components/ScheduleExit';
-import { getAgenda, type Agenda, type Slot } from '@/services/memberApi';
+import type { Agenda, Slot } from '@/services/memberApi';
 
 type Target = ReturnType<typeof parseSchedule>;
 const weekdays = ['周一', '周二', '周三', '周四', '周五', '周六', '周日'];
@@ -89,7 +89,7 @@ function Card({ s, date, target, today, actions, start }: CardProps) {
       ref.current?.scrollIntoView({ block: 'center', inline: 'nearest' });
     });
     return () => cancelAnimationFrame(frame);
-  }, [focus, target]);
+  }, [focus, s.enrollmentId, s.startTime]);
   const label = s.status === 'waitlisted' ? '退出候补' : '退出报名';
   return (
     <article
@@ -329,7 +329,7 @@ function Calendar({
   target: Target;
   recovery: Recovery;
 }) {
-  const { data, error, loading, reload } = useQuery(getAgenda);
+  const { data, error, loading, reload } = useMemberAgenda();
   const notices = useNotices();
   const sync = () => {
     reload();
