@@ -82,9 +82,16 @@ test('R2-03/04/05/16 详情报名与候补直达，时区、登录回跳、刷�
     await expect(c).toBeFocused();
     await p.reload();
     await expect(c).toBeFocused();
+    let duplicate = 0;
+    const track = (request) => {
+      if (request.url() === notices) duplicate++;
+    };
+    p.on('request', track);
     await button(p, '上一周').click();
     await expect(p).toHaveURL(calendar + '?week=' + (start - 7 * day));
     await expect(p.getByText('这周还没有活动')).toBeVisible();
+    p.off('request', track);
+    expect(duplicate, '切周只重排日程，不重新拉取通知').toBe(0);
     await button(p, '本周').click();
     await expect(p).toHaveURL(calendar);
     await p.goBack();
@@ -130,6 +137,12 @@ async function entranceChecks(p, ctx, { user, event }, id) {
   await button(p, '加入候补').click();
   await expect(p.getByRole('article')).toContainText('本人候补第 1 位');
   await link(p, '查看举办周日程').click();
+  await expect(card(p, '手作课堂')).toBeFocused();
+  await p.getByLabel('候补中').uncheck();
+  await expect(card(p, '手作课堂')).toHaveCount(0);
+  await button(p, '本周').click();
+  await expect(p).toHaveURL(calendar);
+  await p.goBack();
   await expect(card(p, '手作课堂')).toBeFocused();
   await ctx.clearCookies();
   await welcome(p, user, id);
@@ -202,6 +215,8 @@ test('R2-07 真实版本冲突、丢回包、断网、原号重试和回执恢�
   const eid = await join(g.me, id);
   await openDay(page, id, '午间排练');
   await button(page, '退出报名').click();
+  // 必须等资格校验完成再改地点，否则可能只验证了提交前的保护。
+  await expect(button(page, '保留报名')).toBeFocused();
   await change(g.host, id, { location: '排练厅 B' });
   const response = page.waitForResponse(
     (r) => r.request().method() === 'DELETE',
@@ -462,4 +477,218 @@ async function switchAccount(ctx, p) {
     c.close();
   });
   await done;
+}
+
+async function retryFault(p, url, action) {
+  await p.route(url, action, { times: 1 });
+  await p.reload();
+  await expect(p.getByRole('alert')).toBeVisible();
+  await button(p, '重新加载').click();
+}
+const malformed = (route) =>
+  route.fulfill({ contentType: 'text/plain', body: 'invalid' });
+const unavailable = (route) =>
+  route.fulfill({
+    status: 503,
+    json: { ok: false, code: 'SERVICE_UNAVAILABLE', error: '暂时不可用' },
+  });
+test('R2-02/11/13 日程和通知四态、非法数据、非 JSON、断网后恢复与 401 清理', async ({
+  page,
+  context,
+}) => {
+  const { me, event } = await setup(context);
+  const delayed = await hold(page, schedule, 'GET');
+  await page.goto(calendar);
+  check((await delayed.captured) === 200);
+  await expect(page.getByText('正在读取日程…')).toBeVisible();
+  delayed.release();
+  await expect(page.getByText('这周还没有活动')).toBeVisible();
+  const title = '<i>开放日</i>';
+  const id = await event(title, 2, 10);
+  await join(me, id);
+  await openDay(page, id, title);
+  await expect(page.locator('article h3 i')).toHaveCount(0);
+  for (const action of [
+    unavailable,
+    malformed,
+    (r) => r.abort(),
+    (r) =>
+      r.fulfill({
+        json: { ok: true, data: { today: 1, items: [], userId: 'spoof' } },
+      }),
+  ]) {
+    await retryFault(page, schedule, action);
+    await expect(card(page, title)).toBeVisible();
+  }
+  await page.unroute(schedule);
+  await page.route(schedule, unavailable, { times: 1 });
+  await page.goto(inbox);
+  await expect(page.getByText('暂时没有通知')).toBeVisible();
+  await button(page, '重试名称').click();
+  await expect(button(page, '重试名称')).toHaveCount(0);
+  for (const action of [
+    malformed,
+    unavailable,
+    (r) =>
+      r.fulfill({ json: { ok: true, data: { items: [], unreadCount: 3 } } }),
+  ]) {
+    await retryFault(page, notices, action);
+    await expect(page.getByText('暂时没有通知')).toBeVisible();
+  }
+  await context.clearCookies();
+  const request = page.waitForResponse(
+    (r) => r.url() === notices && r.status() === 401,
+  );
+  await button(page, '刷新通知').click();
+  await request;
+  await expect(page).toHaveURL(/login\?next=/);
+  await expect(badge(page)).toHaveCount(0);
+});
+test('R2-09/10/13 未写入的单条请求保留真实未读与焦点，可重试且不会减少相邻未读', async ({
+  page,
+  context,
+  db,
+}) => {
+  const { uid } = await changed(context);
+  await page.goto(inbox);
+  await expect(badge(page)).toHaveText('2');
+  const row = page.locator('.notice-item').first();
+  await page.route(notices + '/*', unavailable, { times: 1 });
+  await markOne(page).click();
+  await expect(page.getByRole('alert')).toHaveText('部分通知仍未读，请重试。');
+  await expect(row).toBeFocused();
+  await expect(badge(page)).toHaveText('2');
+  check(count(db, uid) === 2);
+  await markOne(page).click();
+  await expect(badge(page)).toHaveText('1');
+  await expect(row).toBeFocused();
+  await expect(page.locator('.notice-item.unread')).toHaveCount(1);
+  check(count(db, uid) === 1);
+});
+test('R2-11/12/13 真实个人入口、发起摘要取消、迟到已读跨账号、登出及历史恢复', async ({
+  page,
+  context,
+}) => {
+  await changed(context);
+  await observeAbort(page);
+  await page.goto(local + '/me');
+  const entries = page.locator('.member-links');
+  for (const [name, path] of [
+    ['我的一周日程', '/schedule'],
+    ['站内通知', '/schedule?view=inbox'],
+    ['我的收藏', '/?view=bookmarks'],
+    ['我发起的活动', '/organizer'],
+  ]) {
+    const entry = entries.getByRole('link', { name });
+    await expect(entry).toHaveAttribute('href', path);
+    await entry.click();
+    await expect(page).toHaveURL(local + path);
+    await expect(badge(page)).toHaveText('2');
+    await page.goBack();
+  }
+  await button(page, '发起管理').click();
+  await expect(page.getByText('你还没有发起活动。')).toBeVisible();
+  await entries.getByRole('link', { name: '站内通知' }).click();
+  const pending = await hold(page, notices + '/*', 'PATCH');
+  await markOne(page).click();
+  check((await pending.captured) === 200);
+  await switchAccount(context, page);
+  await expect(page.getByText('暂时没有通知')).toBeVisible();
+  check(await aborted(page, '/api/me/notices', 'PATCH'));
+  pending.release();
+  await expect(badge(page)).toHaveCount(0);
+  await link(page, '个人中心').click();
+  await button(page, '退出登录').click();
+  await expect(page).toHaveURL(local + '/');
+  await page.goBack();
+  await expect(
+    page.locator('.notice-item,.identity-name,.member-badge'),
+  ).toHaveCount(0);
+  check(
+    await page.evaluate(() => !localStorage.length && !sessionStorage.length),
+  );
+});
+async function fits(p) {
+  const info = await p.evaluate(() => {
+    const root = document.documentElement;
+    const nav = document.querySelector('.campus-nav');
+    const limit =
+      getComputedStyle(nav).position === 'fixed'
+        ? nav.getBoundingClientRect().top
+        : innerHeight;
+    const item = document.querySelector(
+      '.week-event:last-of-type,.notice-list li:last-child,.settings',
+    );
+    return {
+      width: innerWidth,
+      overflow: root.scrollWidth - innerWidth,
+      limit,
+      hasContent: !!item,
+    };
+  });
+  check(info.hasContent && info.overflow <= 0);
+  const last = p.locator('.week-event,.notice-item,.settings').last();
+  await last.evaluate((el) => el.scrollIntoView({ block: 'end' }));
+  await p.evaluate(() =>
+    window.scrollTo(0, document.documentElement.scrollHeight),
+  );
+  const bottom = await last.evaluate((el) => el.getBoundingClientRect().bottom);
+  console.log(
+    'layout',
+    info.width,
+    info.overflow,
+    Math.round(bottom),
+    Math.round(info.limit),
+  );
+  check(bottom <= info.limit + 1);
+}
+test('R2-14/15 三档日程、通知及个人中心布局，跨日连续活动，键盘折叠和安全按钮', async ({
+  page,
+  context,
+}) => {
+  const g = await changed(context);
+  const { start, event, me, id } = g;
+  const text = '跨周开放工作坊与校园摄影长标题';
+  const long = await event(text, 6, 22, '创意工作坊北区大楼三层东侧会议室', {
+    endTime: start + 7 * day + 2 * hour,
+  });
+  await join(me, long);
+  for (let i = 0; i < 3; i++)
+    await join(me, await event('工作坊第' + (i + 1) + '场', 6, 10 + i * 2));
+  for (const width of [375, 640, 1360]) {
+    await page.setViewportSize({ width, height: 812 });
+    await openDay(page, long, text);
+    if (width === 1360)
+      check(
+        (await page
+          .locator('.week-grid')
+          .evaluate(
+            (el) => getComputedStyle(el).gridTemplateColumns.split(' ').length,
+          )) === 7,
+      );
+    else await collapse(page);
+    await fits(page);
+    await card(page, text).getByRole('button').click();
+    await expect(button(page, '保留报名')).toBeFocused();
+    await expect(button(page, '确认退出')).toBeInViewport();
+    await page.keyboard.press('Escape');
+    await button(page, '下一周').click();
+    await expect(card(page, text)).toContainText('接上日');
+    await page.goto(inbox);
+    await expect(markOne(page)).toBeEnabled();
+    await fits(page);
+    await page.goto(local + '/me');
+    await expect(button(page, '修改昵称')).toBeVisible();
+    await fits(page);
+    await expect(badge(page)).toHaveText('2');
+  }
+  await openDay(page, id, '春日读书会');
+});
+async function collapse(page) {
+  const toggle = page.getByRole('button', { name: /周日/ });
+  await toggle.focus();
+  await page.keyboard.press('Space');
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await page.keyboard.press('Enter');
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
 }

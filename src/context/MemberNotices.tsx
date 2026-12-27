@@ -136,6 +136,7 @@ export function NoticeProvider({ children }: { children: ReactNode }) {
   const { account, status, refresh } = useAccount();
   const owner = status === 'ready' ? account?.id : undefined;
   const { pathname, search } = useLocation();
+  const inbox = pathname === '/schedule' && search === '?view=inbox';
   const [box, set] = useState<Snapshot & { owner?: string }>(initial);
   const controller = useRef<Controls | null>(null);
   useLayoutEffect(() => {
@@ -157,7 +158,7 @@ export function NoticeProvider({ children }: { children: ReactNode }) {
       controller.current = null;
       api.dispose();
     };
-  }, [owner, pathname, search, refresh]);
+  }, [owner, pathname, inbox, refresh]);
   const current = owner && owner === box.owner ? box : initial;
   return (
     <Context.Provider

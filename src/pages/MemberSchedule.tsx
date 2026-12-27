@@ -275,6 +275,11 @@ function Board({
   const { today, items } = agenda;
   const match =
     target.type === 'activity' ? focusItem(items, target.id) : undefined;
+  const located = match?.enrollmentId;
+  useEffect(() => {
+    // 返回活动直达链接时恢复可见性，普通切周保留筛选和按钮焦点。
+    if (located) set(all);
+  }, [located]);
   const note = hint(target, match);
   const start =
     target.type === 'week' ? target.start : monday(match?.startTime ?? today);
@@ -301,7 +306,7 @@ function Board({
         <div className="week-grid">
           {days.map((d, index) => (
             <DayColumn
-              key={d.date + ':' + (match?.enrollmentId ?? '')}
+              key={[d.date, located, !!d.entries.length].join(':')}
               {...d}
               index={index}
               target={match}
