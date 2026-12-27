@@ -354,6 +354,7 @@ async function hold(page, url, method) {
   return { captured: captured.promise, release: () => release.resolve() };
 }
 async function observeAbort(p) {
+  await watchOperations(p);
   await p.addInitScript(() => {
     const original = window.fetch;
     window.cancelled = [];
@@ -389,6 +390,7 @@ test('R2-09/10 延迟旧 GET、单条与全部互斥、写入期间新通知、�
   const getDelay = await hold(page, notices, 'GET');
   await button(page, '刷新通知').click();
   check((await getDelay.captured) === 200);
+  const oldRead = await pendingProbe(page, notices);
   const patchDelay = await hold(page, notices + '/*', 'PATCH');
   let writes = 0;
   page.on('request', (r) => {
@@ -397,6 +399,7 @@ test('R2-09/10 延迟旧 GET、单条与全部互斥、写入期间新通知、�
   await twoClicks(markOne(page));
   check((await patchDelay.captured) === 200 && count(db, uid) === 1);
   await expect(markAll(page)).toBeDisabled();
+  expect(await oldRead()).toBe(true);
   await change(host, id, { location: '文科楼新馆' });
   getDelay.release();
   patchDelay.release();
@@ -431,21 +434,29 @@ test('R2-11/12 同路径离页取消，切号后迟到的日程、通知和已�
   const delayed = await hold(page, schedule, 'GET');
   await page.goto(calendar);
   check((await delayed.captured) === 200);
+  const away = await pendingProbe(page, schedule);
   await link(page, '站内通知').click();
   await expect(markOne(page)).toBeEnabled();
+  expect(await away()).toBe(true);
   check(await aborted(page, '/api/me/schedule'));
   delayed.release();
   const held = await hold(page, notices + '/*', 'PATCH');
   await markOne(page).click();
   check((await held.captured) === 200);
+  const write = await pendingProbe(page, notices + '/*', 'PATCH');
   await link(page, '一周日程').click();
+  expect(await write()).toBe(true);
   check(await aborted(page, '/api/me/notices', 'PATCH'));
   held.release();
   const late = await hold(page, notices, 'GET');
   const pending = await hold(page, schedule, 'GET');
   await page.goto(inbox);
   check((await late.captured) === 200 && (await pending.captured) === 200);
+  const noticeRead = await pendingProbe(page, notices);
+  const titleRead = await pendingProbe(page, schedule);
   await switchAccount(context, page);
+  expect(await noticeRead()).toBe(true);
+  expect(await titleRead()).toBe(true);
   check(
     (await aborted(page, '/api/me/notices')) &&
       (await aborted(page, '/api/me/schedule')),
@@ -592,7 +603,9 @@ test('R2-11/12/13 真实个人入口、发起摘要取消、迟到已读跨账�
   const pending = await hold(page, notices + '/*', 'PATCH');
   await markOne(page).click();
   check((await pending.captured) === 200);
+  const patch = await pendingProbe(page, notices + '/*', 'PATCH');
   await switchAccount(context, page);
+  expect(await patch()).toBe(true);
   await expect(page.getByText('暂时没有通知')).toBeVisible();
   check(await aborted(page, '/api/me/notices', 'PATCH'));
   pending.release();
@@ -692,3 +705,228 @@ async function collapse(page) {
   await page.keyboard.press('Enter');
   await expect(toggle).toHaveAttribute('aria-expanded', 'true');
 }
+
+async function watchOperations(page) {
+  await page.addInitScript(() => {
+    const fetcher = window.fetch;
+    window.operations = [];
+    window.fetch = (url, init) => {
+      const method = init?.method || 'GET';
+      const item = {
+        path: new URL(url, location.href).href,
+        method,
+        aborted: false,
+        done: false,
+      };
+      window.operations.push(item);
+      init?.signal?.addEventListener('abort', () => {
+        item.aborted = true;
+      });
+      return fetcher(url, init).finally(() => {
+        item.done = true;
+      });
+    };
+  });
+}
+const sent = (p, method) =>
+  p.evaluate(
+    (m) => window.operations.filter((r) => r.method === m).length,
+    method,
+  );
+// 在释放前锁定这一条请求的序号，已完成的旧请求不能满足本次取消检查。
+async function pendingProbe(page, url, method = 'GET') {
+  const ids = await page.evaluate(
+    ([url, method]) =>
+      window.operations.flatMap((r, i) => {
+        const path = url.endsWith('/*')
+          ? r.path.startsWith(url.slice(0, -1))
+          : r.path === url;
+        return path && r.method === method && !r.done && !r.aborted ? [i] : [];
+      }),
+    [url, method],
+  );
+  expect(ids).toHaveLength(1);
+  return () => page.evaluate((i) => window.operations[i]?.aborted, ids[0]);
+}
+for (const all of [false, true]) {
+  test(
+    '复审通知 冷启动及同账号跳转期间' +
+      (all ? '全部' : '单条') +
+      '已读只提交一次，真实查库和回读',
+    async ({ page, context, db }) => {
+      const { uid } = await changed(context);
+      await watchOperations(page);
+      const cold = await hold(page, notices, 'GET');
+      await page.goto(inbox);
+      expect(await cold.captured).toBe(200);
+      await expect(page.getByText('正在读取通知…')).toBeVisible();
+      await expect(markOne(page)).toHaveCount(0);
+      await expect(markAll(page)).toHaveCount(0);
+      cold.release();
+      await expect(badge(page)).toHaveText('2');
+      const fresh = page.waitForResponse((r) => r.url() === notices && r.ok());
+      await link(page, '一周日程').click();
+      await fresh;
+      await expect(page.getByText('这周还没有活动')).toBeVisible();
+      const delayed = await hold(page, notices, 'GET');
+      await link(page, '站内通知').click();
+      expect(await delayed.captured).toBe(200);
+      const action = all ? markAll(page) : markOne(page);
+      try {
+        await expect(action).toBeEnabled();
+        const probe = await pendingProbe(page, notices);
+        await twoClicks(action);
+        const writes = await sent(page, 'PATCH');
+        console.log(
+          'first GET held, all, enabled click PATCH count',
+          all,
+          writes,
+        );
+        expect(writes).toBe(1);
+        expect(await probe()).toBe(true);
+        await expect(page.locator('.notice-item.read')).toHaveCount(
+          all ? 2 : 1,
+        );
+        await expect(button(page, '刷新通知')).toBeEnabled();
+      } finally {
+        delayed.release();
+      }
+      expect(count(db, uid)).toBe(all ? 0 : 1);
+      if (all) await expect(badge(page)).toHaveCount(0);
+      else await expect(badge(page)).toHaveText('1');
+      expect(await sent(page, 'PATCH')).toBe(1);
+    },
+  );
+}
+
+async function verifyAway(page, url, move) {
+  const delay = await hold(page, url, 'GET');
+  await button(page, '退出报名').click();
+  expect(await delay.captured).toBe(200);
+  const probe = await pendingProbe(page, url);
+  try {
+    await move();
+  } finally {
+    delay.release();
+  }
+  await expect(page.getByText('正在核对报名…')).toHaveCount(0);
+  const aborted = await probe();
+  const dialogs = await page.getByRole('dialog').count();
+  console.log(
+    'qualification GET aborted, stale dialog count',
+    aborted,
+    dialogs,
+  );
+  expect([aborted, dialogs, await sent(page, 'DELETE')]).toEqual([true, 0, 0]);
+}
+test('复审退出 切周和历史前进后退使旧资格失效，返回可重新确认退出', async ({
+  page,
+  context,
+  db,
+}) => {
+  const { id, start } = await changed(context);
+  const url = local + '/api/activities/' + id;
+  await watchOperations(page);
+  await openDay(page, id, '春日读书会');
+  const empty = async () => {
+    await expect(page.getByText('这周还没有活动')).toBeVisible();
+  };
+  await verifyAway(page, url + '/enrollments/me', async () => {
+    await button(page, '上一周').click();
+    await empty();
+  });
+  await expect(button(page, '上一周')).toBeFocused();
+  await page.goBack();
+  await expect(card(page, '春日读书会')).toBeFocused();
+  await verifyAway(page, url, async () => {
+    await page.goForward();
+    await empty();
+  });
+  await page.goBack();
+  await expect(card(page, '春日读书会')).toBeFocused();
+  await button(page, '下一周').click();
+  await expect(page).toHaveURL(calendar + '?week=' + (start + 7 * day));
+  await page.goBack();
+  await expect(card(page, '春日读书会')).toBeFocused();
+  await button(page, '本周').click();
+  await button(page, '下一周').click();
+  await expect(card(page, '春日读书会')).toBeVisible();
+  await verifyAway(page, url + '/enrollments/me', async () => {
+    await page.goBack();
+    await empty();
+  });
+  await page.goForward();
+  await expect(button(page, '退出报名')).toBeEnabled();
+  const eid = db
+    .prepare('SELECT id FROM enrollments WHERE activity_id=?')
+    .get(id).id;
+  await exitCheck(page, db, eid, '报名');
+});
+test('复审退出 确认前切通知、换号取消读取，不向新视图提交', async ({
+  page,
+  context,
+}) => {
+  const { id } = await changed(context);
+  await watchOperations(page);
+  await openDay(page, id, '春日读书会');
+  const detail = local + '/api/activities/' + id;
+  await verifyAway(page, detail, async () => {
+    await link(page, '站内通知').click();
+    await expect(page.locator('.notice-item')).toHaveCount(2);
+  });
+  await page.goBack();
+  await expect(card(page, '春日读书会')).toBeFocused();
+  await verifyAway(page, detail + '/enrollments/me', async () => {
+    await switchAccount(context, page);
+    await expect(page.getByText(/未找到你在这场/)).toBeVisible();
+  });
+  await expect(badge(page)).toHaveCount(0);
+});
+
+test('复审退出 DELETE 已落库但回执未知，切周、切入通知后仍可按原编号核对', async ({
+  page,
+  context,
+  db,
+}) => {
+  const { id } = await changed(context);
+  const path = local + '/api/activities/' + id + '/enrollments/';
+  const writes = Promise.withResolvers();
+  const release = Promise.withResolvers();
+  let deletes = 0;
+  const keys = [];
+  await page.route(path + 'me', async (r) => {
+    if (r.request().method() !== 'DELETE') return r.continue();
+    deletes++;
+    keys.push(r.request().postDataJSON().requestId);
+    const actual = await r.fetch();
+    writes.resolve(actual.status());
+    await release.promise;
+    await r.abort();
+  });
+  await page.route(path + 'requests/*', (r) => {
+    keys.push(r.request().url().split('/').at(-1));
+    return keys.length === 2 ? r.abort() : r.continue();
+  });
+  await openDay(page, id, '春日读书会');
+  await button(page, '退出报名').click();
+  await button(page, '确认退出').click();
+  try {
+    expect(await writes.promise).toBe(200);
+    expect(
+      db.prepare('SELECT status FROM enrollments WHERE activity_id=?').get(id)
+        .status,
+    ).toBe('withdrawn');
+    await button(page, '上一周').click();
+    await expect(page.getByText('这周还没有活动')).toBeVisible();
+  } finally {
+    release.resolve();
+  }
+  await expect(button(page, '核对原操作')).toBeVisible();
+  await link(page, '站内通知').click();
+  await expect(page.locator('.notice-item')).toHaveCount(2);
+  await page.goBack();
+  await expect(button(page, '核对原操作')).toBeVisible();
+  await button(page, '核对原操作').click();
+  await expect(page.getByText(/^已退出《/)).toBeFocused();
+  expect([deletes, keys.length, new Set(keys).size]).toEqual([1, 3, 1]);
+});
