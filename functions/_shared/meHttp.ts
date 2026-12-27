@@ -131,7 +131,19 @@ export async function sweep(
   viewer: Session,
   clock: () => number,
 ) {
-  await withCurrentState(db, viewer, null, () => new Response(null), clock);
+  // 清退或争用后会重读，使用最后一次通过资格检查的快照时间。
+  let today = 0;
+  await withCurrentState(
+    db,
+    viewer,
+    null,
+    (state) => {
+      today = state.now;
+      return new Response(null);
+    },
+    clock,
+  );
+  return today;
 }
 async function schedule(db: D1Database, viewer: Session, today: number) {
   const [rows] = await privateBatch(db, viewer, [
@@ -264,9 +276,9 @@ export async function meRoute(
     if (kind === 'bookmarks') return bookmarks(db, viewer, request, id);
     const mark = request.method === 'PATCH';
     if (mark) await readFields(request, []);
-    await sweep(db, viewer, clock);
+    const today = await sweep(db, viewer, clock);
     return kind === 'schedule'
-      ? schedule(db, viewer, clock())
+      ? schedule(db, viewer, today)
       : inbox(db, viewer, mark, id);
   });
 }

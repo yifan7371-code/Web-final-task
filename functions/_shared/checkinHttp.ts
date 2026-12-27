@@ -265,11 +265,12 @@ export async function checkinRoute(
     if (!isActivityId(id) || (eid && !isActivityId(eid))) invalid();
     const submit = kind === 'checkins' && request.method === 'POST';
     const input = await readAction(request, submit);
-    await sweep(db, viewer, clock);
+    const today = await sweep(db, viewer, clock);
+    if (request.method === 'GET')
+      return overview({ db, viewer, id, now: today });
     const ctx = { db, viewer, id, now: clock() };
     if (kind === 'checkin-code') return generate(ctx);
     if (eid) return revoke(ctx, eid);
-    if (!submit) return overview(ctx);
     const cmd = action(input);
     return cmd.method === 'manual'
       ? manual(ctx, cmd.enrollmentId)
