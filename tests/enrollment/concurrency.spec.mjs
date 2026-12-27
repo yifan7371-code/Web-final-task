@@ -187,8 +187,38 @@ test('同号并发、跨账号跨操作、旧退出迟到、重报隔离和已�
   );
 });
 
-async function photoGroup(a, b, host) {
-  const startTime = Date.now() + 172800000;
+// 同一隔离库的注册和登录共用来源限额。仅复用真实会话，场次、日期及请求编号不复用。
+// 每次先查所有人的真实日程（包括退出历史），证明本组时段不依赖前一组退出成功。
+let group;
+async function independent(day, db) {
+  group ??= people(4);
+  const members = await group;
+  const start = Date.now() + day * 86400000;
+  const ids = new Set(),
+    history = new Map();
+  for (const send of members) {
+    ids.add((await send('GET', 'session', 200)).data.id);
+    const { items } = (await send('GET', 'me/schedule', 200)).data;
+    for (const item of items) {
+      check(item.endTime <= start || item.startTime >= start + 3600000);
+      history.set(item.id, capture(db, item.id));
+    }
+  }
+  check(ids.size === 4);
+  // 释放时会跨场尝试递补，连同旧场的通知、回执一起比对。
+  function verify() {
+    for (const [id, saved] of history)
+      check(isDeepStrictEqual(saved, capture(db, id)));
+    console.log(
+      '独立时段偏移天数、真实身份、旧场不变数量',
+      day,
+      ids.size,
+      history.size,
+    );
+  }
+  return { members, start, verify };
+}
+async function photoGroup(a, b, host, startTime) {
   const times = { startTime, endTime: startTime + 3600000 };
   const photo = await createEvent(host, {
     ...times,
@@ -208,8 +238,12 @@ async function photoGroup(a, b, host) {
 test('摄影社双方碰撞跳过，退出器材交流会后立即递补，另一人顺位动态前移', async ({
   db,
 }) => {
-  const [a, b, host] = await people(3);
-  const { photo, gear } = await photoGroup(a, b, host);
+  const {
+    members: [a, b, host],
+    start,
+    verify,
+  } = await independent(2, db);
+  const { photo, gear } = await photoGroup(a, b, host, start);
   await Promise.all(
     [a, b].map((send) => act(send, gear, command(1), [201, 409])),
   );
@@ -250,13 +284,18 @@ test('摄影社双方碰撞跳过，退出器材交流会后立即递补，另�
       'waitlist_promoted1,waitlist_skipped_conflict2',
   );
   check((await details(host, photo)).participation.choice === 'WAITLIST');
+  verify();
   console.log('两人跳过，跨场退出后立即转正 1 人，余下顺位 1。通知 2+1。');
 });
 
-test('队首撞期顺延，全部撞期后新人直接报名，冲突不可入队', async () => {
+test('队首撞期顺延，全部撞期后新人直接报名，冲突不可入队', async ({ db }) => {
   for (const both of [true, false]) {
-    const [a, b, host, newcomer] = await people(4);
-    const { photo, gear } = await photoGroup(a, b, host);
+    const {
+      members: [a, b, host, newcomer],
+      start,
+      verify,
+    } = await independent(both ? 4 : 6, db);
+    const { photo, gear } = await photoGroup(a, b, host, start);
     await op(a, gear);
     if (both) await op(b, gear);
     await leave(host, photo);
@@ -279,12 +318,16 @@ test('队首撞期顺延，全部撞期后新人直接报名，冲突不可入�
         ).code === 'TIME_CONFLICT',
       );
     }
+    verify();
   }
 });
 
 test('释放一次影响多场，先开始再按编号，转正后重算正式日程', async ({ db }) => {
-  const [a, host, other, third] = await people(4);
-  const start = Date.now() + 86400000;
+  const {
+    members: [a, host, other, third],
+    start,
+    verify,
+  } = await independent(8, db);
   const make = (offset) =>
     createEvent(host, { startTime: start + offset, endTime: start + 3600000 });
   const events = await Promise.all([make(6000), make(0), make(0)]);
@@ -307,6 +350,7 @@ test('释放一次影响多场，先开始再按编号，转正后重算正式�
       size(db, id, 'enrollment_notifications') === (id === expected ? 2 : 1),
     );
   }
+  verify();
 });
 
 test('报名、通知、回执或活动版本写入报错及静默跳过全部回滚，恢复后原号重试', async ({

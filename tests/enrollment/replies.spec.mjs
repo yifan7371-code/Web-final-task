@@ -10,6 +10,21 @@ import {
 } from '../../scripts/enrollment-checks.mjs';
 import { bundle, register } from './browser-client.mjs';
 
+// 仅发起人复用同一登录态。四例参与者仍各自注册，所有场次按日期分隔。
+let owner;
+test.beforeAll(async () => {
+  owner = await member(local);
+});
+async function scenario(day) {
+  const startTime = Date.now() + day * 86400000;
+  const { items } = (await owner('GET', 'me/schedule', 200)).data;
+  check(
+    items.every(
+      (s) => s.endTime <= startTime || s.startTime >= startTime + 3600000,
+    ),
+  );
+  return createEvent(owner, { startTime, endTime: startTime + 3600000 });
+}
 async function ready(page) {
   await page.setViewportSize({ width: 375, height: 812 });
   await register(page);
@@ -23,7 +38,7 @@ function contradictory(row) {
 test('375px 详情和列表拒绝空场已报名，重试后只显示真实人数', async ({
   page,
 }) => {
-  const id = await createEvent(await member(local));
+  const id = await scenario(2);
   await ready(page);
   const own = await page.request.get(local + '/api/' + pathFor(id) + '/me');
   check(own.status() === 404);
@@ -232,14 +247,9 @@ test('真实候补第 1 位被替换成第 6 位或超过原上限，自动核�
   db,
 }) => {
   await ready(page);
-  const owner = await member(local);
   const passed = [];
   for (const [i, position] of [6, 2, 0, -1, 1.5].entries()) {
-    const startTime = Date.now() + (i + 3) * 86400000;
-    const id = await createEvent(owner, {
-      startTime,
-      endTime: startTime + 3600000,
-    });
+    const id = await scenario(i + 3);
     await act(owner, id, command(1));
     const r = await simulate(page, db, id, 'position', 2, position);
     passed.push(
@@ -278,8 +288,7 @@ test('实际已写入和未写入的异常 409 一律查原号，不自动补发
   db,
 }) => {
   await ready(page);
-  const owner = await member(local),
-    passed = [];
+  const passed = [];
   for (const [i, mode] of [
     'broken',
     'unknown',
@@ -287,11 +296,7 @@ test('实际已写入和未写入的异常 409 一律查原号，不自动补发
     'absent',
     'absent-offline',
   ].entries()) {
-    const startTime = Date.now() + (i + 3) * 86400000;
-    const id = await createEvent(owner, {
-      startTime,
-      endTime: startTime + 3600000,
-    });
+    const id = await scenario(i + 9);
     const r = await simulate(page, db, id, mode);
     const saved = !mode.startsWith('absent');
     const expected = saved && mode !== 'broken-twice' ? 'saved' : 'pending';
@@ -323,8 +328,7 @@ test('正常 409 只读详情不自动候补，矛盾详情不用于展示', asy
   db,
 }) => {
   await ready(page);
-  const owner = await member(local);
-  const id = await createEvent(owner);
+  const id = await scenario(15);
   await act(owner, id, command(1));
   for (const [mode, rev] of [
     ['stale', 1],
