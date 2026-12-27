@@ -55,6 +55,10 @@ function Confirmation({
     dialog?.querySelector('button')?.focus();
     return () => dialog?.close();
   }, []);
+  function keep() {
+    ref.current?.close();
+    cancel();
+  }
   return (
     <dialog
       ref={ref}
@@ -63,7 +67,7 @@ function Confirmation({
       aria-describedby="exit-impact"
       onCancel={(e) => {
         e.preventDefault();
-        cancel();
+        keep();
       }}
     >
       <h2 id="exit-title">{queue ? '退出候补' : '退出报名'}？</h2>
@@ -74,7 +78,7 @@ function Confirmation({
           : '将释放你的正式名额，候补同学可能立即递补。'}
       </p>
       <div>
-        <button className="c-btn solid" onClick={cancel}>
+        <button className="c-btn solid" onClick={keep}>
           {queue ? '保留候补' : '保留报名'}
         </button>
         <button className="c-btn" onClick={save}>
