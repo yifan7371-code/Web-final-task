@@ -96,6 +96,16 @@ function verifyTarget(request: Request, id: string, key?: string) {
     invalid('身份只由当前会话确定。');
 }
 function failure(e: unknown) {
+  // 仅识别 0008 的具体约束，其他数据库异常仍走原有 503。
+  if (
+    e instanceof Error &&
+    e.message.includes('active_checkin_blocks_reschedule')
+  )
+    e = new AuthError(
+      409,
+      'ACTIVE_CHECKINS',
+      '已有正式报名者签到，请先核对到场情况。',
+    );
   const err =
     e instanceof AuthError
       ? e

@@ -1,3 +1,6 @@
+import { meRoute } from '../_shared/meHttp';
+import { commentsRoute } from '../_shared/commentsHttp';
+import { checkinRoute } from '../_shared/checkinHttp';
 import { toPublic } from '../_shared/activities';
 import { enrollmentRoute } from '../_shared/enrollmentHttp';
 import { organizerRoute } from '../_shared/organizerHttp';
@@ -42,6 +45,10 @@ export const onRequest: PagesFunction<{
   // 不能把 requests 误当成一场活动的编号，导致原发布回执查不到。
   const creation = await creationRoute(env.DB, request, path);
   if (creation) return creation;
+  for (const route of [meRoute, commentsRoute, checkinRoute]) {
+    const response = await route(env.DB, request, path);
+    if (response) return response;
+  }
   const management = await organizerRoute(env.DB, request, path);
   if (management) return management;
   const enrollment = await enrollmentRoute(env.DB, request, path);
