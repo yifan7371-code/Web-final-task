@@ -1,3 +1,4 @@
+import { expect } from '@playwright/test';
 import { check, device, local, sample } from '../../scripts/account-checks.mjs';
 import { member } from '../../scripts/creation-checks.mjs';
 import {
@@ -113,3 +114,133 @@ export async function allNotices(ctx) {
   });
   return { ...g, skip, expire };
 }
+
+const target = (id) => calendar + '?activity=' + id;
+const notices = local + '/api/me/notices';
+export const card = (p, title) =>
+  p.getByRole('article', { name: title, exact: true }).first();
+export const count = (db, uid) =>
+  db
+    .prepare(
+      'SELECT count(*) n FROM enrollment_notifications WHERE user_id=? AND read_at IS NULL',
+    )
+    .get(uid).n;
+export const twoClicks = (el) =>
+  el.evaluate((b) => {
+    b.click();
+    b.click();
+  });
+export const markOne = (p) =>
+  p.getByRole('button', { name: /^标为已读/ }).first();
+export const markAll = (p) => button(p, '全部标为已读');
+export const openDay = async (page, id, title) => {
+  await page.goto(target(id));
+  await expect(card(page, title)).toBeFocused();
+};
+export async function exitCheck(page, db, eid, label) {
+  const trigger = button(page, '退出' + label);
+  const requests = [];
+  const capture = (r) => {
+    if (r.method() === 'DELETE') requests.push(r.url());
+  };
+  page.on('request', capture);
+  await trigger.click();
+  await expect(button(page, '保留' + label)).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(trigger).toBeFocused();
+  await trigger.click();
+  await button(page, '保留' + label).click();
+  await expect(trigger).toBeFocused();
+  await trigger.click();
+  await twoClicks(button(page, '确认退出'));
+  await expect(page.getByText(/^已退出《/)).toBeFocused();
+  check(dbState(db, eid) === 'withdrawn' && requests.length === 1);
+  page.off('request', capture);
+}
+export async function changed(ctx) {
+  const g = await setup(ctx);
+  const id = await g.event('春日读书会', 3, 14);
+  await join(g.me, id);
+  await change(g.host, id, { location: '东区书吧' });
+  await change(g.host, id, { location: '南区阅览室' });
+  return { ...g, id };
+}
+export async function hold(page, url, method) {
+  const captured = Promise.withResolvers(),
+    release = Promise.withResolvers();
+  let delayed = false;
+  await page.route(url, async (route) => {
+    if (delayed || route.request().method() !== method) return route.continue();
+    delayed = true;
+    const reply = await route.fetch();
+    captured.resolve(reply.status());
+    await release.promise;
+    await route.fulfill({ response: reply });
+  });
+  return { captured: captured.promise, release: () => release.resolve() };
+}
+export async function switchAccount(ctx, p) {
+  const headers = { Origin: local };
+  check(
+    (
+      await ctx.request.delete(local + '/api/session', { headers, data: {} })
+    ).ok(),
+  );
+  check(
+    (
+      await ctx.request.post(local + '/api/users', { headers, data: sample() })
+    ).ok(),
+  );
+  const done = p.waitForResponse((r) => r.url() === notices && r.ok());
+  await p.evaluate(() => {
+    const c = new BroadcastChannel('campus-account');
+    c.postMessage('refresh');
+    c.close();
+  });
+  await done;
+}
+export async function watchOperations(page) {
+  await page.addInitScript(() => {
+    const fetcher = window.fetch;
+    window.operations = [];
+    window.fetch = (url, init) => {
+      const method = init?.method || 'GET';
+      const item = {
+        path: new URL(url, location.href).href,
+        method,
+        aborted: false,
+        done: false,
+      };
+      window.operations.push(item);
+      init?.signal?.addEventListener('abort', () => {
+        item.aborted = true;
+      });
+      return fetcher(url, init).finally(() => {
+        item.done = true;
+      });
+    };
+  });
+}
+export const sent = (p, method) =>
+  p.evaluate(
+    (m) => window.operations.filter((r) => r.method === m).length,
+    method,
+  );
+// 在释放前锁定这一条请求的序号，已完成的旧请求不能满足本次取消检查。
+export async function pendingProbe(page, url, method = 'GET') {
+  const ids = await page.evaluate(
+    ([url, method]) =>
+      window.operations.flatMap((r, i) => {
+        const path = url.endsWith('/*')
+          ? r.path.startsWith(url.slice(0, -1))
+          : r.path === url;
+        return path && r.method === method && !r.done && !r.aborted ? [i] : [];
+      }),
+    [url, method],
+  );
+  expect(ids).toHaveLength(1);
+  return () => page.evaluate((i) => window.operations[i]?.aborted, ids[0]);
+}
+
+export const dbState = (db, id) =>
+  db.prepare('SELECT status FROM enrollments WHERE id=?').get(id).status;

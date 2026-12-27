@@ -1,9 +1,22 @@
 import { expect } from '@playwright/test';
 import { test } from '../nickname/fixtures.mjs';
-import { local, check, sample } from '../../scripts/account-checks.mjs';
+import { local, check } from '../../scripts/account-checks.mjs';
 import { member } from '../../scripts/creation-checks.mjs';
 import { submit, cancel } from '../../scripts/organizer-checks.mjs';
 import {
+  dbState,
+  card,
+  count,
+  twoClicks,
+  markOne,
+  markAll,
+  openDay,
+  exitCheck,
+  changed,
+  hold,
+  switchAccount,
+  watchOperations,
+  pendingProbe,
   day,
   hour,
   calendar,
@@ -21,36 +34,15 @@ import {
 } from './member-fixture.mjs';
 
 const target = (id) => calendar + '?activity=' + id;
-const card = (p, title) =>
-  p.getByRole('article', { name: title, exact: true }).first();
 const badge = (p) => p.locator('.member-badge');
-const dbState = (db, id) =>
-  db.prepare('SELECT status FROM enrollments WHERE id=?').get(id).status;
-const count = (db, uid) =>
-  db
-    .prepare(
-      'SELECT count(*) n FROM enrollment_notifications WHERE user_id=? AND read_at IS NULL',
-    )
-    .get(uid).n;
 const read = (db, uid) =>
   db
     .prepare(
       'SELECT read_at FROM enrollment_notifications WHERE user_id=? AND read_at IS NOT NULL ORDER BY read_at',
     )
     .all(uid);
-const twoClicks = (el) =>
-  el.evaluate((b) => {
-    b.click();
-    b.click();
-  });
-const markOne = (p) => p.getByRole('button', { name: /^标为已读/ }).first();
-const markAll = (p) => button(p, '全部标为已读');
 const notices = local + '/api/me/notices';
 const schedule = local + '/api/me/schedule';
-const openDay = async (page, id, title) => {
-  await page.goto(target(id));
-  await expect(card(page, title)).toBeFocused();
-};
 async function welcome(page, user, id) {
   await page.goto(target(id));
   await page.waitForURL(/login\?next=/);
@@ -185,26 +177,6 @@ test('R2-05/06 旧报名不能误退重报，转正需再次确认，候补和�
   await openDay(page, waiting, '音乐沙龙');
   await exitCheck(page, db, last, '候补');
 });
-async function exitCheck(page, db, eid, label) {
-  const trigger = button(page, '退出' + label);
-  const requests = [];
-  const capture = (r) => {
-    if (r.method() === 'DELETE') requests.push(r.url());
-  };
-  page.on('request', capture);
-  await trigger.click();
-  await expect(button(page, '保留' + label)).toBeFocused();
-  await page.keyboard.press('Escape');
-  await expect(trigger).toBeFocused();
-  await trigger.click();
-  await button(page, '保留' + label).click();
-  await expect(trigger).toBeFocused();
-  await trigger.click();
-  await twoClicks(button(page, '确认退出'));
-  await expect(page.getByText(/^已退出《/)).toBeFocused();
-  check(dbState(db, eid) === 'withdrawn' && requests.length === 1);
-  page.off('request', capture);
-}
 test('R2-07 真实版本冲突、丢回包、断网、原号重试和回执恢复', async ({
   context,
   page,
@@ -331,28 +303,6 @@ test('R2-05/08/09 四账号真实五类通知、清退、重复换场、已读�
     await another.close();
   }
 });
-async function changed(ctx) {
-  const g = await setup(ctx);
-  const id = await g.event('春日读书会', 3, 14);
-  await join(g.me, id);
-  await change(g.host, id, { location: '东区书吧' });
-  await change(g.host, id, { location: '南区阅览室' });
-  return { ...g, id };
-}
-async function hold(page, url, method) {
-  const captured = Promise.withResolvers(),
-    release = Promise.withResolvers();
-  let delayed = false;
-  await page.route(url, async (route) => {
-    if (delayed || route.request().method() !== method) return route.continue();
-    delayed = true;
-    const reply = await route.fetch();
-    captured.resolve(reply.status());
-    await release.promise;
-    await route.fulfill({ response: reply });
-  });
-  return { captured: captured.promise, release: () => release.resolve() };
-}
 async function observeAbort(p) {
   await watchOperations(p);
   await p.addInitScript(() => {
@@ -469,27 +419,6 @@ test('R2-11/12 同路径离页取消，切号后迟到的日程、通知和已�
   await page.goBack();
   await expect(page.getByText('春日读书会')).toHaveCount(0);
 });
-async function switchAccount(ctx, p) {
-  const headers = { Origin: local };
-  check(
-    (
-      await ctx.request.delete(local + '/api/session', { headers, data: {} })
-    ).ok(),
-  );
-  check(
-    (
-      await ctx.request.post(local + '/api/users', { headers, data: sample() })
-    ).ok(),
-  );
-  const done = p.waitForResponse((r) => r.url() === notices && r.ok());
-  await p.evaluate(() => {
-    const c = new BroadcastChannel('campus-account');
-    c.postMessage('refresh');
-    c.close();
-  });
-  await done;
-}
-
 async function retryFault(p, url, action) {
   await p.route(url, action, { times: 1 });
   await p.reload();
@@ -705,228 +634,3 @@ async function collapse(page) {
   await page.keyboard.press('Enter');
   await expect(toggle).toHaveAttribute('aria-expanded', 'true');
 }
-
-async function watchOperations(page) {
-  await page.addInitScript(() => {
-    const fetcher = window.fetch;
-    window.operations = [];
-    window.fetch = (url, init) => {
-      const method = init?.method || 'GET';
-      const item = {
-        path: new URL(url, location.href).href,
-        method,
-        aborted: false,
-        done: false,
-      };
-      window.operations.push(item);
-      init?.signal?.addEventListener('abort', () => {
-        item.aborted = true;
-      });
-      return fetcher(url, init).finally(() => {
-        item.done = true;
-      });
-    };
-  });
-}
-const sent = (p, method) =>
-  p.evaluate(
-    (m) => window.operations.filter((r) => r.method === m).length,
-    method,
-  );
-// 在释放前锁定这一条请求的序号，已完成的旧请求不能满足本次取消检查。
-async function pendingProbe(page, url, method = 'GET') {
-  const ids = await page.evaluate(
-    ([url, method]) =>
-      window.operations.flatMap((r, i) => {
-        const path = url.endsWith('/*')
-          ? r.path.startsWith(url.slice(0, -1))
-          : r.path === url;
-        return path && r.method === method && !r.done && !r.aborted ? [i] : [];
-      }),
-    [url, method],
-  );
-  expect(ids).toHaveLength(1);
-  return () => page.evaluate((i) => window.operations[i]?.aborted, ids[0]);
-}
-for (const all of [false, true]) {
-  test(
-    '复审通知 冷启动及同账号跳转期间' +
-      (all ? '全部' : '单条') +
-      '已读只提交一次，真实查库和回读',
-    async ({ page, context, db }) => {
-      const { uid } = await changed(context);
-      await watchOperations(page);
-      const cold = await hold(page, notices, 'GET');
-      await page.goto(inbox);
-      expect(await cold.captured).toBe(200);
-      await expect(page.getByText('正在读取通知…')).toBeVisible();
-      await expect(markOne(page)).toHaveCount(0);
-      await expect(markAll(page)).toHaveCount(0);
-      cold.release();
-      await expect(badge(page)).toHaveText('2');
-      const fresh = page.waitForResponse((r) => r.url() === notices && r.ok());
-      await link(page, '一周日程').click();
-      await fresh;
-      await expect(page.getByText('这周还没有活动')).toBeVisible();
-      const delayed = await hold(page, notices, 'GET');
-      await link(page, '站内通知').click();
-      expect(await delayed.captured).toBe(200);
-      const action = all ? markAll(page) : markOne(page);
-      try {
-        await expect(action).toBeEnabled();
-        const probe = await pendingProbe(page, notices);
-        await twoClicks(action);
-        const writes = await sent(page, 'PATCH');
-        console.log(
-          'first GET held, all, enabled click PATCH count',
-          all,
-          writes,
-        );
-        expect(writes).toBe(1);
-        expect(await probe()).toBe(true);
-        await expect(page.locator('.notice-item.read')).toHaveCount(
-          all ? 2 : 1,
-        );
-        await expect(button(page, '刷新通知')).toBeEnabled();
-      } finally {
-        delayed.release();
-      }
-      expect(count(db, uid)).toBe(all ? 0 : 1);
-      if (all) await expect(badge(page)).toHaveCount(0);
-      else await expect(badge(page)).toHaveText('1');
-      expect(await sent(page, 'PATCH')).toBe(1);
-    },
-  );
-}
-
-async function verifyAway(page, url, move) {
-  const delay = await hold(page, url, 'GET');
-  await button(page, '退出报名').click();
-  expect(await delay.captured).toBe(200);
-  const probe = await pendingProbe(page, url);
-  try {
-    await move();
-  } finally {
-    delay.release();
-  }
-  await expect(page.getByText('正在核对报名…')).toHaveCount(0);
-  const aborted = await probe();
-  const dialogs = await page.getByRole('dialog').count();
-  console.log(
-    'qualification GET aborted, stale dialog count',
-    aborted,
-    dialogs,
-  );
-  expect([aborted, dialogs, await sent(page, 'DELETE')]).toEqual([true, 0, 0]);
-}
-test('复审退出 切周和历史前进后退使旧资格失效，返回可重新确认退出', async ({
-  page,
-  context,
-  db,
-}) => {
-  const { id, start } = await changed(context);
-  const url = local + '/api/activities/' + id;
-  await watchOperations(page);
-  await openDay(page, id, '春日读书会');
-  const empty = async () => {
-    await expect(page.getByText('这周还没有活动')).toBeVisible();
-  };
-  await verifyAway(page, url + '/enrollments/me', async () => {
-    await button(page, '上一周').click();
-    await empty();
-  });
-  await expect(button(page, '上一周')).toBeFocused();
-  await page.goBack();
-  await expect(card(page, '春日读书会')).toBeFocused();
-  await verifyAway(page, url, async () => {
-    await page.goForward();
-    await empty();
-  });
-  await page.goBack();
-  await expect(card(page, '春日读书会')).toBeFocused();
-  await button(page, '下一周').click();
-  await expect(page).toHaveURL(calendar + '?week=' + (start + 7 * day));
-  await page.goBack();
-  await expect(card(page, '春日读书会')).toBeFocused();
-  await button(page, '本周').click();
-  await button(page, '下一周').click();
-  await expect(card(page, '春日读书会')).toBeVisible();
-  await verifyAway(page, url + '/enrollments/me', async () => {
-    await page.goBack();
-    await empty();
-  });
-  await page.goForward();
-  await expect(button(page, '退出报名')).toBeEnabled();
-  const eid = db
-    .prepare('SELECT id FROM enrollments WHERE activity_id=?')
-    .get(id).id;
-  await exitCheck(page, db, eid, '报名');
-});
-test('复审退出 确认前切通知、换号取消读取，不向新视图提交', async ({
-  page,
-  context,
-}) => {
-  const { id } = await changed(context);
-  await watchOperations(page);
-  await openDay(page, id, '春日读书会');
-  const detail = local + '/api/activities/' + id;
-  await verifyAway(page, detail, async () => {
-    await link(page, '站内通知').click();
-    await expect(page.locator('.notice-item')).toHaveCount(2);
-  });
-  await page.goBack();
-  await expect(card(page, '春日读书会')).toBeFocused();
-  await verifyAway(page, detail + '/enrollments/me', async () => {
-    await switchAccount(context, page);
-    await expect(page.getByText(/未找到你在这场/)).toBeVisible();
-  });
-  await expect(badge(page)).toHaveCount(0);
-});
-
-test('复审退出 DELETE 已落库但回执未知，切周、切入通知后仍可按原编号核对', async ({
-  page,
-  context,
-  db,
-}) => {
-  const { id } = await changed(context);
-  const path = local + '/api/activities/' + id + '/enrollments/';
-  const writes = Promise.withResolvers();
-  const release = Promise.withResolvers();
-  let deletes = 0;
-  const keys = [];
-  await page.route(path + 'me', async (r) => {
-    if (r.request().method() !== 'DELETE') return r.continue();
-    deletes++;
-    keys.push(r.request().postDataJSON().requestId);
-    const actual = await r.fetch();
-    writes.resolve(actual.status());
-    await release.promise;
-    await r.abort();
-  });
-  await page.route(path + 'requests/*', (r) => {
-    keys.push(r.request().url().split('/').at(-1));
-    return keys.length === 2 ? r.abort() : r.continue();
-  });
-  await openDay(page, id, '春日读书会');
-  await button(page, '退出报名').click();
-  await button(page, '确认退出').click();
-  try {
-    expect(await writes.promise).toBe(200);
-    expect(
-      db.prepare('SELECT status FROM enrollments WHERE activity_id=?').get(id)
-        .status,
-    ).toBe('withdrawn');
-    await button(page, '上一周').click();
-    await expect(page.getByText('这周还没有活动')).toBeVisible();
-  } finally {
-    release.resolve();
-  }
-  await expect(button(page, '核对原操作')).toBeVisible();
-  await link(page, '站内通知').click();
-  await expect(page.locator('.notice-item')).toHaveCount(2);
-  await page.goBack();
-  await expect(button(page, '核对原操作')).toBeVisible();
-  await button(page, '核对原操作').click();
-  await expect(page.getByText(/^已退出《/)).toBeFocused();
-  expect([deletes, keys.length, new Set(keys).size]).toEqual([1, 3, 1]);
-});
