@@ -148,7 +148,9 @@ function QueryResult({ id }: { id: string }) {
 
 export function PublicActivityQuery() {
   const { id } = useParams<'id'>();
-  const { account } = useAccount();
+  const { account, status } = useAccount();
+  // 详情会随身份返回本人的报名状态。等待会话确认，避免以临时访客身份多读一次。
+  if (status === 'checking') return <QueryNotice message="正在核对登录状态…" />;
   return (
     <section className="page-stack">
       <Link to="/" className="page-link">

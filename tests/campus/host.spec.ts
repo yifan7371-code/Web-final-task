@@ -62,11 +62,37 @@ test('带图发布丢回包后查回原编号，异账号报名、编辑通知�
     const manager = page.url();
     await expect(link(page, '现场签到')).toHaveCount(0);
     await register(visitor, '参与同学');
+    // 首次进入详情先等待本人会话。旧实现会先读访客视图，身份确认后又读一次。
+    let detailReads = 0;
+    const detailUrl = new URL(url).origin + '/api' + new URL(url).pathname;
+    visitor.on('request', (req) => {
+      if (req.url() === detailUrl && req.method() === 'GET') detailReads++;
+    });
+    let resume!: () => void;
+    const gate = new Promise<void>((done) => {
+      resume = done;
+    });
+    await visitor.route(
+      '**/api/session',
+      async (route) => {
+        const reply = await route.fetch();
+        await gate;
+        await route.fulfill({ response: reply });
+      },
+      { times: 1 },
+    );
     await visitor.goto(url);
+    try {
+      await expect(visitor.locator('main')).toContainText('正在核对登录状态');
+      expect(detailReads).toBe(0);
+    } finally {
+      resume();
+    }
     await expect(visitor.locator('article img')).toHaveAttribute(
       'src',
       /cover\?v=1$/,
     );
+    expect(detailReads).toBe(1);
     await button(visitor, '报名').click();
     await expect(visitor.locator('article')).toContainText('本人已报名');
     await shot(visitor, 'detail-enrolled', true);

@@ -39,7 +39,7 @@ test('保存昵称时明确禁用退出，完成后只注销一次并隔离回�
   await browsers(async (page, _, step) => {
     const user = sample();
     await register(page, user);
-    await link(page, '活动大厅').click();
+    await link(page, '发现活动').click();
     await link(page, '个人中心').click();
     await button(page, '修改昵称').click();
     await by(page, 'nickname').fill('青石同学');
@@ -261,7 +261,12 @@ test('窄屏与桌面注册、登录回跳、双端改名、改密、退出回�
     await link(b, '登录').click();
     step('活动回跳');
     await login(b, user);
-    await link(b, '个人中心').waitFor();
+    // 访客也能看到导航。以实际回跳地址和可报名状态确认登录成功。
+    await b.waitForURL(local + '/activities/campus-lecture?from=hall&week=2');
+    await b
+      .getByRole('button', { name: '报名', exact: true })
+      .and(b.locator(':enabled'))
+      .waitFor();
     check(b.url() === local + '/activities/campus-lecture?from=hall&week=2');
     await link(b, '个人中心').click();
     await visible(b, '@' + user.username);

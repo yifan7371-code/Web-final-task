@@ -37,6 +37,30 @@ async function display(page, id, fields, scan, cancelled) {
         minute: '2-digit',
         hourCycle: 'h23',
       });
+      // 大厅显示紧凑的北京时间，详情保留完整年月日。两者都和原始时间比较。
+      const compact = node.querySelector('.event-info p');
+      if (compact) {
+        const parts = (time) =>
+          new Date(time + 8 * 3600000).toISOString().slice(0, 16);
+        const start = parts(fields.startTime);
+        const end = parts(fields.endTime);
+        const day = new Intl.DateTimeFormat('zh-CN', {
+          timeZone: 'Asia/Shanghai',
+          weekday: 'short',
+        }).format(fields.startTime);
+        const full = (stamp) => stamp.replaceAll('-', '/').replace('T', ' ');
+        const expected =
+          start.slice(0, 10) === end.slice(0, 10)
+            ? full(start).slice(5, 10) +
+              ' ' +
+              day +
+              ' · ' +
+              start.slice(-5) +
+              '–' +
+              end.slice(-5)
+            : full(start) + ' 至 ' + full(end);
+        return compact.textContent === expected;
+      }
       return (
         node.querySelector('dd').textContent ===
         when.formatRange(fields.startTime, fields.endTime)

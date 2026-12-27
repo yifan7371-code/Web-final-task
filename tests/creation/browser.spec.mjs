@@ -73,7 +73,7 @@ async function view(page, form, id) {
 async function profile(page, own, other) {
   await page.goto(local + '/me');
   await page.getByRole('button', { name: '发起管理' }).click();
-  const panel = page.locator('.hosted-activities');
+  const panel = page.locator('.hosted-activities ul');
   await panel.getByRole('link', { name: own.title }).waitFor();
   check(!(await panel.innerText()).includes(other.title));
   check((await panel.getByRole('link').count()) === 1);
@@ -86,7 +86,7 @@ async function profile(page, own, other) {
   await page.getByRole('heading', { name: own.title, exact: true }).waitFor();
 }
 
-// 发布表单尚未接入。将实际 Fetch 封装仅在内存里打包，直接验证 Edge 中的校验与请求次数。
+// 此处单独验证创建服务。将实际 Fetch 封装仅在内存里打包，直接验证 Edge 中的校验与请求次数。
 async function creationClient() {
   const output = await build({
     configFile: false,
