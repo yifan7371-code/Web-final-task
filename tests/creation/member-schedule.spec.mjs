@@ -634,3 +634,96 @@ async function collapse(page) {
   await page.keyboard.press('Enter');
   await expect(toggle).toHaveAttribute('aria-expanded', 'true');
 }
+
+async function pendingAgain(page) {
+  await expect(button(page, '核对原操作')).toHaveCount(0);
+  await button(page, '退出报名').click();
+  await button(page, '确认退出').click();
+  await expect(button(page, '核对原操作')).toBeVisible();
+}
+async function sessionBroadcast(page) {
+  await page.evaluate(() => {
+    const channel = new BroadcastChannel('campus-account');
+    channel.postMessage('refresh');
+    channel.close();
+  });
+}
+async function logBack(page, user) {
+  await expect(page).toHaveURL(/login\?next=/);
+  await expect(button(page, '核对原操作')).toHaveCount(0);
+  await page.locator('input[name=username]').fill(user.username);
+  await page.locator('input[name=password]').fill(user.password);
+  await button(page, '登录').click();
+  await expect(button(page, '退出报名')).toBeEnabled();
+  await expect(button(page, '核对原操作')).toHaveCount(0);
+}
+async function rejectPendingAcrossAccounts(page, context, user) {
+  await pendingAgain(page);
+  await switchAccount(context, page);
+  await expect(page.getByText(/未找到你在这场/)).toBeVisible();
+  await expect(button(page, '核对原操作')).toHaveCount(0);
+  const headers = { Origin: local };
+  check(
+    (
+      await context.request.delete(local + '/api/session', {
+        headers,
+        data: {},
+      })
+    ).ok(),
+  );
+  await login(context, user);
+  await sessionBroadcast(page);
+  await expect(button(page, '退出报名')).toBeEnabled();
+  await pendingAgain(page);
+  const other = await context.newPage();
+  await other.goto(local + '/me');
+  await button(other, '退出登录').click();
+  await logBack(page, user);
+  await pendingAgain(page);
+  await other.goto(local + '/me');
+  await button(other, '修改密码').click();
+  const next = crypto.randomUUID();
+  for (const [name, value] of [
+    ['currentPassword', user.password],
+    ['newPassword', next],
+    ['confirmPassword', next],
+  ])
+    await other.locator('input[name=' + name + ']').fill(value);
+  await button(other, '确认修改密码').click();
+  await expect(other).toHaveURL(local + '/login?changed=1');
+  await logBack(page, { ...user, password: next });
+}
+test('R2extra B 未写入断网的原号在离开路径、复核失败、换号、注销及改密后清除', async ({
+  page,
+  context,
+  db,
+}) => {
+  const { id, user } = await changed(context);
+  const path = local + '/api/activities/' + id + '/enrollments/';
+  const keys = new Set();
+  await page.route(path + 'me', (route) => {
+    if (route.request().method() !== 'DELETE') return route.continue();
+    keys.add(route.request().postDataJSON().requestId);
+    return route.abort();
+  });
+  await page.route(path + 'requests/*', (r) => r.abort());
+  await openDay(page, id, '春日读书会');
+  await pendingAgain(page);
+  await link(page, '个人中心').click();
+  await expect(button(page, '修改昵称')).toBeVisible();
+  await page.goBack();
+  await expect(button(page, '退出报名')).toBeEnabled();
+  await pendingAgain(page);
+  await page.route(local + '/api/session', (r) => r.abort(), { times: 1 });
+  await sessionBroadcast(page);
+  await expect(page.getByText('无法确认登录状态。')).toBeVisible();
+  await expect(button(page, '核对原操作')).toHaveCount(0);
+  await button(page, '重试登录状态').click();
+  await expect(button(page, '退出报名')).toBeEnabled();
+  await rejectPendingAcrossAccounts(page, context, user);
+  expect(keys.size).toBe(5);
+  expect(
+    db.prepare('SELECT status FROM enrollments WHERE activity_id=?').get(id)
+      .status,
+  ).toBe('enrolled');
+});

@@ -341,3 +341,112 @@ test('R2-10 慢 GET 未完成时合并前台事件，计时器不能反复打断
   expect(reads).toBe(2);
   await expect(badge(page)).toHaveText('2');
 });
+
+async function pendingExit(page, id, written) {
+  const path = local + '/api/activities/' + id + '/enrollments/';
+  const keys = [];
+  const evidence = { deletes: 0, receipts: 0, saved: 0, confirmed: 0 };
+  await page.route(path + 'me', async (route) => {
+    if (route.request().method() !== 'DELETE') return route.continue();
+    keys.push(route.request().postDataJSON().requestId);
+    if (++evidence.deletes === 1) {
+      if (written) evidence.saved = (await route.fetch()).status();
+      return route.abort();
+    }
+    return route.continue();
+  });
+  await page.route(path + 'requests/*', async (route) => {
+    keys.push(route.request().url().split('/').at(-1));
+    if (++evidence.receipts === 1) return route.abort();
+    const response = await route.fetch();
+    evidence.confirmed = response.status();
+    return route.fulfill({ response });
+  });
+  await openDay(page, id, '春日读书会');
+  await button(page, '退出报名').click();
+  await button(page, '确认退出').click();
+  await expect(button(page, '核对原操作')).toBeVisible();
+  return { evidence, keys };
+}
+
+async function realRename(page, context, me) {
+  const other = await context.newPage();
+  await other.goto(local + '/me');
+  await button(other, '修改昵称').click();
+  await other.locator('input[name=nickname]').fill('云杉同学');
+  const session = local + '/api/session';
+  const gate = await hold(page, session, 'GET');
+  try {
+    await button(other, '保存昵称').click();
+    await expect(other.getByText('昵称已更新。')).toBeVisible();
+    expect(await gate.captured).toBe(200);
+    const aborted = await pendingProbe(page, session);
+    await expect(page.getByText('正在确认登录状态…')).toBeVisible();
+    await expect(
+      page.locator('.week-feedback,.member-badge,.week-event'),
+    ).toHaveCount(0);
+    expect(await aborted()).toBe(false);
+    const actual = await me('GET', 'session', 200);
+    expect(actual.data.nickname === '云杉同学').toBe(true);
+  } finally {
+    gate.release();
+  }
+  await expect(badge(page)).toHaveText('2');
+  await expect(page.locator('.week-tools')).toBeVisible();
+}
+for (const written of [true, false]) {
+  test(
+    'R2extra B 跨标签真实改名后恢复原号，' +
+      (written ? '已写入仅查回执' : '未写入只按本人操作重试'),
+    async ({ page, context, db }) => {
+      const { id, me } = await changed(context);
+      const state = () =>
+        db.prepare('SELECT status FROM enrollments WHERE activity_id=?').get(id)
+          .status;
+      await watchOperations(page);
+      const { evidence, keys } = await pendingExit(page, id, written);
+      expect(state()).toBe(written ? 'withdrawn' : 'enrolled');
+      expect(evidence).toEqual({
+        deletes: 1,
+        receipts: 1,
+        saved: written ? 200 : 0,
+        confirmed: 0,
+      });
+      await realRename(page, context, me);
+      const retry = button(page, '核对原操作');
+      console.log(
+        'same account after checking, written, recovered, counts',
+        written,
+        await retry.isVisible(),
+        evidence,
+      );
+      expect(
+        await page.evaluate(
+          () => !localStorage.length && !sessionStorage.length,
+        ),
+      ).toBe(true);
+      await expect(retry).toBeEnabled();
+      expect(keys).toHaveLength(2);
+      await retry.click();
+      if (!written) {
+        await expect(retry).toBeEnabled();
+        expect(state()).toBe('enrolled');
+        await button(page, '按原编号重试').click();
+      }
+      await expect(page.getByText(/^已退出《/)).toBeFocused();
+      expect(state()).toBe('withdrawn');
+      expect(evidence).toEqual({
+        deletes: written ? 1 : 2,
+        receipts: 2,
+        saved: written ? 200 : 0,
+        confirmed: written ? 200 : 404,
+      });
+      expect(new Set(keys).size).toBe(1);
+      console.log(
+        'recovery counts, distinct command keys',
+        evidence,
+        new Set(keys).size,
+      );
+    },
+  );
+}

@@ -802,3 +802,219 @@ test('R1-pair M05 甲读到场时乙自行填码，不能让到场时间晚于�
         next.items[0].enrollmentId === eid,
     );
   }));
+
+// R2extra 仅在测试进程暂停写方的下一批事务。记录数据库产生的两份真实响应，
+// 再单独在浏览器拦截重放，不把重放计作两端 HTTP 实测。
+async function crossing(db, person, tick, delta) {
+  const [host, viewer] = await people(person, 2);
+  const { first: former, race } = await overlap(db);
+  const id = await createEvent(host, times(Date.now() + 48 * hour), true);
+  await join(former, id, 1);
+  const eid = await join(viewer, id, 2, true);
+  const cmd = await exitCommand(former, id);
+  const readAt = Date.now() + 5000;
+  tick(readAt);
+  const [write, prior] = await race(
+    readAt + delta + 1,
+    () => act(former, id, cmd, 200),
+    () => get(viewer, 'me/schedule'),
+  );
+  check(write.ok && prior.today === readAt && prior.items[0].position === 1);
+  check(
+    prior.items[0].status === 'waitlisted' &&
+      prior.items[0].enrollmentId === eid,
+  );
+  tick(readAt + 2);
+  const box = await notices(viewer);
+  const fresh = await get(viewer, 'me/schedule');
+  const actual = await one(
+    db,
+    "SELECT e.status,n.created_at stamp FROM enrollments e JOIN enrollment_notifications n ON n.enrollment_id=e.id WHERE e.id=? AND n.kind='waitlist_promoted'",
+    eid,
+  );
+  check(actual.status === 'enrolled' && actual.stamp === readAt + delta);
+  check(box.items.length === 1 && box.items[0].createdAt === actual.stamp);
+  check(
+    fresh.items[0].enrollmentId === eid && fresh.items[0].status === 'enrolled',
+  );
+  console.log(
+    'isolated D1 stamp - today, prior, committed',
+    actual.stamp - prior.today,
+    prior.items[0].status,
+    actual.status,
+  );
+  return { viewer, id, prior, fresh, box };
+}
+
+const assertView = test.expect;
+async function replaySnapshots(page, pair, agendaLast) {
+  const session = await get(pair.viewer, 'session');
+  const release = Promise.withResolvers();
+  const counts = { agenda: 0, notices: 0, qualification: 0 };
+  const own = 'activities/' + pair.id + '/enrollments/me';
+  const responses = {
+    session: () => session,
+    'me/schedule': async () => {
+      const initial = ++counts.agenda === 1;
+      if (initial && agendaLast) await release.promise;
+      return initial ? pair.prior : pair.fresh;
+    },
+    'me/notices': async () => {
+      if (++counts.notices === 1 && !agendaLast) await release.promise;
+      return pair.box;
+    },
+    [own]: () => {
+      counts.qualification++;
+      return get(pair.viewer, own);
+    },
+  };
+  await page.route('**/api/**', async (r) => {
+    const path = new URL(r.request().url()).pathname.slice(5);
+    const reply = responses[path];
+    if (!reply || r.request().method() !== 'GET') return r.abort();
+    return r.fulfill({ json: { ok: true, data: await reply() } });
+  });
+  await page.clock.install();
+  const card = page.locator('.week-event');
+  const badge = page.locator('.member-badge');
+  const previous = page.getByRole('button', { name: '上一周' });
+  try {
+    await page.goto('/schedule?activity=' + pair.id);
+    if (agendaLast) {
+      await assertView(badge).toHaveText(String(pair.box.unreadCount));
+      await assertView(page.getByText('正在读取日程…')).toBeVisible();
+    } else {
+      await assertView(card).toBeFocused();
+      await assertView(card).toContainText('候补第 1 位');
+      await previous.focus();
+    }
+  } finally {
+    release.resolve();
+  }
+  await assertView(card).toBeVisible();
+  await page.waitForLoadState('networkidle');
+  const following = page.waitForResponse(
+    (r) => r.url().endsWith('/api/me/notices') && r.ok(),
+  );
+  await page.clock.fastForward(11000);
+  await following;
+  await page.waitForLoadState('networkidle');
+  return { counts, card, badge, focus: agendaLast ? card : previous };
+}
+for (const delta of [-1, 0, 1]) {
+  for (const agendaLast of [false, true]) {
+    test(
+      'R2extra A 隔离 D1 通知减日程 ' +
+        delta +
+        'ms，前端重放' +
+        (agendaLast ? '通知先到' : '日程先到'),
+      async ({ page }) =>
+        isolated(async (db, person, tick) => {
+          const pair = await crossing(db, person, tick, delta);
+          const { card, badge, counts, focus } = await replaySnapshots(
+            page,
+            pair,
+            agendaLast,
+          );
+          await assertView(badge).toHaveText('1');
+          console.log(
+            'browser replay delta, agendaLast, counts, card',
+            delta,
+            agendaLast,
+            counts,
+            await card.locator('.week-status').textContent(),
+          );
+          await assertView(focus).toBeFocused();
+          assertView(counts).toEqual({
+            agenda: 2,
+            notices: 2,
+            qualification: 0,
+          });
+          await assertView(card).toContainText('已报名');
+        }),
+    );
+  }
+}
+for (const read of [false, true]) {
+  test(
+    'R2extra A 真实重报旧递补' +
+      (read ? '已读' : '未读') +
+      '，重放只读一次日程',
+    async ({ page }) =>
+      isolated(async (db, person, tick) => {
+        const { viewer, id } = await crossing(db, person, tick, -1);
+        const other = await person();
+        await leave(viewer, id);
+        await join(other, id, 5);
+        const eid = await join(viewer, id, 6, true);
+        if (read) await viewer('PATCH', 'me/notices', 200, {});
+        const prior = await get(viewer, 'me/schedule');
+        check(
+          prior.items.length === 2 &&
+            prior.items.some(
+              (s) => s.enrollmentId === eid && s.status === 'waitlisted',
+            ),
+        );
+        const box = await notices(viewer);
+        check(box.items[0].read === read);
+        const { counts, card, badge, focus } = await replaySnapshots(
+          page,
+          { viewer, id, prior, fresh: prior, box },
+          false,
+        );
+        await assertView(card).toContainText('候补第 1 位');
+        await assertView(focus).toBeFocused();
+        await assertView(badge).toHaveCount(read ? 0 : 1);
+        console.log('rejoin old notice read, replay counts', read, counts);
+        assertView([counts.agenda, counts.notices]).toEqual([1, 2]);
+        assertView(counts.qualification).toBeLessThanOrEqual(1);
+      }),
+  );
+}
+async function changeSnapshots(person, tick, mode) {
+  const [host, viewer] = await people(person, 2);
+  const base = Date.now() + 5000;
+  const original = { ...times(base + 48 * hour), location: '荔园南门' };
+  const id = await createEvent(host, original, true);
+  await join(viewer, id, 1);
+  tick(base + 2);
+  const prior = await get(viewer, 'me/schedule');
+  tick(base);
+  await submit(
+    host,
+    id,
+    edit(2, { ...times(base + 49 * hour), location: '生态园' }),
+  );
+  tick(base + 1);
+  if (mode === 'revert') await submit(host, id, edit(3, original));
+  if (mode === 'cancel') await submit(host, id, cancel(3, '图书馆闭馆'));
+  tick(base + 3);
+  const fresh = await get(viewer, 'me/schedule'),
+    box = await notices(viewer);
+  check(box.items[0].createdAt < prior.today);
+  return { id, prior, fresh, box, viewer };
+}
+for (const [mode, text] of [
+  ['move', '生态园'],
+  ['revert', '荔园南门'],
+  ['cancel', '图书馆闭馆'],
+]) {
+  test(
+    'R2extra A 隔离 D1 改时间地点、改回、取消，重放核对最终状态 ' + mode,
+    async ({ page }) =>
+      isolated(async (_db, person, tick) => {
+        const pair = await changeSnapshots(person, tick, mode);
+        const { card, counts, focus } = await replaySnapshots(page, pair, true);
+        console.log('replay changes, counts', mode, counts);
+        assertView(counts).toEqual({
+          agenda: mode === 'revert' ? 1 : 2,
+          notices: 2,
+          qualification: 0,
+        });
+        await assertView(card).toContainText(text);
+        await assertView(focus).toBeFocused();
+        if (mode === 'cancel')
+          await assertView(card.getByRole('button')).toHaveCount(0);
+      }),
+  );
+}
