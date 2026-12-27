@@ -263,7 +263,7 @@ function HallResults({
         <HallFilters {...hall} items={items} reload={reload} />
       )}
       <HallNotices hall={hall} bookmarks={bookmarks} hidden={hidden} />
-      <div className={map ? 'map-layout' : ''}>
+      <div className={map ? 'map-layout' : 'hall-list'}>
         {map && (
           <VenueMap
             selected={filters.venue}
