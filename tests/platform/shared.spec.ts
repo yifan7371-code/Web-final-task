@@ -12,7 +12,12 @@ async function inspect(page: Page, size: string) {
   await expect(
     page.getByRole('link', { name: '登录', exact: true }),
   ).toBeVisible();
-  await expect(page.getByRole('button', { name: '发布活动' })).toBeDisabled();
+  // 访客可以进入发起管理，登录后才能提交。公开列表不再摆放禁用的发布按钮。
+  await expect(page.getByRole('link', { name: '发起管理' })).toHaveAttribute(
+    'href',
+    '/organizer',
+  );
+  await expect(page.getByRole('link', { name: '发布活动' })).toHaveCount(0);
   await expect(page.getByRole('article')).toHaveCount(2);
   await expect(page.getByRole('article', { name: ball })).toContainText(
     '无需签到',

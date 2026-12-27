@@ -185,10 +185,23 @@ function SessionNotice() {
   );
 }
 
+function accessDestination(params: URLSearchParams) {
+  const origin = params.get('next');
+  const next =
+    origin &&
+    /^\/(?:schedule|organizer(?:\/new|\/[a-zA-Z0-9][a-zA-Z0-9_-]*(?:\/(?:edit|scan|report))?)?)$/.test(
+      origin,
+    )
+      ? origin
+      : safeDestination(origin);
+  const continuation = origin ? '?next=' + encodeURIComponent(next) : '';
+  return { next, continuation };
+}
+
 export function AccessPage({ register = false }: { register?: boolean }) {
   const [params] = useSearchParams();
   const { account, status } = useAccount();
-  const next = register ? '/me' : safeDestination(params.get('next'));
+  const { next, continuation } = accessDestination(params);
   const mode = register ? 'register' : 'login';
   if (status !== 'ready') return <SessionNotice />;
   if (account) return <Navigate replace to={next} />;
@@ -215,11 +228,11 @@ export function AccessPage({ register = false }: { register?: boolean }) {
         <AccountForm key={mode} mode={mode} />
         {register ? (
           <p>
-            已有账号？ <Link to="/login">去登录</Link>
+            已有账号？ <Link to={'/login' + continuation}>去登录</Link>
           </p>
         ) : (
           <p>
-            还没有账号？ <Link to="/register">注册账号</Link>
+            还没有账号？ <Link to={'/register' + continuation}>注册账号</Link>
           </p>
         )}
       </div>
@@ -247,6 +260,10 @@ function PersonalEntries() {
       </div>
       {selected === '发起管理' ? (
         <HostedActivities />
+      ) : selected === '收藏' ? (
+        <Link to="/?view=bookmarks">查看我的收藏</Link>
+      ) : selected === '我的活动' ? (
+        <Link to="/schedule">查看我的日程</Link>
       ) : (
         <p role="status">
           {selected}暂未开放。<Link to="/">浏览活动大厅</Link>

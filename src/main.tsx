@@ -11,6 +11,8 @@ import '@/styles/detail.css';
 import '@/styles/detail-organizer.css';
 import '@/styles/public-query.css';
 import '@/styles/account.css';
+import '@/styles/campus.css';
+import '@/styles/discovery.css';
 
 const root = document.getElementById('root');
 

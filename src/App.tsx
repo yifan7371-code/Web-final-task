@@ -3,10 +3,9 @@ import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { AppHeader } from '@/components/AppHeader';
 import { AccountProvider } from '@/context/AccountContext';
 import { AccessPage, ProfilePage } from '@/pages/AccountPages';
-import {
-  PublicActivityQuery,
-  PublicHeader,
-} from '@/components/PublicActivityQuery';
+import { PublicActivityQuery } from '@/components/PublicActivityQuery';
+import { CampusBar, MemberOnly } from '@/components/campus/CampusBar';
+import { Discovery } from '@/pages/discovery/Discovery';
 import { SessionProvider } from '@/context/SessionContext';
 import { StoreProvider } from '@/context/StoreContext';
 import { ActivityDetailPage } from '@/pages/ActivityDetailPage';
@@ -49,7 +48,7 @@ function AppLayout({ title }: AppProps) {
     document.scrollingElement?.scrollTo(0, 0);
   }, [pathname]);
   return (
-    <div className="app-shell">
+    <div className={shared ? 'app-shell campus' : 'app-shell'}>
       <a
         className="skip-link"
         href="#main-content"
@@ -62,7 +61,7 @@ function AppLayout({ title }: AppProps) {
       >
         跳至主要内容
       </a>
-      {shared ? <PublicHeader title={title} /> : <AppHeader title={title} />}
+      {shared ? <CampusBar /> : <AppHeader title={title} />}
       <main
         ref={main}
         className="container site-main"
@@ -71,7 +70,10 @@ function AppLayout({ title }: AppProps) {
       >
         {shared ? (
           <Routes>
-            <Route path="/" element={<PublicActivityQuery />} />
+            <Route path="/" element={<Discovery />} />
+            <Route element={<MemberOnly />}>
+              <Route path="/schedule" element={<Discovery schedule />} />
+            </Route>
             <Route path="/activities/:id" element={<PublicActivityQuery />} />
             <Route path="/login" element={<AccessPage />} />
             <Route path="/register" element={<AccessPage register />} />

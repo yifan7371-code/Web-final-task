@@ -42,7 +42,9 @@
     "node": "^20.19.0 || ^22.13.0 || >=24.0.0"
   },
   "dependencies": {
+    "@zxing/library": "0.23.0",
     "jpeg-js": "0.4.4",
+    "lucide-react": "1.96.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "react-router-dom": "^7.18.7"
