@@ -38,7 +38,7 @@
 .detail-conflict {
   width: 100%;
   padding: 1rem;
-  background: var(--color-blue-tint);
+  background: var(--mist);
   border-radius: 0.85rem;
   gap: 0.65rem;
 }
@@ -98,9 +98,8 @@
 }
 .activity-comments {
   background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-panel);
-  padding: clamp(1rem, 3vw, 1.75rem);
+  border-top: 1px solid var(--color-border);
+  padding-block: 2rem;
   overflow-wrap: anywhere;
 }
 .activity-comments textarea {
@@ -141,21 +140,172 @@
 .comment-delete {
   color: var(--color-error);
 }
+.campus .public-detail .public-activity {
+  border: none;
+  overflow: visible;
+  border-radius: 0;
+  gap: 2.5rem 5.6%;
+}
+.campus .public-detail .detail-cover {
+  width: 100%;
+  height: auto;
+  object-fit: cover;
+  margin: 0;
+  aspect-ratio: 1.62;
+  border-radius: var(--radius-panel);
+}
+.campus .public-detail .public-info {
+  padding: 0;
+  gap: 1.1rem;
+}
+.public-detail .public-info > .c-row {
+  width: 100%;
+}
+.public-detail .public-info .activity-labels {
+  gap: 0.55rem;
+}
+.public-detail .public-info :is(.category-label, .status-label) {
+  font-size: 0.91rem;
+  background: none;
+  color: var(--color-muted);
+  padding: 0;
+}
+.public-detail .public-info .category-label {
+  color: var(--jade);
+  font-weight: 650;
+}
+.public-detail .public-info .activity-meta {
+  font-size: 1rem;
+  line-height: 1.65;
+  gap: 0.52rem;
+}
+.public-detail .activity-meta dt {
+  color: var(--color-muted);
+  font-weight: 500;
+}
+.public-detail .activity-meta dd {
+  color: var(--color-text);
+}
+.public-detail .public-info .public-seats {
+  gap: 0.3rem 1rem;
+  padding-top: 1rem;
+}
+.public-detail progress {
+  height: 0.45rem;
+  appearance: none;
+  border: none;
+  border-radius: 1rem;
+  overflow: hidden;
+  background: #e2ebe7;
+}
+.public-detail progress::-webkit-progress-bar {
+  background: #e2ebe7;
+}
+.public-detail progress::-webkit-progress-value {
+  background: var(--jade);
+}
+.public-detail progress::-moz-progress-bar {
+  background: var(--jade);
+}
+.public-detail .public-info h1 {
+  font-size: clamp(1.83rem, 2.76vw, 2.32rem);
+  line-height: 1.32;
+  letter-spacing: -0.035em;
+}
+.public-detail .public-info .c-row button[aria-pressed] {
+  border: none;
+  color: var(--pine);
+  padding: 0.5rem;
+}
+.public-detail .public-info .c-row button[aria-pressed='true'] {
+  background: var(--color-blue-tint);
+}
+.public-detail .public-info .page-link {
+  font-size: 0.92rem;
+}
+.detail-extra {
+  grid-column: 1/-1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 1.7rem;
+  border-top: 1px solid var(--color-border);
+  padding: 2.25rem 0 1.2rem;
+}
+.detail-copy {
+  display: grid;
+  gap: 0.83rem;
+  max-width: 45rem;
+}
+.detail-copy > p:first-of-type {
+  white-space: pre-wrap;
+  color: var(--color-text);
+  line-height: 1.85;
+}
+.detail-copy .public-reference {
+  font-size: 0.82rem;
+}
+.public-detail .participant-checkin {
+  padding: 1.2rem 1.5rem;
+}
+.public-detail .participant-checkin input {
+  font-size: 1.06rem;
+  background: white;
+}
+.participant-checkin input::placeholder {
+  letter-spacing: normal;
+  font-size: 0.92rem;
+}
+.campus .participant-checkin form button {
+  min-height: 3.05rem;
+}
+.public-detail .activity-comments textarea {
+  border-radius: 0.72rem;
+  min-height: 6rem;
+  background: var(--mist);
+  border-color: var(--color-border);
+}
+.public-detail .activity-comments textarea:focus {
+  background: white;
+}
+.public-detail .activity-comments .section-heading {
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+@media (min-width: 48rem) {
+  .campus .public-detail .public-activity {
+    grid-template-columns: minmax(0, 53.5%) minmax(0, 1fr);
+  }
+  .detail-extra:has(> :nth-child(2)) {
+    grid-template-columns: minmax(0, 1fr) minmax(21rem, 36%);
+    column-gap: 5.6%;
+  }
+  .public-detail .activity-comments {
+    width: min(100%, 51rem);
+  }
+}
 @media (max-width: 47.99rem) {
-  .public-detail .detail-cover {
-    height: clamp(7rem, 32vw, 12rem);
-    object-fit: cover;
+  .campus .public-detail .public-activity {
+    gap: 1.3rem;
   }
-  .public-detail .public-info {
-    gap: 0.65rem;
+  .campus .public-detail .detail-cover {
+    aspect-ratio: 1.72;
+    max-height: 18rem;
   }
-  .public-detail h1 {
-    font-size: 1.55rem;
+  .campus .public-detail .public-info {
+    gap: 0.75rem;
   }
-  .public-detail .public-activity .public-info > p:first-of-type {
-    order: 2;
+  .campus .public-detail .public-info h1 {
+    font-size: 1.64rem;
   }
-  .public-detail .public-reference {
-    order: 3;
+  .public-detail .public-info .activity-meta {
+    font-size: 0.92rem;
+  }
+  .detail-extra,
+  .public-detail .activity-comments {
+    padding: 1.25rem 0 0.75rem;
+  }
+  .public-detail .participant-checkin {
+    padding: 1rem;
   }
 }

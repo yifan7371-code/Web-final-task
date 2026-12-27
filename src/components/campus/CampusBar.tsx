@@ -1,6 +1,7 @@
 import { Link, NavLink, Navigate, Outlet, useLocation } from 'react-router-dom';
 import {
   CalendarDays,
+  Bell,
   Compass,
   PanelsTopLeft,
   Plus,
@@ -54,6 +55,31 @@ function Navigation() {
   );
 }
 
+function MemberTools({ nickname }: { nickname: string }) {
+  const { data } = useNotices();
+  const { pathname } = useLocation();
+  return (
+    <>
+      {' '}
+      <Link
+        className={data?.unreadCount ? 'campus-bell has-unread' : 'campus-bell'}
+        to="/schedule?view=inbox"
+        aria-label="通知中心"
+      >
+        <Bell size={20} aria-hidden="true" />
+      </Link>
+      {pathname !== '/organizer' && pathname !== '/organizer/new' && (
+        <Link className="c-btn solid" to="/organizer/new">
+          <Plus size={17} aria-hidden="true" />
+          发布活动
+        </Link>
+      )}
+      <Link className="campus-avatar" to="/me" aria-label="查看个人资料">
+        {Array.from(nickname.trim())[0] || <UserRound size={17} />}
+      </Link>
+    </>
+  );
+}
 export function CampusBar() {
   const { account, status, refresh } = useAccount();
   const { pathname, search } = useLocation();
@@ -69,7 +95,7 @@ export function CampusBar() {
               d="M4 35V18a16 16 0 0 1 32 0v17h-7V18a9 9 0 0 0-18 0v17z"
             />
             <path fill="#ec7844" d="M20 14c-1-6 4-10 12-11-1 7-5 11-12 11Z" />
-            <circle fill="#f39b54" cx="20" cy="24" r="6" />
+            <circle fill="currentColor" cx="20" cy="24" r="6" />
           </svg>
           <span>荔园活动站</span>
         </Link>
@@ -86,14 +112,7 @@ export function CampusBar() {
               </Link>
             </>
           )}
-          {account &&
-            pathname !== '/organizer' &&
-            pathname !== '/organizer/new' && (
-              <Link className="c-btn solid" to="/organizer/new">
-                <Plus size={17} aria-hidden="true" />
-                发布活动
-              </Link>
-            )}
+          {account && <MemberTools nickname={account.nickname} />}
         </div>
       </div>
     </header>

@@ -8,6 +8,8 @@ import {
   RefreshCw,
 } from 'lucide-react';
 import { QueryNotice } from '@/components/RequestControls';
+import { ActivityCover } from '@/components/ActivityCover';
+import { categoryPhoto, useCampusCovers } from '@/components/campus/photos';
 import { stamp, timeRange, useQuery } from '@/components/campus/helpers';
 import { isActivityId } from '@/domain/validators';
 import { getHostedActivities } from '@/services/activityCreationApi';
@@ -82,11 +84,12 @@ function Permission({
 export function HostedList() {
   const [tab, setTab] = useState('全部');
   const q = useQuery(getHostedActivities);
+  const covers = useCampusCovers(Boolean(q.data?.length));
   const items = q.data?.filter(
     (a) => tab === '全部' || (tab === '已取消') === (a.status === 'cancelled'),
   );
   return (
-    <div className="c-stack">
+    <div className="c-stack hosted-page">
       <div className="c-row">
         <h1>发起管理</h1>
         <Link className="c-btn solid" to="/organizer/new">
@@ -131,8 +134,18 @@ export function HostedList() {
               key={a.id}
               to={managePath(a.id)}
             >
-              <span className="host-date">
-                <CalendarDays size={23} />
+              <span className="host-date" aria-hidden="true">
+                {covers?.get(a.id) ? (
+                  <ActivityCover
+                    activity={{
+                      title: a.title,
+                      coverAlt: '',
+                      coverUrl: covers.get(a.id) ?? '/covers/default.svg',
+                    }}
+                  />
+                ) : (
+                  <CalendarDays size={23} />
+                )}
               </span>
               <div className="c-stack">
                 <div className="c-flow">
@@ -148,7 +161,9 @@ export function HostedList() {
                   {stamp(a.startTime)} · {a.location}
                 </p>
               </div>
-              <ChevronRight aria-hidden="true" size={20} />
+              <span className="host-open">
+                管理 <ChevronRight aria-hidden="true" size={16} />
+              </span>
             </Link>
           ))}
         </div>
@@ -167,6 +182,15 @@ export function ActivityTitle({
 }) {
   return (
     <div className="manage-title c-stack">
+      <div className="manage-photo" aria-hidden="true">
+        <ActivityCover
+          activity={{
+            title: a.title,
+            coverAlt: '',
+            coverUrl: a.coverUrl ?? categoryPhoto[a.category],
+          }}
+        />
+      </div>
       <div className="c-flow">
         <span className="badge">{subtitle}</span>
         <span className="c-muted">

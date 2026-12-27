@@ -3,38 +3,152 @@
   text-decoration: none;
   min-height: 1.5rem;
 }
+
+.hosted-page {
+  max-width: 60.75rem;
+  margin: auto;
+  gap: 1.65rem;
+}
+.hosted-page > .c-row:nth-child(2) {
+  gap: 0.45rem;
+  padding-bottom: 0.52rem;
+  border-bottom: 1px solid var(--color-border);
+}
+.campus .hosted-page [role='group'] .c-btn,
+.hosted-page .c-icon {
+  background: none;
+  border: none;
+  font-weight: 500;
+  color: var(--color-muted);
+  padding: 0.4rem 0.35rem;
+}
+.campus .hosted-page [role='group'] .c-btn[aria-pressed='true'] {
+  background: transparent;
+  color: var(--jade);
+  font-weight: 700;
+}
+.hosted-page [role='group'] {
+  gap: 1.1rem;
+}
 .host-list {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 0.8rem;
+  margin-top: -1.65rem;
 }
 .campus .host-card {
   display: grid;
-  grid-template-columns: auto 1fr auto;
+  grid-template-columns: 10rem minmax(0, 1fr) auto;
   align-items: center;
-  gap: 1rem;
+  gap: 1.8rem;
   color: var(--color-text);
-  padding: 1.25rem;
+  padding: 1.65rem 0;
+  border-radius: 0;
+  border: 0;
+  border-bottom: 1px solid var(--color-border);
 }
 .host-card .c-stack,
 .manage-title.c-stack {
-  gap: 0.36rem;
+  gap: 0.4rem;
 }
 .host-card p {
   font-size: 0.91rem;
 }
 .campus .host-card:hover {
-  border-color: var(--jade);
   text-decoration: none;
 }
-.host-date {
-  display: grid;
-  place-items: center;
-  border-radius: 0.92rem;
-  background: #e3f4ed;
+.campus .host-card:hover h2 {
   color: var(--jade);
-  width: 3rem;
-  height: 3rem;
+}
+.host-date,
+.host-open {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.7rem;
+  background: var(--mist);
+  color: var(--pine);
+  overflow: hidden;
+}
+.host-date {
+  height: 6.4rem;
+}
+.host-date img,
+.manage-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.host-open {
+  gap: 0.3rem;
+  min-height: 2.45rem;
+  padding: 0.5rem 0.92rem;
+  font-size: 0.89rem;
+  font-weight: 600;
+}
+.host-card .c-flow {
+  align-items: center;
+  gap: 0.35rem 0.5rem;
+}
+.host-card .c-flow h2 {
+  order: 1;
+  flex-basis: 100%;
+  text-wrap: pretty;
+}
+.host-card .c-flow .badge:not(.off),
+.manage-title .badge:not(.off) {
+  background: transparent;
+  color: var(--jade);
+  padding: 0;
+  font-weight: 550;
+  font-size: 0.9rem;
+}
+.manage-title.c-stack {
+  grid-template-columns: 11rem minmax(0, 1fr);
+  column-gap: 1.45rem;
+  align-items: center;
+}
+.manage-photo {
+  grid-row: 1/4;
+  height: 7.45rem;
+  align-self: start;
+}
+.manage-title h1 {
+  line-height: 1.26;
+}
+.manage-columns,
+.checkin-layout {
+  border-top: 1px solid var(--color-border);
+  padding-top: 1.85rem;
+  margin-top: 0.8rem;
+}
+.manage-columns > .c-panel,
+.checkin-layout .roll-call {
+  border: 0;
+  padding: 0.28rem 1.2rem 0.5rem 0;
+}
+.manage-columns > .c-stack > .c-panel,
+.host-editor .cover-block,
+.host-editor .editor-submit {
+  border: 0;
+  background: var(--mist);
+}
+.manage-columns .roster-lines .badge {
+  font-size: 0.86rem;
+}
+.campus .roster-lines > li {
+  padding-block: 1.2rem;
+}
+.host-editor .editor-layout > .c-panel:first-child {
+  border: none;
+  padding: 0 1.25rem 0 0;
+}
+.host-editor .editor-layout {
+  padding-top: 0.6rem;
+}
+.host-editor
+  .field
+  :is(input, select, textarea):not(:focus, [aria-invalid='true']) {
+  border-color: #c0ccc7;
 }
 .editor-layout,
 .manage-columns {
@@ -87,7 +201,7 @@
   align-content: start;
 }
 .signup-choice label.chosen {
-  background: #edf9f1;
+  background: var(--color-blue-tint);
   border-color: var(--jade);
   color: var(--color-blue);
 }
@@ -114,6 +228,7 @@
   background: #f3f7f4;
 }
 .cover-block .detail-cover {
+  object-fit: cover;
   aspect-ratio: 16/9;
 }
 .file-button {
@@ -211,15 +326,65 @@
   .cover-block .detail-cover {
     max-height: 10rem;
   }
-  .host-card .host-date {
-    display: none;
-  }
   .campus .host-card {
-    grid-template-columns: 1fr auto;
-    padding: 1rem;
+    grid-template-columns: 7rem minmax(0, 1fr) auto;
+    gap: 1rem;
+  }
+  .manage-columns > .c-panel,
+  .checkin-layout .roll-call,
+  .host-editor .editor-layout > .c-panel:first-child {
+    padding: 0;
   }
 }
 @media (max-width: 39rem) {
+  .campus .host-card {
+    grid-template-columns: 5.45rem minmax(0, 1fr);
+    gap: 0.5rem 0.9rem;
+    padding-block: 1.45rem;
+  }
+  .host-card .host-date {
+    grid-row: 1/3;
+    align-self: center;
+    height: 5.55rem;
+  }
+  .host-card .host-open {
+    grid-column: 2;
+    justify-self: end;
+    min-height: 2rem;
+    padding: 0.3rem 0.55rem;
+    font-size: 0.8rem;
+  }
+  .hosted-page [role='group'] {
+    gap: 0.44rem;
+  }
+  .host-card h2 {
+    font-size: 1.08rem;
+  }
+  .host-card .c-flow .badge:not(.off),
+  .host-card p {
+    font-size: 0.82rem;
+  }
+  .manage-title.c-stack {
+    grid-template-columns: 5rem minmax(0, 1fr);
+    gap: 0.44rem 1rem;
+  }
+  .manage-photo {
+    height: 5.4rem;
+    grid-row: 1/3;
+  }
+  .manage-title p {
+    grid-column: 1/-1;
+    font-size: 0.9rem;
+  }
+  .manage-title h1 {
+    font-size: 1.33rem;
+  }
+  .manage-title .c-flow {
+    gap: 0.24rem 0.55rem;
+  }
+  .campus .manage-title .c-muted {
+    font-size: 0.78rem;
+  }
   .host-editor .editor-row {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -256,25 +421,13 @@
   isolation: isolate;
   justify-items: center;
   text-align: center;
-  background: linear-gradient(145deg, #073b39, #006454);
+  background: var(--pine);
   color: white;
   border-radius: var(--radius-panel);
   padding: clamp(1.25rem, 2.4vw, 2rem);
   gap: 1.12rem;
 }
-.code-panel::before {
-  content: '';
-  position: absolute;
-  z-index: -1;
-  inset: -8rem -8rem auto auto;
-  width: 17rem;
-  height: 17rem;
-  border-radius: 50%;
-  border: 1px solid #ffffff1a;
-  box-shadow:
-    0 0 0 2rem #ffffff05,
-    0 0 0 4rem #ffffff06;
-}
+
 .code-panel h2,
 .arrived,
 .roll-call h2 {
@@ -311,8 +464,8 @@
   max-width: 19rem;
 }
 .campus .code-panel .c-btn {
-  background: #ffde96;
-  color: #36331c;
+  background: white;
+  color: var(--pine);
   border-color: transparent;
   min-width: 11rem;
 }
@@ -321,8 +474,8 @@
   outline-offset: 4px;
 }
 .campus .code-panel .c-btn:hover:not(:disabled) {
-  color: #152f30;
-  background: #ffe8bd;
+  color: var(--pine);
+  background: var(--color-blue-tint);
 }
 .roll-count {
   display: flex;

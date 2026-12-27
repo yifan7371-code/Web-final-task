@@ -1,3 +1,4 @@
+import lake from '@/assets/campus/lake.webp';
 import {
   CalendarDays,
   Bell,
@@ -5,6 +6,9 @@ import {
   PanelsTopLeft,
   ChevronRight,
   ChevronDown,
+  UserRoundPen,
+  LockKeyhole,
+  LogOut,
 } from 'lucide-react';
 import { useId, useRef, useState } from 'react';
 import { Link, Navigate, useLocation, useSearchParams } from 'react-router-dom';
@@ -210,17 +214,7 @@ export function AccessPage({ register = false }: { register?: boolean }) {
   return (
     <section className="account-sheet" aria-labelledby="access-title">
       <div className="account-aside">
-        <img
-          src={import.meta.env.BASE_URL + 'covers/lecture.svg'}
-          alt=""
-          width="640"
-          height="360"
-        />
-        <div>
-          <h2>校园活动大厅</h2>
-          <p>查看近期活动，确认时间和集合地点。</p>
-          <Link to="/">浏览公开活动</Link>
-        </div>
+        <img src={lake} alt="" width="640" height="360" />
       </div>
       <div className="access-fields">
         <h1 id="access-title">{register ? '注册账号' : '登录'}</h1>
@@ -237,6 +231,9 @@ export function AccessPage({ register = false }: { register?: boolean }) {
             还没有账号？ <Link to={'/register' + continuation}>注册账号</Link>
           </p>
         )}
+        <Link className="browse-campus" to="/">
+          浏览公开活动
+        </Link>
       </div>
     </section>
   );
@@ -280,6 +277,9 @@ function AccountName({ account }: { account: Account }) {
   // 登录与刷新只读取资料，不能替用户保存占位文字或自动改掉历史昵称。
   return (
     <div className="identity-name">
+      <span aria-hidden="true" className="identity-initial">
+        {Array.from(displayedNickname(account.nickname) || '我')[0]}
+      </span>
       <strong>{displayedNickname(account.nickname) || '昵称暂不可见'}</strong>
       <p>@{account.username}</p>
       {!nicknameOf(account.nickname) && (
@@ -325,6 +325,7 @@ function Profile({
         <h1>个人中心</h1>
         <AccountName account={account} />
         <ActionButton busy={busy} disabled={saving} onClick={leave}>
+          <LogOut size={17} aria-hidden="true" />
           退出登录
         </ActionButton>
         {saving && !busy && (
@@ -346,13 +347,17 @@ function Profile({
                 disabled={saving}
                 onClick={() => setEdit('nickname')}
               >
+                <UserRoundPen size={18} aria-hidden="true" />
                 修改昵称
+                <ChevronRight aria-hidden="true" size={17} />
               </ActionButton>
               <ActionButton
                 disabled={saving}
                 onClick={() => setEdit('password')}
               >
+                <LockKeyhole size={18} aria-hidden="true" />
                 修改密码
+                <ChevronRight aria-hidden="true" size={17} />
               </ActionButton>
             </div>
           )}

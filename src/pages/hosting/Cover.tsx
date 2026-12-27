@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ImagePlus } from 'lucide-react';
 import { useJob, uncertain } from '@/components/campus/helpers';
 import { ActivityCover } from '@/components/ActivityCover';
+import { categoryPhoto } from '@/components/campus/photos';
 import {
   compressCover,
   getCoverReceipt,
@@ -30,7 +31,7 @@ export function CoverPicker({
   onChange,
 }: {
   source?: PublicActivity;
-  category: string;
+  category: PublicActivity['category'];
   selection?: Selection;
   onChange: (selection?: Selection) => void;
 }) {
@@ -71,7 +72,7 @@ export function CoverPicker({
           activity={{
             title: '活动封面',
             coverAlt: source?.coverAlt ?? '分类默认封面',
-            coverUrl: source?.coverUrl ?? '/covers/' + category + '.svg',
+            coverUrl: source?.coverUrl ?? categoryPhoto[category],
           }}
         />
       )}

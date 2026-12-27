@@ -1,4 +1,5 @@
 import { shareCode } from './shareCode';
+import { categoryPhoto } from '@/components/campus/photos';
 import { stamp } from '@/components/campus/helpers';
 import type { PublicActivity } from '@/types/publicActivity';
 
@@ -53,15 +54,9 @@ function caption(
 }
 async function cover(ctx: CanvasRenderingContext2D, a: PublicActivity) {
   const img = new Image();
-  img.src = a.coverUrl ?? '/covers/' + a.category + '.svg';
+  img.src = a.coverUrl ?? categoryPhoto[a.category];
   try {
     await img.decode();
-    // 内置 SVG 只有 640×360 的 viewBox。部分浏览器按 300×150 计算
-    // 自然尺寸，用源像素裁剪会只剩左上角。直接把整幅绘入目标矩形。
-    if (!a.coverUrl) {
-      ctx.drawImage(img, 0, (340 - 405) / 2, 720, 405);
-      return;
-    }
     const scale = Math.max(720 / img.naturalWidth, 340 / img.naturalHeight);
     const w = 720 / scale,
       h = 340 / scale;

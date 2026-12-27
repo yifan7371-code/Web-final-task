@@ -147,8 +147,8 @@ export function HallFilters(props: Props) {
   const { account } = useAccount();
   return (
     <>
-      <div className="discover-banner">
-        <h1>{bookmarks ? '我的收藏' : '发现校园活动'}</h1>
+      <div className="hall-controls">
+        <FilterChoices {...props} />
         <div className="hall-search">
           <Search size={19} aria-hidden="true" />
           <input
@@ -156,13 +156,10 @@ export function HallFilters(props: Props) {
             value={f.keyword}
             maxLength={100}
             aria-label="搜索活动"
-            placeholder="搜索活动、场馆或关键词"
+            placeholder="搜索活动"
             onChange={(e) => change({ keyword: e.target.value })}
           />
         </div>
-      </div>
-      <div className="hall-controls">
-        <FilterChoices {...props} />
         <div className="hall-switches">
           <button
             className="c-btn"
@@ -190,7 +187,7 @@ export function HallFilters(props: Props) {
               </>
             )}
           </button>
-          {account && (
+          {account ? (
             <button
               className="c-btn"
               aria-pressed={bookmarks}
@@ -199,6 +196,11 @@ export function HallFilters(props: Props) {
               <Bookmark size={16} />
               收藏
             </button>
+          ) : (
+            <Link className="c-btn" to={loginFor('/?view=bookmarks')}>
+              <Bookmark size={16} />
+              收藏
+            </Link>
           )}
           <button className="c-icon" aria-label="刷新活动列表" onClick={reload}>
             <RefreshCw size={16} />

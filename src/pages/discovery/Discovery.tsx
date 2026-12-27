@@ -1,16 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useSearchParams } from 'react-router-dom';
-import {
-  ArrowUpRight,
-  Bookmark,
-  CalendarDays,
-  MapPin,
-  TriangleAlert,
-} from 'lucide-react';
+import { Bookmark, CalendarDays, MapPin, TriangleAlert } from 'lucide-react';
+import { categoryPhoto } from '@/components/campus/photos';
 import { ActivityCover } from '@/components/ActivityCover';
 import { ActivityParticipation } from '@/components/ActivityParticipation';
 import { CATEGORY_LABELS } from '@/components/activityPresentation';
 import {
+  fieldTime,
   detailPath,
   loginFor,
   timeRange,
@@ -83,7 +79,37 @@ function Conflicts({
   );
 }
 
-function EventCard({ activity: a, bookmarks, refresh, rows }: ItemProps) {
+type Feature = {
+  choices: PublicActivity[];
+  choose: (id: string) => void;
+};
+
+function FeaturePicker({
+  choices,
+  choose,
+  active,
+}: Feature & { active: string }) {
+  if (choices.length < 2) return null;
+  return (
+    <div className="feature-picker" role="group" aria-label="切换推荐活动">
+      {choices.map((item) => (
+        <button
+          key={item.id}
+          aria-label={'展示：' + item.title}
+          aria-pressed={item.id === active}
+          onClick={() => choose(item.id)}
+        />
+      ))}
+    </div>
+  );
+}
+
+function EventActions({
+  activity: a,
+  bookmarks,
+  refresh,
+  feature,
+}: Omit<ItemProps, 'rows'> & { feature?: Feature }) {
   const { account } = useAccount();
   const path = detailPath(a.id);
   const saved = bookmarks.ids.includes(a.id);
@@ -91,59 +117,93 @@ function EventCard({ activity: a, bookmarks, refresh, rows }: ItemProps) {
     a.participation.choice,
   );
   return (
-    <article className="event-card public-activity" aria-label={a.title}>
-      <div className="event-picture">
-        <ActivityCover
-          activity={{
-            title: a.title,
-            coverAlt: a.coverAlt,
-            coverUrl: a.coverUrl ?? '/covers/' + a.category + '.svg',
-          }}
+    <div className="event-actions">
+      <Link
+        className={feature ? 'c-btn solid' : 'c-btn'}
+        to={path}
+        aria-label={'查看详情：' + a.title}
+      >
+        查看详情
+      </Link>
+      {account && (
+        <button
+          className="c-icon favorite"
+          title={bookmarks.error || undefined}
+          disabled={bookmarks.disabled}
+          onClick={() => bookmarks.toggle(a.id)}
+          aria-label={(saved ? '取消收藏' : '收藏') + '《' + a.title + '》'}
+          aria-pressed={saved}
+        >
+          <Bookmark size={18} fill={saved ? 'currentColor' : 'none'} />
+        </button>
+      )}
+
+      {account && canJoin && (
+        <ActivityParticipation
+          activity={a}
+          onActivity={refresh}
+          onUnavailable={refresh}
         />
-        <span className="event-tag">{CATEGORY_LABELS[a.category]}</span>
-        {account && (
-          <button
-            className="c-icon favorite"
-            title={bookmarks.error || undefined}
-            disabled={bookmarks.disabled}
-            onClick={() => bookmarks.toggle(a.id)}
-            aria-label={(saved ? '取消收藏' : '收藏') + '《' + a.title + '》'}
-            aria-pressed={saved}
-          >
-            <Bookmark size={18} fill={saved ? 'currentColor' : 'none'} />
-          </button>
-        )}
-      </div>
+      )}
+      {feature && <FeaturePicker {...feature} active={a.id} />}
+    </div>
+  );
+}
+function EventCard({
+  activity: a,
+  bookmarks,
+  refresh,
+  rows,
+  feature,
+}: ItemProps & { feature?: Feature }) {
+  const path = detailPath(a.id);
+  const start = fieldTime(a.startTime);
+  return (
+    <article
+      className={
+        feature
+          ? 'event-card event-grid public-activity'
+          : 'event-card event-row public-activity'
+      }
+      aria-label={a.title}
+    >
       <div className="event-info">
-        <div className="c-flow">
-          <span className="event-rule" data-check-in={a.checkInEnabled}>
-            {a.checkInEnabled ? '现场 6 位签到码' : '无需签到'}
-          </span>
-          <Status a={a} />
-          {a.participation.status && (
-            <Link
-              className="event-week"
-              to={scheduleLink(a.id)}
-              aria-label={'查看日程：' + a.title}
-            >
-              查看日程
-            </Link>
-          )}
+        <div className="event-heading">
+          <div className="event-labels">
+            <span className="event-category">
+              {CATEGORY_LABELS[a.category]}
+            </span>
+            <strong>{capacityText(a)}</strong>
+            <span className="event-rule" data-check-in={a.checkInEnabled}>
+              {a.checkInEnabled ? '现场 6 位签到码' : '无需签到'}
+            </span>
+            <Status a={a} />
+            {a.participation.status && (
+              <Link
+                className="event-week"
+                to={scheduleLink(a.id)}
+                aria-label={'查看日程：' + a.title}
+              >
+                查看日程
+              </Link>
+            )}
+          </div>
+          <h2>
+            <Link to={path}>{a.title}</Link>
+          </h2>
+          {feature && <div className="event-description">{a.description}</div>}
         </div>
-        <h2>
-          <Link to={path}>{a.title}</Link>
-        </h2>
-        <p>
-          <CalendarDays size={16} aria-hidden="true" />
-          {timeRange(a)}
-        </p>
-        <p>
-          <MapPin size={16} aria-hidden="true" />
-          {a.location}
-        </p>
-        <Conflicts activity={a} rows={rows} />
+        <div className="event-meta">
+          <p>
+            <CalendarDays size={16} aria-hidden="true" />
+            {timeRange(a)}
+          </p>
+          <p>
+            <MapPin size={16} aria-hidden="true" />
+            {a.location}
+          </p>
+        </div>
         <div className="event-numbers">
-          <strong>{capacityText(a)}</strong>
           <span>
             报名 {a.enrolled}/{a.capacity}
           </span>
@@ -151,19 +211,30 @@ function EventCard({ activity: a, bookmarks, refresh, rows }: ItemProps) {
             候补 {a.waitlisted}/{a.waitlistLimit}
           </span>
         </div>
-        <div className="event-actions">
-          <Link className="c-btn" to={path} aria-label={'查看详情：' + a.title}>
-            查看详情
-            <ArrowUpRight size={16} />
-          </Link>
-          {account && canJoin && (
-            <ActivityParticipation
-              activity={a}
-              onActivity={refresh}
-              onUnavailable={refresh}
-            />
-          )}
-        </div>
+        <Conflicts activity={a} rows={rows} />
+        <EventActions
+          activity={a}
+          bookmarks={bookmarks}
+          refresh={refresh}
+          feature={feature}
+        />
+      </div>
+      <div className="event-picture">
+        {!feature && (
+          <span
+            className="event-date"
+            aria-hidden="true"
+            data-month={Number(start.slice(5, 7)) + ' 月'}
+            data-day={Number(start.slice(8, 10))}
+          />
+        )}
+        <ActivityCover
+          activity={{
+            title: a.title,
+            coverAlt: a.coverAlt,
+            coverUrl: a.coverUrl ?? categoryPhoto[a.category],
+          }}
+        />
       </div>
     </article>
   );
@@ -230,6 +301,10 @@ function Browse({ identity }: { identity: string }) {
   );
 }
 
+function hallTitle(bookmarks: boolean, map: boolean) {
+  if (bookmarks) return '我的收藏';
+  return map ? '活动地图' : '发现校园活动';
+}
 function HallResults({
   hall,
   rows,
@@ -249,10 +324,27 @@ function HallResults({
     : rows;
   const { eligible, results, hidden } = selectActivities(items, filters);
   const { map } = filters;
+  const [selected, select] = useState('');
+  const choices = results.slice(0, 3);
+  const lead = choices.find((item) => item.id === selected) ?? choices[0];
+  function choose(id: string) {
+    select(id);
+    requestAnimationFrame(() =>
+      document
+        .querySelector<HTMLButtonElement>(
+          '.feature-picker [aria-pressed="true"]',
+        )
+        ?.focus({ preventScroll: true }),
+    );
+  }
+  const featured = !map && !hall.bookmarks && lead;
   return (
-    <section className="discovery">
-      <HallFilters {...hall} items={items} reload={reload} />
-      <HallNotices hall={hall} bookmarks={bookmarks} hidden={hidden} />
+    <section className={featured ? 'discovery has-feature' : 'discovery'}>
+      <h1 className="hall-heading">{hallTitle(hall.bookmarks, map)}</h1>
+      <div className="hall-tools">
+        <HallFilters {...hall} items={items} reload={reload} />
+        <HallNotices hall={hall} bookmarks={bookmarks} hidden={hidden} />
+      </div>
       <div className={map ? 'map-layout' : 'hall-list'}>
         {map && (
           <VenueMap
@@ -267,11 +359,16 @@ function HallResults({
             <span>北京时间</span>
           </div>
           {results.length ? (
-            <div className="event-grid">
+            <div className="event-list">
               {results.map((a) => (
                 <EventCard
                   key={a.id}
                   activity={a}
+                  feature={
+                    featured && a.id === featured.id
+                      ? { choices, choose }
+                      : undefined
+                  }
                   rows={rows}
                   bookmarks={bookmarks}
                   refresh={reload}

@@ -1,4 +1,5 @@
 import { ActivityComments } from './ActivityComments';
+import { categoryPhoto } from './campus/photos';
 import { ParticipantCheckIn, ConflictDetails } from './ParticipantCheckIn';
 import '@/styles/participant-detail.css';
 import { useEffect, useState, type ReactNode } from 'react';
@@ -91,7 +92,7 @@ function ActivitySummary({
       <ActivityCover
         activity={{
           title: a.title,
-          coverUrl: a.coverUrl ?? '/covers/' + a.category + '.svg',
+          coverUrl: a.coverUrl ?? categoryPhoto[a.category],
           coverAlt: a.coverAlt,
         }}
       />
@@ -111,7 +112,6 @@ function ActivitySummary({
             <dd>{a.location}</dd>
           </div>
         </dl>
-        <p>{a.description}</p>
         <div className="public-seats">
           {/* 取消会释放所有名额，容量差值仍然存在，但不代表还能报名。 */}
           <strong>
@@ -152,10 +152,16 @@ function ActivitySummary({
           </div>
         )}
         {a.status !== 'cancelled' && actions}
+      </div>
+      <div className="detail-extra">
+        <section className="detail-copy">
+          <h2>活动说明</h2>
+          <p>{a.description}</p>
+          <p className="public-reference">
+            活动编号 {a.id} · 版本 {a.rev}
+          </p>
+        </section>
         <DetailStatus activity={a} />
-        <p className="public-reference">
-          活动编号 {a.id} · 版本 {a.rev}
-        </p>
       </div>
     </article>
   );

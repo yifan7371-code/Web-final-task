@@ -24,6 +24,8 @@ import {
   weekAllowed,
 } from '@/domain/participantWeek';
 import { stamp } from '@/components/campus/helpers';
+import { ActivityCover } from '@/components/ActivityCover';
+import { useCampusCovers } from '@/components/campus/photos';
 import { QueryNotice } from '@/components/RequestControls';
 import { MemberInbox } from '@/components/MemberInbox';
 import { useMemberAgenda, useNotices } from '@/context/MemberNotices';
@@ -53,6 +55,7 @@ type Actions = {
   exit: (s: Slot, button: HTMLButtonElement) => void;
 };
 type BoardProps = {
+  covers?: ReadonlyMap<string, string>;
   today: number;
   target?: Slot;
   actions: Actions;
@@ -72,7 +75,18 @@ function TicketLink({ s }: { s: Slot }) {
     </Link>
   );
 }
-function Card({ s, date, target, today, actions, start }: CardProps) {
+function WeekCover({ s, covers }: Pick<CardProps, 's' | 'covers'>) {
+  const photo = covers?.get(s.id);
+  if (!photo) return null;
+  return (
+    <div className="week-picture" aria-hidden="true">
+      <ActivityCover
+        activity={{ title: s.title, coverAlt: '', coverUrl: photo }}
+      />
+    </div>
+  );
+}
+function Card({ s, date, target, today, actions, start, covers }: CardProps) {
   const ref = useRef<HTMLElement>(null);
   const first = date === start || s.startTime >= date;
   const focus = target?.enrollmentId === s.enrollmentId && first;
@@ -92,6 +106,7 @@ function Card({ s, date, target, today, actions, start }: CardProps) {
       aria-label={s.title}
       className={'week-event ' + s.status}
     >
+      <WeekCover s={s} covers={covers} />
       <div className="week-time">{sliceTime(s, date)}</div>
       <h3>{s.title}</h3>
       <div className="week-venue">
@@ -280,6 +295,7 @@ function Board({
     target.type === 'week' ? target.start : monday(match?.startTime ?? today);
   const days = weeklyItems(items, start, filters.waiting, filters.cancelled);
   const any = days.some((d) => d.entries.length);
+  const covers = useCampusCovers(any);
   const filtered =
     !any && weeklyItems(items, start, true, true).some((d) => d.entries.length);
   return (
@@ -304,6 +320,7 @@ function Board({
               key={[d.date, located, !!d.entries.length].join(':')}
               {...d}
               index={index}
+              covers={covers}
               target={match}
               start={start}
               today={today}

@@ -8,9 +8,9 @@
   overflow-wrap: anywhere;
 }
 .participant-ticket header {
-  padding: 1.25rem;
+  padding: clamp(1.25rem, 3vw, 2rem);
   color: white;
-  background: var(--color-blue-dark);
+  background: var(--pine);
 }
 .participant-ticket h2 {
   font-size: 1.6rem;
@@ -18,8 +18,20 @@
 }
 .participant-ticket dl {
   display: grid;
-  gap: 1rem;
-  padding: 1.25rem;
+  gap: 1.15rem;
+  padding: clamp(1.25rem, 3vw, 2rem);
+}
+.participant-ticket dl > div {
+  display: grid;
+  grid-template-columns: 5.5rem minmax(0, 1fr);
+  align-items: baseline;
+  gap: 0.6rem;
+}
+.participant-ticket footer {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.7rem;
 }
 .participant-ticket dt {
   font-size: 0.875rem;
@@ -72,9 +84,9 @@
   }
 }
 .participant-ticket > p {
-  margin: 0 1.25rem 1.25rem;
+  margin: 0 clamp(1.25rem, 3vw, 2rem) 1.25rem;
 }
 .participant-ticket footer {
   border-top: 2px dashed var(--color-border);
-  padding: 1.25rem;
+  padding: clamp(1.25rem, 3vw, 2rem);
 }

@@ -1,16 +1,20 @@
 .campus {
-  --color-bg: #f6f8f6;
-  --color-text: #152f30;
-  --color-muted: #52686a;
-  --color-border: #d8e3de;
-  --color-blue: #086958;
-  --color-blue-dark: #044d42;
+  --color-bg: #fff;
+  --pine: #1b483c;
+  --mist: #f3f6f5;
+  --gutter: clamp(1.125rem, 6.8vw, 6rem);
+  --accent: #126b55;
+  --color-text: #1b2927;
+  --color-muted: #53625e;
+  --color-border: #dce4e0;
+  --color-blue: #126b55;
+  --color-blue-dark: #123b31;
   --color-focus: #00866e;
-  --color-blue-tint: #e0f2ea;
+  --color-blue-tint: #eaf5f0;
   --color-control-border: #899e9b;
-  --jade: #06725f;
-  --radius-panel: 1rem;
-  --content-width: 73rem;
+  --jade: #126b55;
+  --radius-panel: 0.8125rem;
+  --content-width: 73.5rem;
   font-size: 1rem;
   background: var(--color-bg);
   color: var(--color-text);
@@ -57,7 +61,7 @@
   scroll-margin-block: 1.5rem 6rem;
 }
 .campus .site-main {
-  padding-block: 1.65rem 3.5rem;
+  padding-block: 2.45rem 3.5rem;
 }
 .campus .site-footer {
   background: none;
@@ -79,13 +83,13 @@
 .campus-bar {
   justify-content: space-between;
   gap: 1rem;
-  min-height: 4.25rem;
+  min-height: 4.82rem;
 }
 .campus-logo {
   gap: 0.46rem;
-  font-size: 1.2rem;
-  letter-spacing: 0.02em;
-  color: #10544b;
+  font-size: 1.25rem;
+  letter-spacing: -0.035em;
+  color: var(--color-text);
   font-weight: 820;
   text-wrap: nowrap;
 }
@@ -121,10 +125,10 @@
 .campus-nav .active::after {
   content: '';
   position: absolute;
-  inset: auto 0 -0.37rem;
+  inset: auto 0 -1px;
   height: 3px;
   border-radius: 5rem;
-  background: var(--jade);
+  background: var(--pine);
 }
 .campus-tools {
   justify-content: flex-end;
@@ -255,9 +259,9 @@
   color: var(--color-blue-dark);
 }
 .campus .c-btn.solid {
-  background: var(--jade);
+  background: var(--pine);
   color: white;
-  border-color: var(--jade);
+  border-color: var(--pine);
 }
 .campus .c-btn.solid:hover:not(:disabled) {
   background: var(--color-blue-dark);
@@ -314,11 +318,7 @@
 .campus [role='alert'] {
   color: #992e24;
 }
-.campus .query-notice {
-  background: #fff;
-  border-radius: 1rem;
-  padding: 1.15rem;
-}
+
 .c-dialog {
   width: min(92vw, 29rem);
   max-height: 88dvh;
@@ -337,6 +337,101 @@
 }
 body:has(.c-dialog[open]) {
   overflow: hidden;
+}
+.campus-logo svg {
+  color: var(--jade);
+  width: 1.88rem;
+  height: 1.88rem;
+}
+.campus .button {
+  border-radius: 0.625rem;
+  line-height: 1.4;
+  padding: 0.5rem 0.95rem;
+  font-size: 0.92rem;
+}
+.campus .button-primary:not(:disabled) {
+  color: white;
+  background: var(--pine);
+  border-color: var(--pine);
+}
+.campus .button-primary:hover:not(:disabled) {
+  background: var(--color-blue-dark);
+}
+.campus .query-notice {
+  background: var(--mist);
+  border-radius: var(--radius-panel);
+  padding: 1.5rem;
+}
+.campus .c-btn:disabled,
+.campus .button:disabled {
+  color: #53655f;
+  background: var(--mist);
+}
+.campus .field :is(input, select, textarea) {
+  border-color: #99aba4;
+}
+.campus :is(input, textarea)::placeholder {
+  color: #62706b;
+}
+.campus .campus-avatar {
+  width: 2.15rem;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  color: var(--pine);
+  background: #e8f0ed;
+  border-radius: 50%;
+  font-weight: 700;
+}
+.campus .campus-bell {
+  display: grid;
+  place-items: center;
+  position: relative;
+  height: 2.5rem;
+  width: 2rem;
+  color: var(--color-text);
+}
+.campus-bell.has-unread::after {
+  content: '';
+  position: absolute;
+  top: 0.49rem;
+  right: 0.18rem;
+  width: 0.44rem;
+  height: 0.44rem;
+  background: #ba3825;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px white;
+}
+.campus-nav .active {
+  font-weight: 700;
+}
+@media (min-width: 54.01rem) {
+  .campus-nav a {
+    align-self: stretch;
+  }
+  .campus-nav a svg {
+    display: none;
+  }
+  .campus-nav a:not(.active) {
+    font-weight: 500;
+  }
+  .campus-tools .c-btn {
+    min-height: 2.35rem;
+    padding-inline: 1.1rem;
+  }
+}
+@media (max-width: 60rem) {
+  .campus {
+    --gutter: 1.5rem;
+  }
+}
+@media (max-width: 54rem) {
+  .campus .campus-avatar {
+    display: none;
+  }
+  .campus {
+    --gutter: 1.125rem;
+  }
 }
 @media (max-width: 54rem) {
   .campus-nav {
@@ -357,7 +452,7 @@ body:has(.c-dialog[open]) {
     gap: 0.13rem;
   }
   .campus-nav .active::after {
-    inset: -0.44rem 30% auto;
+    display: none;
   }
   .campus-nav svg {
     width: 1.25rem;
@@ -367,7 +462,7 @@ body:has(.c-dialog[open]) {
     padding-bottom: calc(5rem + env(safe-area-inset-bottom));
   }
   .campus .site-main {
-    padding-block: 1rem 2rem;
+    padding-block: 1.35rem 2rem;
   }
   .campus-bar {
     min-height: 3.65rem;
@@ -393,7 +488,7 @@ body:has(.c-dialog[open]) {
     z-index: 6;
   }
 }
-@media (max-width: 24rem) {
+@media (max-width: 22rem) {
   .campus {
     --gutter: 0.8rem;
   }
@@ -405,4 +500,36 @@ body:has(.c-dialog[open]) {
   .campus * {
     transition: none !important;
   }
+}
+.campus :is(input, textarea, select, button) {
+  font-family: inherit;
+}
+.campus .detail-cover:is([src*='/assets/sports-'], [src$='/sports.webp']) {
+  object-position: center 42%;
+}
+.campus .detail-cover:is([src*='/assets/lecture-'], [src$='/lecture.webp']) {
+  object-position: center 76%;
+}
+.campus :is(.public-info h1, .manage-title h1, .event-grid h2 a) {
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.campus .site-footer {
+  font-size: 0.84rem;
+  color: var(--color-muted);
+}
+.campus .c-dialog {
+  padding: clamp(1.12rem, 3vw, 2rem);
+  border-radius: var(--radius-panel);
+}
+.campus .c-dialog::backdrop {
+  background: #10281e6b;
+}
+.campus .query-notice {
+  min-height: 7rem;
+  justify-content: center;
+}
+.campus .button[aria-disabled='true'] {
+  color: var(--color-muted);
+  background: var(--mist);
 }

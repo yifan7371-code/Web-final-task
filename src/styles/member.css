@@ -41,7 +41,7 @@
 .member-heading nav {
   gap: 0.2rem;
   border-radius: 0.8rem;
-  background: #e6eee9;
+  background: var(--mist);
   padding: 0.25rem;
 }
 .member-heading a {
@@ -56,8 +56,8 @@
 }
 .member-heading a[aria-current] {
   background: white;
-  color: #055f51;
-  box-shadow: 0 1px 4px #123f3524;
+  color: var(--pine);
+  box-shadow: 0 1px 4px #152e2621;
 }
 .member-space button {
   font: inherit;
@@ -105,7 +105,7 @@
   padding: 0 0.9rem;
 }
 .member-space button:enabled:hover {
-  background: #e0f2ea;
+  background: var(--color-blue-tint);
   color: #044d42;
 }
 .week-options {
@@ -158,7 +158,7 @@
 .week-day h2 span,
 .week-day small,
 .week-free {
-  color: #52686a;
+  color: var(--color-muted);
   font-size: 0.85rem;
   font-weight: 500;
 }
@@ -186,15 +186,31 @@
   margin: 2.25rem auto;
 }
 .week-event {
-  --accent: #066653;
-  background: #ebf7f1;
+  --accent: var(--pine);
+  background: #edf6f1;
   color: var(--color-text);
-  border: 1px solid #c5e4d8;
-  border-top: 3px solid #19866d;
+  border: 1px solid #deede5;
+
   border-radius: 0.75rem;
   padding: 0.78rem 0.66rem 0.35rem;
   scroll-margin-block: 5rem 7rem;
   line-height: 1.5;
+}
+.week-picture {
+  margin: -0.78rem -0.66rem 0.68rem;
+  overflow: hidden;
+  border-radius: 0.73rem 0.73rem 0 0;
+  background: var(--mist);
+}
+.week-picture .detail-cover {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1.65;
+  object-fit: cover;
+  border-radius: 0;
+}
+.week-event.cancelled_by_activity .week-picture {
+  filter: grayscale(100%);
 }
 .week-event.waitlisted {
   --accent: #874200;
@@ -225,7 +241,8 @@
   font-size: 1rem;
   line-height: 1.45;
   margin: 0.36rem 0;
-  word-break: normal;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
   text-wrap: pretty;
 }
 .week-venue {
@@ -355,6 +372,16 @@
   .week-event p,
   .week-actions {
     grid-column: 1/-1;
+  }
+  .week-picture {
+    grid-column: 1/-1;
+    margin: -0.85rem -1rem 0.46rem;
+  }
+  .week-picture .detail-cover {
+    max-height: 8rem;
+  }
+  .week-event:has(.week-picture) .week-status {
+    grid-row: 2;
   }
   .week-status {
     grid-area: 1/2;
@@ -579,68 +606,69 @@
 
 .member-links {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.7rem;
+  grid-template-columns: minmax(0, 1fr);
 }
 .member-links a,
-.personal-entries .host-toggle {
+.personal-entries .host-toggle,
+.campus .entry-links .button {
   display: flex;
   align-items: center;
-  gap: 0.6rem;
-  font-size: 0.96rem;
-  min-height: 2.8rem;
-  font-weight: 630;
+  gap: 0.75rem;
+  padding: 0.9rem 0.1rem;
+  min-height: 3.65rem;
+  font-size: 1rem;
+  color: var(--color-text);
+  font-weight: 500;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  border-bottom: 1px solid var(--color-border);
 }
-.member-links a {
-  padding: 0.77rem;
-  background: #f2f7f4;
-  color: #18453f;
-  border-radius: 0.76rem;
+.member-links a:hover,
+.campus .entry-links .button:hover:not(:disabled) {
+  color: var(--jade);
+  background: var(--mist);
+  text-decoration: none;
 }
-.member-links a:hover {
-  background: var(--color-blue-tint);
-}
-.member-links a svg {
+.member-links svg,
+.entry-links svg {
   color: var(--jade);
 }
-.member-links a svg:last-child {
+.member-links svg:last-child,
+.entry-links svg:last-child {
   margin-left: auto;
+  color: var(--color-muted);
 }
 .personal-entries .host-toggle {
   justify-self: start;
   color: var(--color-blue);
   border: 0;
+  min-height: 2.5rem;
+  padding: 0.25rem 0;
 }
 .host-toggle[aria-expanded='true'] svg {
   transform: rotate(180deg);
 }
-.campus .profile-layout {
-  padding-top: 0.5rem;
-}
-@media (max-width: 40rem) {
-  .member-links {
-    grid-template-columns: 1fr;
+@media (min-width: 72.01rem) {
+  .week-tools h2 {
+    order: -1;
+    margin: 0;
   }
-  .profile-layout .personal-entries,
-  .profile-layout .identity-panel,
-  .profile-layout .settings {
-    gap: 0.7rem;
-    padding: 1.1rem;
+  .week-nav {
+    margin-right: auto;
   }
-  .profile-layout .identity-panel {
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: center;
+  .week-grid {
+    border-inline: none;
+    border-radius: 0;
   }
-  .identity-panel .identity-name {
-    grid-row: 2;
+  .week-day.today {
+    box-shadow: none;
   }
-  .identity-panel h1 {
-    grid-column: 1/-1;
+  .week-day:first-child,
+  .week-day:last-child {
+    border-radius: 0;
   }
-  .identity-panel p[role] {
-    grid-column: 1/-1;
-  }
-  .campus .profile-layout {
-    padding-bottom: 4rem;
+  .week-day b {
+    background: var(--pine);
   }
 }
