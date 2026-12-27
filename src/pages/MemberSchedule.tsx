@@ -60,8 +60,17 @@ type BoardProps = {
 };
 type CardProps = BoardProps & { s: Slot; date: number };
 function Reminder({ s }: { s: Slot }) {
-  if (s.status !== 'enrolled' || !s.checkInEnabled) return null;
-  return <p>{s.checkedInAt ? stamp(s.checkedInAt) : '需要签到'}</p>;
+  if (s.status !== 'enrolled') return null;
+  if (!s.checkInEnabled) return <p>无需签到</p>;
+  return <p>{s.checkedInAt ? stamp(s.checkedInAt) : '现场 6 位签到码'}</p>;
+}
+function TicketLink({ s }: { s: Slot }) {
+  if (s.status !== 'enrolled') return null;
+  return (
+    <Link className="week-ticket" to={'/tickets/' + s.id}>
+      查看活动票
+    </Link>
+  );
 }
 function Card({ s, date, target, today, actions, start }: CardProps) {
   const ref = useRef<HTMLElement>(null);
@@ -94,11 +103,7 @@ function Card({ s, date, target, today, actions, start }: CardProps) {
       </div>
       {s.cancelReason && <p>取消原因：{s.cancelReason}</p>}
       <Reminder s={s} />
-      {first && s.status === 'enrolled' && (
-        <Link className="week-ticket" to={'/tickets/' + s.id}>
-          查看活动票
-        </Link>
-      )}
+      {first && <TicketLink s={s} />}
       <div className="week-actions">
         <Link to={'/activities/' + s.id}>详情</Link>
         {first && current(s) && today < s.startTime && (

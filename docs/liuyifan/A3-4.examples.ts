@@ -1,6 +1,6 @@
 import { getActivity } from '../../src/services/httpApi';
 import {
-  getRoster,
+  getRawRoster as getRoster,
   managementScope,
   prepareEdit,
   prepareCancellation,

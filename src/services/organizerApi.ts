@@ -1,3 +1,5 @@
+import { combine, readBoard } from './checkinView';
+import type { Roster as RawRoster } from '@/types/organizerContract';
 import { isActivityId } from '@/domain/validators';
 import { type PublicActivity } from '@/types/publicActivity';
 import {
@@ -201,18 +203,39 @@ function reply(action: Action) {
     );
   };
 }
-export async function getRoster(id: string, signal: AbortSignal) {
+export async function getRawRoster(id: string, signal: AbortSignal) {
   signal.throwIfAborted();
   if (!isActivityId(id))
     throw new ApiError(400, 'INVALID_INPUT', '活动编号无效。');
   const result = await requestJson(
     `/api/activities/${id}/roster`,
-    (v): v is Roster => isRoster(v) && v.activityId === id,
+    (v): v is RawRoster => isRoster(v) && v.activityId === id,
     { signal, redirect: 'error' },
     reply('roster'),
   );
   signal.throwIfAborted();
   return result;
+}
+// 管理视图单独校验三份响应。先确认签到开关，最后用严格名单封住读取区间。
+// 即便人数没变，退出重报也会让版本不符。最多追加一次完整核对。
+export async function getRoster(
+  id: string,
+  signal: AbortSignal,
+): Promise<Roster> {
+  signal.throwIfAborted();
+  if (!isActivityId(id))
+    throw new ApiError(400, 'INVALID_INPUT', '活动编号无效。');
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const activity = await getActivity(id, signal);
+    signal.throwIfAborted();
+    const board = activity.checkInEnabled ? await readBoard(id, signal) : null;
+    signal.throwIfAborted();
+    const roster = await getRawRoster(id, signal);
+    signal.throwIfAborted();
+    const view = combine(activity, board, roster);
+    if (view) return view;
+  }
+  throw new Error('活动、报名或到场记录已变化，请重新加载核对。');
 }
 function matches({ id, cmd, checkInEnabled }: ManagementDraft) {
   return (v: unknown): v is ManagementReceipt =>
