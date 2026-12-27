@@ -155,7 +155,16 @@ async function profile() {
       if (!button) throw new Error('找不到栏目按钮');
       button.click();
     });
-  return { node, click, close: () => act(async () => root.unmount()) };
+  const open = async (path: string, label: string) =>
+    act(async () => {
+      const link = node.querySelector<HTMLAnchorElement>(
+        'a[href="' + path + '"]',
+      );
+      if (!link || link.textContent !== label)
+        throw new Error('个人中心缺少真实入口 ' + label);
+      link.click();
+    });
+  return { node, click, open, close: () => act(async () => root.unmount()) };
 }
 
 test('个人中心真实请求失败可重试，未发布时不生成示例活动', async () => {
@@ -165,13 +174,14 @@ test('个人中心真实请求失败可重试，未发布时不生成示例活�
     .mockResolvedValueOnce(Response.json({ ok: true, data: [] }))
     .mockResolvedValueOnce(Response.json({ ok: true, data: [item] }));
   vi.stubGlobal('fetch', fetcher);
-  const { node, click, close } = await profile();
+  const { node, click, open, close } = await profile();
   try {
     await click('发起管理');
     expect(node.textContent).toContain('暂时无法读取');
     await click('重新加载');
     expect(node.textContent).toContain('你还没有发起活动');
-    await click('收藏');
+    await open('/?view=bookmarks', '我的收藏');
+    expect(node.querySelector('.hosted-activities')).toBeNull();
     await click('发起管理');
     expect(
       node.querySelector('.hosted-activities a')?.getAttribute('href'),
@@ -193,15 +203,19 @@ test('离开发起摘要后旧响应不能覆盖当前栏目', async () => {
   });
   const fetcher = vi.fn().mockReturnValueOnce(delayed);
   vi.stubGlobal('fetch', fetcher);
-  const { node, click, close } = await profile();
+  const { node, click, open, close } = await profile();
   try {
     await click('发起管理');
     expect(node.textContent).toContain('正在读取');
-    await click('消息');
+    await open('/schedule?view=inbox', '站内通知');
     expect(fetcher.mock.calls[0][1].signal.aborted).toBe(true);
     await act(async () => release(Response.json({ ok: true, data: [item] })));
     expect(node.textContent).not.toContain(item.title);
-    expect(node.textContent).toContain('消息暂未开放');
+    expect(
+      node.querySelector('a[href="/schedule?view=inbox"]')?.textContent,
+    ).toBe('站内通知');
+    expect(node.querySelector('.hosted-activities')).toBeNull();
+    expect(node.textContent).not.toContain('暂未开放');
   } finally {
     await close();
   }

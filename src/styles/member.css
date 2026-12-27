@@ -574,3 +574,71 @@
     padding-inline: 0.55rem;
   }
 }
+
+.member-links {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.7rem;
+}
+.member-links a,
+.personal-entries .host-toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 0.96rem;
+  min-height: 2.8rem;
+  font-weight: 630;
+}
+.member-links a {
+  padding: 0.77rem;
+  background: #f2f7f4;
+  color: #18453f;
+  border-radius: 0.76rem;
+}
+.member-links a:hover {
+  background: var(--color-blue-tint);
+}
+.member-links a svg {
+  color: var(--jade);
+}
+.member-links a svg:last-child {
+  margin-left: auto;
+}
+.personal-entries .host-toggle {
+  justify-self: start;
+  color: var(--color-blue);
+  border: 0;
+}
+.host-toggle[aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+.campus .profile-layout {
+  padding-top: 0.5rem;
+}
+@media (max-width: 40rem) {
+  .member-links {
+    grid-template-columns: 1fr;
+  }
+  .profile-layout .personal-entries,
+  .profile-layout .identity-panel,
+  .profile-layout .settings {
+    gap: 0.7rem;
+    padding: 1.1rem;
+  }
+  .profile-layout .identity-panel {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+  }
+  .identity-panel .identity-name {
+    grid-row: 2;
+  }
+  .identity-panel h1 {
+    grid-column: 1/-1;
+  }
+  .identity-panel p[role] {
+    grid-column: 1/-1;
+  }
+  .campus .profile-layout {
+    padding-bottom: 4rem;
+  }
+}

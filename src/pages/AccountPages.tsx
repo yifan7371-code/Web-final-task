@@ -1,3 +1,11 @@
+import {
+  CalendarDays,
+  Bell,
+  Bookmark,
+  PanelsTopLeft,
+  ChevronRight,
+  ChevronDown,
+} from 'lucide-react';
 import { useId, useRef, useState } from 'react';
 import { Link, Navigate, useLocation, useSearchParams } from 'react-router-dom';
 import {
@@ -240,35 +248,36 @@ export function AccessPage({ register = false }: { register?: boolean }) {
   );
 }
 
-const features = ['我的活动', '收藏', '消息', '到场足迹', '发起管理'];
+const links = [
+  ['/schedule', '我的一周日程', CalendarDays],
+  ['/schedule?view=inbox', '站内通知', Bell],
+  ['/?view=bookmarks', '我的收藏', Bookmark],
+  ['/organizer', '我发起的活动', PanelsTopLeft],
+] as const;
 function PersonalEntries() {
-  const [selected, setSelected] = useState(features[0]);
+  const [expanded, set] = useState(false);
   return (
     <section className="personal-entries" aria-labelledby="entry-title">
       <h2 id="entry-title">我的校园活动</h2>
-      <div className="entry-links">
-        {features.map((item) => (
-          <button
-            type="button"
-            key={item}
-            aria-pressed={selected === item}
-            onClick={() => setSelected(item)}
-          >
-            {item}
-          </button>
+      <nav aria-label="常用入口" className="member-links">
+        {links.map(([to, text, Icon]) => (
+          <Link key={to} to={to} onClick={() => set(false)}>
+            <Icon size={20} aria-hidden="true" />
+            {text}
+            <ChevronRight size={17} aria-hidden="true" />
+          </Link>
         ))}
-      </div>
-      {selected === '发起管理' ? (
-        <HostedActivities />
-      ) : selected === '收藏' ? (
-        <Link to="/?view=bookmarks">查看我的收藏</Link>
-      ) : selected === '我的活动' ? (
-        <Link to="/schedule">查看我的日程</Link>
-      ) : (
-        <p role="status">
-          {selected}暂未开放。<Link to="/">浏览活动大厅</Link>
-        </p>
-      )}
+      </nav>
+      <button
+        type="button"
+        aria-expanded={expanded}
+        className="host-toggle"
+        onClick={() => set(!expanded)}
+      >
+        发起管理
+        <ChevronDown aria-hidden="true" size={18} />
+      </button>
+      {expanded && <HostedActivities />}
     </section>
   );
 }
