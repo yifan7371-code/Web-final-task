@@ -9,7 +9,15 @@ import {
   X,
 } from 'lucide-react';
 import { CATEGORY_LABELS } from '@/components/activityPresentation';
-import { defaults, slots, venueOf, type Filters } from './filters';
+import {
+  defaults,
+  periods,
+  periodLabels,
+  slots,
+  venueOf,
+  type Filters,
+  type Period,
+} from './filters';
 import type { PublicActivity } from '@/types/publicActivity';
 import { useAccount } from '@/context/AccountContext';
 import { Link } from 'react-router-dom';
@@ -17,6 +25,8 @@ import { loginFor } from '@/components/campus/helpers';
 
 type Props = {
   filters: Filters;
+  period: Period;
+  choosePeriod: (next: Period) => void;
   change: (patch: Partial<Filters>) => void;
   items: PublicActivity[];
   bookmarks: boolean;
@@ -25,11 +35,32 @@ type Props = {
 };
 const categories = Object.keys(CATEGORY_LABELS) as PublicActivity['category'][];
 
-function ExtraFilters({ filters: f, change, items }: Props) {
+function ExtraFilters({
+  filters: f,
+  change,
+  items,
+  period,
+  choosePeriod,
+}: Props) {
   const { account } = useAccount();
   const locations = [...new Set(items.map((a) => venueOf(a.location)))];
   return (
     <div id="extra-filters" className="extra-filters c-panel">
+      <div className="hall-period">
+        <span id="hall-period-title">活动时间</span>
+        <div role="group" aria-labelledby="hall-period-title">
+          {periods.map((key) => (
+            <button
+              key={key}
+              type="button"
+              aria-pressed={period === key}
+              onClick={() => choosePeriod(key)}
+            >
+              {periodLabels[key]}
+            </button>
+          ))}
+        </div>
+      </div>
       <label className="field">
         活动日期
         <input
@@ -53,6 +84,7 @@ function ExtraFilters({ filters: f, change, items }: Props) {
       <label className="field">
         名额状态
         <select
+          disabled={period === 'past'}
           value={f.capacity}
           onChange={(e) =>
             change({ capacity: e.target.value as Filters['capacity'] })
@@ -117,8 +149,10 @@ function FilterChoices({ filters: f, change }: Props) {
   );
 }
 
-function ActiveFilters({ filters: f, change }: Props) {
+function ActiveFilters({ filters: f, change, period, bookmarks }: Props) {
+  const defaultPeriod = bookmarks ? defaults.bookmarkPeriod : defaults.period;
   const active = [
+    period !== defaultPeriod && periodLabels[period],
     f.category && CATEGORY_LABELS[f.category],
     f.keyword.trim() && '搜索“' + f.keyword.trim() + '”',
     f.date,

@@ -18,7 +18,16 @@ export const slots = [
   '已满',
 ] as const;
 type Capacity = (typeof slots)[number];
+export const periods = ['current', 'past', 'all'] as const;
+export type Period = (typeof periods)[number];
+export const periodLabels: Record<Period, string> = {
+  current: '即将开始和进行中',
+  past: '已结束',
+  all: '全部活动',
+};
 export type Filters = {
+  period: Period;
+  bookmarkPeriod: Period;
   keyword: string;
   date: string;
   category: PublicActivity['category'] | '';
@@ -28,6 +37,8 @@ export type Filters = {
   map: boolean;
 };
 export const defaults: Filters = {
+  period: 'current',
+  bookmarkPeriod: 'all',
   keyword: '',
   date: '',
   category: '',
@@ -36,6 +47,10 @@ export const defaults: Filters = {
   showConflict: false,
   map: false,
 };
+
+function readPeriod(value: unknown, fallback: Period) {
+  return periods.find((p) => p === value) ?? fallback;
+}
 
 export function loadFilters(id: string): Filters {
   try {
@@ -48,6 +63,8 @@ export function loadFilters(id: string): Filters {
     )
       return defaults;
     return {
+      period: readPeriod(v.period, defaults.period),
+      bookmarkPeriod: readPeriod(v.bookmarkPeriod, defaults.bookmarkPeriod),
       keyword: v.keyword.slice(0, 100),
       date: /^\d{4}-\d\d-\d\d$/.test(v.date) ? v.date : '',
       category: isActivityCategory(v.category) ? v.category : '',
@@ -73,15 +90,25 @@ export function venueOf(location: string) {
   return venues.find((v) => location.includes(v.name))?.name ?? location;
 }
 
-// 大厅、场馆选项和地图共用这一份列表。收藏保留已结束的活动，方便回看。
+// 大厅、场馆选项和地图共用同一时间范围。收藏默认可回看历史。
 export function hallItems(
   rows: PublicActivity[],
   now: number,
   saved?: string[],
+  period: Period = saved ? defaults.bookmarkPeriod : defaults.period,
 ) {
-  return rows
-    .filter((a) => (saved ? saved.includes(a.id) : a.endTime > now))
-    .sort((a, b) => a.startTime - b.startTime);
+  const favorites = saved && new Set(saved);
+  const current: PublicActivity[] = [];
+  const past: PublicActivity[] = [];
+  for (const a of rows) {
+    if (favorites && !favorites.has(a.id)) continue;
+    if (a.endTime <= now) {
+      if (period !== 'current') past.push(a);
+    } else if (period !== 'past') current.push(a);
+  }
+  current.sort((a, b) => a.startTime - b.startTime);
+  past.sort((a, b) => b.endTime - a.endTime);
+  return current.concat(past);
 }
 
 export function recommendations(results: PublicActivity[], now: number) {
@@ -91,10 +118,10 @@ export function recommendations(results: PublicActivity[], now: number) {
     .slice(0, 3);
 }
 
-function matchesCapacity(a: PublicActivity, mode: Capacity) {
+function matchesCapacity(a: PublicActivity, mode: Capacity, now: number) {
   if (mode === '全部名额') return true;
   const { choice, status } = a.participation;
-  if (a.status === 'cancelled') return false;
+  if (a.status === 'cancelled' || a.endTime <= now) return false;
   if (mode === '有余位') return a.remaining > 0;
   if (choice === 'STARTED') return false;
   switch (mode) {
@@ -106,7 +133,7 @@ function matchesCapacity(a: PublicActivity, mode: Capacity) {
       return a.remaining === 0;
   }
 }
-function matchesSearch(a: PublicActivity, filters: Filters) {
+function matchesSearch(a: PublicActivity, filters: Filters, now: number) {
   const q = filters.keyword.trim().toLowerCase();
   if (
     q &&
@@ -118,10 +145,14 @@ function matchesSearch(a: PublicActivity, filters: Filters) {
   if (filters.category && a.category !== filters.category) return false;
   if (filters.date && fieldTime(a.startTime).slice(0, 10) !== filters.date)
     return false;
-  return matchesCapacity(a, filters.capacity);
+  return matchesCapacity(a, filters.capacity, now);
 }
-export function selectActivities(items: PublicActivity[], filters: Filters) {
-  const matches = items.filter((a) => matchesSearch(a, filters));
+export function selectActivities(
+  items: PublicActivity[],
+  filters: Filters,
+  now: number,
+) {
+  const matches = items.filter((a) => matchesSearch(a, filters, now));
   const eligible = matches.filter(
     (a) => filters.showConflict || a.participation.choice !== 'TIME_CONFLICT',
   );

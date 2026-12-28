@@ -50,7 +50,7 @@ afterEach(() => {
   vi.restoreAllMocks();
   sessionStorage.clear();
 });
-test('大厅和地图只保留未结束场次，推荐只取最近即将开场的三场，收藏保留历史', () => {
+test('大厅和地图按结束时间分组，往期按结束时间倒序，不参与推荐', () => {
   const now = Date.parse('2026-12-29T18:30:00+08:00');
   const event = (id: string, minutes: number) =>
     activity('LOGIN_REQUIRED', {
@@ -70,7 +70,7 @@ test('大厅和地图只保留未结束场次，推荐只取最近即将开场�
     event('second', 20),
   ];
   const items = hallItems(rows, now);
-  const { eligible, results } = selectActivities(items, defaults);
+  const { eligible, results } = selectActivities(items, defaults, now);
   expect(eligible.map((a) => a.id)).toEqual([
     'ongoing',
     'cancelled',
@@ -92,6 +92,21 @@ test('大厅和地图只保留未结束场次，推荐只取最近即将开场�
     'yesterday',
   ]);
   expect(hallItems(rows, now + 200 * 60_000)).toEqual([]);
+  const past = hallItems(rows, now, undefined, 'past');
+  expect(past.map((a) => a.id)).toEqual(['ending', 'yesterday']);
+  expect(recommendations(past, now)).toEqual([]);
+  const everything = hallItems(rows, now, undefined, 'all');
+  expect(everything).toEqual([...items, ...past]);
+  expect(recommendations(everything, now)).toEqual(recommendations(items, now));
+  expect(hallItems(rows, now, ['yesterday', 'first'], 'current')).toEqual([
+    rows[6],
+  ]);
+  expect(hallItems(rows, now, ['yesterday', 'first'], 'past')).toEqual([
+    rows[1],
+  ]);
+  expect(
+    selectActivities(past, { ...defaults, capacity: '有余位' }, now).results,
+  ).toEqual([]);
 });
 test('有余位仍可能已报名或撞期，我可报名只接受服务端明确许可', () => {
   const rows = [
@@ -103,11 +118,15 @@ test('有余位仍可能已报名或撞期，我可报名只接受服务端明�
     activity('WAITLIST', { remaining: 0 }),
   ];
   const ids = (capacity: typeof defaults.capacity) =>
-    selectActivities(rows, {
-      ...defaults,
-      capacity,
-      showConflict: true,
-    }).results.map((a) => a.id);
+    selectActivities(
+      rows,
+      {
+        ...defaults,
+        capacity,
+        showConflict: true,
+      },
+      rows[0].startTime - 1000,
+    ).results.map((a) => a.id);
   expect(ids('有余位')).toEqual([
     'ENROLL',
     'WITHDRAW',
@@ -116,7 +135,9 @@ test('有余位仍可能已报名或撞期，我可报名只接受服务端明�
   ]);
   expect(ids('我可报名')).toEqual(['ENROLL']);
   expect(ids('可候补')).toEqual(['WAITLIST']);
-  expect(selectActivities(rows, defaults).hidden).toBe(1);
+  expect(
+    selectActivities(rows, defaults, rows[0].startTime - 1000).hidden,
+  ).toBe(1);
 });
 test('东八区日期、场馆和关键词组合，未收录地址仍可选择', () => {
   const f = {
@@ -125,17 +146,36 @@ test('东八区日期、场馆和关键词组合，未收录地址仍可选择',
     venue: '东区篮球场',
     keyword: ' 篮球 ',
   };
-  expect(selectActivities([activity('ENROLL')], f).results).toHaveLength(1);
+  const row = activity('ENROLL');
+  expect(selectActivities([row], f, row.startTime - 1000).results).toHaveLength(
+    1,
+  );
   expect(
-    selectActivities([activity('ENROLL')], { ...f, date: '2027-03-05' })
+    selectActivities([row], { ...f, date: '2027-03-05' }, row.startTime - 1000)
       .results,
   ).toEqual([]);
   expect(venueOf('湖畔见面点')).toBe('湖畔见面点');
 });
 test('返回大厅恢复本账号条件，其他账号隔离，存储故障回退到内存', () => {
-  const saved = { ...defaults, keyword: '篮球', showConflict: true, map: true };
+  const saved = {
+    ...defaults,
+    keyword: '篮球',
+    showConflict: true,
+    map: true,
+    period: 'past' as const,
+  };
   expect(saveFilters('A', saved)).toBe(true);
   expect(loadFilters('B')).toEqual(defaults);
+  sessionStorage.setItem(
+    'discovery:B',
+    JSON.stringify({
+      ...defaults,
+      period: 'old',
+      bookmarkPeriod: undefined,
+      keyword: '场馆',
+    }),
+  );
+  expect(loadFilters('B')).toEqual({ ...defaults, keyword: '场馆' });
   expect(loadFilters('A')).toEqual(saved);
   sessionStorage.setItem('discovery:B', 'bad-json');
   expect(loadFilters('B')).toEqual(defaults);

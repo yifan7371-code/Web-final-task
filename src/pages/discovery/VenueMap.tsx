@@ -22,11 +22,13 @@ function ground(items: PublicActivity[], now: number) {
 export function VenueMap({
   items,
   now,
+  past,
   selected,
   choose,
 }: {
   items: PublicActivity[];
   now: number;
+  past: boolean;
   selected: string;
   choose: (name: string) => void;
 }) {
@@ -113,7 +115,8 @@ export function VenueMap({
               >
                 <span>{name}</span>
                 <small>
-                  {info?.count ?? 0} 场 · 余 {info?.free ?? 0} 位
+                  {info?.count ?? 0} 场
+                  {!past && ' · 余 ' + (info?.free ?? 0) + ' 位'}
                 </small>
               </button>
             );

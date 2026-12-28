@@ -27,6 +27,7 @@ import {
   saveFilters,
   selectActivities,
   type Filters,
+  type Period,
 } from './filters';
 import { useBookmarks } from './bookmarks';
 import { HallFilters } from './HallFilters';
@@ -106,6 +107,11 @@ function FeaturePicker({
   );
 }
 
+// 推荐区只做额外展示。用不同的可访问名称区分它和列表中同一场活动。
+function cardPrefix(feature?: Feature) {
+  return feature ? '推荐活动，' : '';
+}
+
 function EventActions({
   activity: a,
   bookmarks,
@@ -116,6 +122,7 @@ function EventActions({
   const { account } = useAccount();
   const path = detailPath(a.id);
   const saved = bookmarks.ids.includes(a.id);
+  const prefix = cardPrefix(feature);
   const canJoin = ['ENROLL', 'WAITLIST', 'WITHDRAW'].includes(
     a.participation.choice,
   );
@@ -124,7 +131,7 @@ function EventActions({
       <Link
         className={feature ? 'c-btn solid' : 'c-btn'}
         to={path}
-        aria-label={'查看详情：' + a.title}
+        aria-label={prefix + '查看详情：' + a.title}
       >
         查看详情
       </Link>
@@ -134,7 +141,9 @@ function EventActions({
           title={bookmarks.error || undefined}
           disabled={bookmarks.disabled}
           onClick={() => bookmarks.toggle(a.id)}
-          aria-label={(saved ? '取消收藏' : '收藏') + '《' + a.title + '》'}
+          aria-label={
+            prefix + (saved ? '取消收藏' : '收藏') + '《' + a.title + '》'
+          }
           aria-pressed={saved}
         >
           <Bookmark size={18} fill={saved ? 'currentColor' : 'none'} />
@@ -162,14 +171,16 @@ function EventCard({
 }: ItemProps & { feature?: Feature; now: number }) {
   const path = detailPath(a.id);
   const start = fieldTime(a.startTime);
+  const Card = feature ? 'section' : 'article';
+  const label = cardPrefix(feature) + a.title;
   return (
-    <article
+    <Card
       className={
         feature
           ? 'event-card event-grid public-activity'
           : 'event-card event-row public-activity'
       }
-      aria-label={a.title}
+      aria-label={label}
     >
       <div className="event-info">
         <div className="event-heading">
@@ -178,22 +189,26 @@ function EventCard({
               {CATEGORY_LABELS[a.category]}
             </span>
             <strong>{capacityText(a, now)}</strong>
-            <span className="event-rule" data-check-in={a.checkInEnabled}>
-              {a.checkInEnabled ? '现场 6 位签到码' : '无需签到'}
-            </span>
+            {a.endTime > now && (
+              <span className="event-rule" data-check-in={a.checkInEnabled}>
+                {a.checkInEnabled ? '现场 6 位签到码' : '无需签到'}
+              </span>
+            )}
             <Status a={a} />
             {a.participation.status && (
               <Link
                 className="event-week"
                 to={scheduleLink(a.id)}
-                aria-label={'查看日程：' + a.title}
+                aria-label={cardPrefix(feature) + '查看日程：' + a.title}
               >
                 查看日程
               </Link>
             )}
           </div>
           <h2>
-            <Link to={path}>{a.title}</Link>
+            <Link to={path} aria-label={label}>
+              {a.title}
+            </Link>
           </h2>
           {feature && <div className="event-description">{a.description}</div>}
         </div>
@@ -241,7 +256,7 @@ function EventCard({
           }}
         />
       </div>
-    </article>
+    </Card>
   );
 }
 
@@ -252,6 +267,8 @@ function useHallState(identity: string) {
   const [persisted, setPersisted] = useState(true);
   const view = params.get('view');
   const bookmarks = view === 'bookmarks';
+  const periodKey = bookmarks ? 'bookmarkPeriod' : 'period';
+  const period = filters[periodKey];
 
   // 只在地址变化时应用明确的视图。切回列表时，旧地址可能比本地状态晚一帧更新。
   useEffect(() => {
@@ -272,8 +289,17 @@ function useHallState(identity: string) {
     if (patch.map !== undefined && !bookmarks)
       setParams(next.map ? { view: 'map' } : {}, { replace: true });
   }
+  function choosePeriod(next: Period) {
+    change({
+      [periodKey]: next,
+      ...(next === 'past' ? { capacity: defaults.capacity } : {}),
+    });
+  }
   return {
-    filters,
+    filters:
+      period === 'past' ? { ...filters, capacity: defaults.capacity } : filters,
+    period,
+    choosePeriod,
     change,
     persisted,
     bookmarks,
@@ -332,8 +358,9 @@ function HallResults({
     rows,
     now,
     hall.bookmarks ? bookmarks.ids : undefined,
+    hall.period,
   );
-  const { eligible, results, hidden } = selectActivities(items, filters);
+  const { eligible, results, hidden } = selectActivities(items, filters, now);
   const { map } = filters;
   const [selected, select] = useState('');
   const choices = recommendations(results, now);
@@ -352,6 +379,17 @@ function HallResults({
   return (
     <section className={featured ? 'discovery has-feature' : 'discovery'}>
       <h1 className="hall-heading">{hallTitle(hall.bookmarks, map)}</h1>
+      {featured && (
+        <EventCard
+          key={featured.id}
+          now={now}
+          activity={featured}
+          rows={rows}
+          bookmarks={bookmarks}
+          refresh={reload}
+          feature={{ choices, choose }}
+        />
+      )}
       <div className="hall-tools">
         <HallFilters {...hall} items={items} reload={reload} />
         <HallNotices hall={hall} bookmarks={bookmarks} hidden={hidden} />
@@ -360,6 +398,7 @@ function HallResults({
         {map && (
           <VenueMap
             now={now}
+            past={hall.period === 'past'}
             selected={filters.venue}
             items={eligible}
             choose={(venue) => change({ venue })}
@@ -377,11 +416,6 @@ function HallResults({
                   key={a.id}
                   now={now}
                   activity={a}
-                  feature={
-                    featured && a.id === featured.id
-                      ? { choices, choose }
-                      : undefined
-                  }
                   rows={rows}
                   bookmarks={bookmarks}
                   refresh={reload}
@@ -393,6 +427,8 @@ function HallResults({
               <EmptyResults
                 onlySaved={hall.bookmarks}
                 empty={!items.length}
+                period={hall.period}
+                choosePeriod={hall.choosePeriod}
                 loading={bookmarks.loading}
                 error={bookmarks.error}
                 reset={() => change(defaults)}
@@ -408,19 +444,33 @@ function HallResults({
 function EmptyResults({
   onlySaved,
   empty,
+  period,
+  choosePeriod,
   loading,
   error,
   reset,
 }: {
   onlySaved: boolean;
   empty: boolean;
+  period: Period;
+  choosePeriod: (next: Period) => void;
   loading: boolean;
   error: string;
   reset: () => void;
 }) {
   if (onlySaved && (loading || error))
     return <p>{loading ? '正在读取收藏…' : '未能读取收藏，请重试。'}</p>;
-  if (!onlySaved && empty) return <p>暂无进行中或即将开始的活动。</p>;
+  if (!onlySaved && empty)
+    return period === 'past' ? (
+      <p>暂无已结束的活动。</p>
+    ) : (
+      <>
+        <p>暂无进行中或即将开始的活动。</p>
+        <button className="c-btn" onClick={() => choosePeriod('past')}>
+          查看已结束活动
+        </button>
+      </>
+    );
   return (
     <>
       <p>{onlySaved ? '这里还没有符合条件的收藏。' : '没有符合条件的活动。'}</p>
