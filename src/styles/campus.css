@@ -1,3 +1,6 @@
+html:has(.campus) {
+  scrollbar-gutter: stable;
+}
 .campus {
   --color-bg: #fff;
   --pine: #1b483c;
@@ -138,6 +141,14 @@
 }
 .campus-tools:empty {
   min-width: 7rem;
+}
+/* 发起管理页不重复展示发布按钮，保留它的位置，避免铃铛跟着移动。 */
+.campus-tools:has(.campus-bell) {
+  display: grid;
+  grid-template-columns: 2rem 7.5rem 2.15rem;
+}
+.campus-tools .campus-avatar {
+  grid-column: 3;
 }
 .campus .field {
   font-size: 0.91rem;
@@ -405,9 +416,23 @@ body:has(.c-dialog[open]) {
 .campus-nav .active {
   font-weight: 700;
 }
-@media (min-width: 54.01rem) {
+@media (width > 54rem) {
+  .campus-bar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  }
+  .campus-logo {
+    justify-self: start;
+  }
   .campus-nav a {
     align-self: stretch;
+    justify-content: center;
+    min-width: 4em;
+  }
+  .campus-nav .member-badge {
+    position: absolute;
+    top: 0.38rem;
+    right: -0.8rem;
   }
   .campus-nav a svg {
     display: none;
@@ -426,6 +451,9 @@ body:has(.c-dialog[open]) {
   }
 }
 @media (max-width: 54rem) {
+  .campus-tools:has(.campus-bell) {
+    grid-template-columns: 2rem 6.5rem;
+  }
   .campus .campus-avatar {
     display: none;
   }
