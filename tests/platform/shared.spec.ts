@@ -79,12 +79,18 @@ async function inspect(page: Page, size: string) {
       res.url().endsWith('/api' + path),
     );
     await page.getByRole('link', { name: title, exact: true }).click();
-    expect((await response).status()).toBe(200);
+    const detail = await response;
+    expect(detail.status()).toBe(200);
+    const id = path.split('/').pop()!;
+    expect((await detail.json()).data).toMatchObject({ id, rev: 1 });
     await expect(page.getByRole('heading', { name: title })).toBeVisible();
     await page.reload();
     await expect(page.getByRole('heading', { name: title })).toBeVisible();
     await expect(page.getByRole('button', { name: '报名' })).toBeDisabled();
-    await expect(page.locator('main')).toContainText('版本 1');
+    await expect(page.locator('article')).not.toContainText(id);
+    await expect(page.locator('article')).not.toContainText(
+      /活动编号|版本\s*\d/,
+    );
     readings.push(await page.locator('article').innerText());
     await page.screenshot({
       path: evidence + size + '/' + path.split('/').pop() + '.png',

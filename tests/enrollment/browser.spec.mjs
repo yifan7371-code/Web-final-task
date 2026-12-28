@@ -101,13 +101,17 @@ async function exercise(a, b, id, db, script) {
   check(left);
   await b.reload();
   await b.getByText('本人已报名', { exact: true }).waitFor();
+  const refreshed = a.waitForResponse(local + '/api/activities/' + id);
   await a.reload();
+  const { data } = await (await refreshed).json();
+  check(data.id === id && data.rev === 4);
   await a.locator('article').waitFor();
   const text = await a.locator('article').innerText();
   check(
     text.includes('报名 1/1') &&
       !text.includes('本人') &&
-      text.includes('版本 4'),
+      !text.includes(id) &&
+      !/活动编号|版本\s*\d/.test(text),
   );
   console.log(
     '已提交后断网，原号待确认、核对及重试，409 重读后主动候补，跨端退出转正。',

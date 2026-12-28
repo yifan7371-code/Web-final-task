@@ -66,10 +66,6 @@
   color: var(--color-blue);
 }
 
-.public-reference {
-  font-size: 0.875rem;
-}
-
 .public-participation {
   display: grid;
   gap: 0.75rem;

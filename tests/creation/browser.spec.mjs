@@ -61,8 +61,8 @@ async function view(page, form, id) {
     const detail = await page.locator('article').innerText();
     check(
       detail.includes(form.location) &&
-        detail.includes(id) &&
-        detail.includes('版本 1') &&
+        !detail.includes(id) &&
+        !/活动编号|版本\s*\d/.test(detail) &&
         detail.includes(form.checkInEnabled ? '现场 6 位签到码' : '无需签到') &&
         detail.includes('0/' + form.capacity),
     );

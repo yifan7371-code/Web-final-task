@@ -31,9 +31,6 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
-.public-detail .public-reference {
-  color: var(--color-muted);
-}
 .participant-checkin,
 .detail-conflict {
   width: 100%;
@@ -241,9 +238,6 @@
   white-space: pre-wrap;
   color: var(--color-text);
   line-height: 1.85;
-}
-.detail-copy .public-reference {
-  font-size: 0.82rem;
 }
 .public-detail .participant-checkin {
   padding: 1.2rem 1.5rem;

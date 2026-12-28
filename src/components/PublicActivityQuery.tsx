@@ -157,9 +157,6 @@ function ActivitySummary({
         <section className="detail-copy">
           <h2>活动说明</h2>
           <p>{a.description}</p>
-          <p className="public-reference">
-            活动编号 {a.id} · 版本 {a.rev}
-          </p>
         </section>
         <DetailStatus activity={a} />
       </div>
