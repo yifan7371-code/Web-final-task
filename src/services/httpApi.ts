@@ -109,8 +109,17 @@ export async function requestJson<T>(
   }
 }
 
-export function getActivities(signal: AbortSignal) {
-  return requestJson('/api/activities', isActivityList, { signal });
+export function getActivities(
+  signal: AbortSignal,
+  onHeaders?: (headers: Headers) => void,
+) {
+  return requestJson(
+    '/api/activities',
+    isActivityList,
+    { signal },
+    undefined,
+    onHeaders,
+  );
 }
 
 export function getActivity(id: string, signal: AbortSignal) {

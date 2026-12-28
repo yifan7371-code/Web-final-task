@@ -73,6 +73,24 @@ export function venueOf(location: string) {
   return venues.find((v) => location.includes(v.name))?.name ?? location;
 }
 
+// 大厅、场馆选项和地图共用这一份列表。收藏保留已结束的活动，方便回看。
+export function hallItems(
+  rows: PublicActivity[],
+  now: number,
+  saved?: string[],
+) {
+  return rows
+    .filter((a) => (saved ? saved.includes(a.id) : a.endTime > now))
+    .sort((a, b) => a.startTime - b.startTime);
+}
+
+export function recommendations(results: PublicActivity[], now: number) {
+  // 访客的报名状态始终是 LOGIN_REQUIRED，必须直接比较开场时间。
+  return results
+    .filter((a) => a.status === 'open' && a.startTime > now)
+    .slice(0, 3);
+}
+
 function matchesCapacity(a: PublicActivity, mode: Capacity) {
   if (mode === '全部名额') return true;
   const { choice, status } = a.participation;
@@ -117,8 +135,10 @@ export function selectActivities(items: PublicActivity[], filters: Filters) {
   };
 }
 
-export function capacityText(a: PublicActivity) {
+export function capacityText(a: PublicActivity, now: number) {
   if (a.status === 'cancelled') return '报名已停止';
-  if (a.participation.choice === 'STARTED') return '报名已截止';
+  if (a.endTime <= now) return '活动已结束';
+  if (a.startTime <= now || a.participation.choice === 'STARTED')
+    return '报名已截止';
   return '余位 ' + a.remaining;
 }

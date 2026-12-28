@@ -16,12 +16,14 @@ import { QueryNotice } from '@/components/RequestControls';
 import { scheduleLink } from '@/domain/participantWeek';
 import { timeRangesOverlap } from '@/domain/conflict';
 import { useAccount } from '@/context/AccountContext';
-import { getActivities } from '@/services/httpApi';
+import { readHall, useHallTime } from './hallTime';
 import type { PublicActivity } from '@/types/publicActivity';
 import {
   capacityText,
   defaults,
+  hallItems,
   loadFilters,
+  recommendations,
   saveFilters,
   selectActivities,
   type Filters,
@@ -109,7 +111,8 @@ function EventActions({
   bookmarks,
   refresh,
   feature,
-}: Omit<ItemProps, 'rows'> & { feature?: Feature }) {
+  now,
+}: Omit<ItemProps, 'rows'> & { feature?: Feature; now: number }) {
   const { account } = useAccount();
   const path = detailPath(a.id);
   const saved = bookmarks.ids.includes(a.id);
@@ -138,7 +141,7 @@ function EventActions({
         </button>
       )}
 
-      {account && canJoin && (
+      {account && canJoin && now < a.startTime && (
         <ActivityParticipation
           activity={a}
           onActivity={refresh}
@@ -155,7 +158,8 @@ function EventCard({
   refresh,
   rows,
   feature,
-}: ItemProps & { feature?: Feature }) {
+  now,
+}: ItemProps & { feature?: Feature; now: number }) {
   const path = detailPath(a.id);
   const start = fieldTime(a.startTime);
   return (
@@ -173,7 +177,7 @@ function EventCard({
             <span className="event-category">
               {CATEGORY_LABELS[a.category]}
             </span>
-            <strong>{capacityText(a)}</strong>
+            <strong>{capacityText(a, now)}</strong>
             <span className="event-rule" data-check-in={a.checkInEnabled}>
               {a.checkInEnabled ? '现场 6 位签到码' : '无需签到'}
             </span>
@@ -213,6 +217,7 @@ function EventCard({
         </div>
         <Conflicts activity={a} rows={rows} />
         <EventActions
+          now={now}
           activity={a}
           bookmarks={bookmarks}
           refresh={refresh}
@@ -278,12 +283,12 @@ function useHallState(identity: string) {
 
 function Browse({ identity }: { identity: string }) {
   const hall = useHallState(identity);
-  const feed = useQuery(getActivities);
+  const feed = useQuery(readHall);
   const bookmarks = useBookmarks();
   if (feed.error)
     return <QueryNotice failed message={feed.error} retry={feed.reload} />;
   if (!feed.data) return <QueryNotice message="正在读取活动…" />;
-  if (!feed.data.length)
+  if (!feed.data.rows.length)
     return (
       <QueryNotice
         message="暂无公开活动，稍后可重新加载。"
@@ -293,7 +298,8 @@ function Browse({ identity }: { identity: string }) {
   return (
     <HallResults
       hall={hall}
-      rows={feed.data}
+      rows={feed.data.rows}
+      offset={feed.data.offset}
       reload={feed.reload}
       loading={feed.loading}
       bookmarks={bookmarks}
@@ -308,24 +314,29 @@ function hallTitle(bookmarks: boolean, map: boolean) {
 function HallResults({
   hall,
   rows,
+  offset,
   reload,
   loading,
   bookmarks,
 }: {
   hall: ReturnType<typeof useHallState>;
   rows: PublicActivity[];
+  offset: number;
   reload: () => void;
   loading: boolean;
   bookmarks: ItemProps['bookmarks'];
 }) {
   const { change, filters } = hall;
-  const items = hall.bookmarks
-    ? rows.filter((a) => bookmarks.ids.includes(a.id))
-    : rows;
+  const now = useHallTime(rows, offset);
+  const items = hallItems(
+    rows,
+    now,
+    hall.bookmarks ? bookmarks.ids : undefined,
+  );
   const { eligible, results, hidden } = selectActivities(items, filters);
   const { map } = filters;
   const [selected, select] = useState('');
-  const choices = results.slice(0, 3);
+  const choices = recommendations(results, now);
   const lead = choices.find((item) => item.id === selected) ?? choices[0];
   function choose(id: string) {
     select(id);
@@ -348,6 +359,7 @@ function HallResults({
       <div className={map ? 'map-layout' : 'hall-list'}>
         {map && (
           <VenueMap
+            now={now}
             selected={filters.venue}
             items={eligible}
             choose={(venue) => change({ venue })}
@@ -363,6 +375,7 @@ function HallResults({
               {results.map((a) => (
                 <EventCard
                   key={a.id}
+                  now={now}
                   activity={a}
                   feature={
                     featured && a.id === featured.id
@@ -379,6 +392,7 @@ function HallResults({
             <div className="c-panel c-stack empty-box">
               <EmptyResults
                 onlySaved={hall.bookmarks}
+                empty={!items.length}
                 loading={bookmarks.loading}
                 error={bookmarks.error}
                 reset={() => change(defaults)}
@@ -393,17 +407,20 @@ function HallResults({
 
 function EmptyResults({
   onlySaved,
+  empty,
   loading,
   error,
   reset,
 }: {
   onlySaved: boolean;
+  empty: boolean;
   loading: boolean;
   error: string;
   reset: () => void;
 }) {
   if (onlySaved && (loading || error))
     return <p>{loading ? '正在读取收藏…' : '未能读取收藏，请重试。'}</p>;
+  if (!onlySaved && empty) return <p>暂无进行中或即将开始的活动。</p>;
   return (
     <>
       <p>{onlySaved ? '这里还没有符合条件的收藏。' : '没有符合条件的活动。'}</p>

@@ -2,13 +2,17 @@ import { MapPin } from 'lucide-react';
 import type { PublicActivity } from '@/types/publicActivity';
 import { venues, venueOf } from './filters';
 
-function ground(items: PublicActivity[]) {
+function ground(items: PublicActivity[], now: number) {
   const data = new Map<string, { count: number; free: number }>();
   for (const item of items) {
     const name = venueOf(item.location);
     const tally = data.get(name) ?? { count: 0, free: 0 };
     tally.count++;
-    if (item.status === 'open' && item.participation.choice !== 'STARTED')
+    if (
+      item.status === 'open' &&
+      item.startTime > now &&
+      item.participation.choice !== 'STARTED'
+    )
       tally.free += item.remaining;
     data.set(name, tally);
   }
@@ -17,14 +21,16 @@ function ground(items: PublicActivity[]) {
 
 export function VenueMap({
   items,
+  now,
   selected,
   choose,
 }: {
   items: PublicActivity[];
+  now: number;
   selected: string;
   choose: (name: string) => void;
 }) {
-  const data = ground(items);
+  const data = ground(items, now);
   const select = (name: string) => choose(selected === name ? '' : name);
   return (
     <aside className="c-panel venue-map" aria-label="场馆地图">

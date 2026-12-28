@@ -2,7 +2,9 @@
 import { test, expect, vi, afterEach } from 'vitest';
 import {
   defaults,
+  hallItems,
   loadFilters,
+  recommendations,
   saveFilters,
   selectActivities,
   venueOf,
@@ -47,6 +49,49 @@ function activity(
 afterEach(() => {
   vi.restoreAllMocks();
   sessionStorage.clear();
+});
+test('大厅和地图只保留未结束场次，推荐只取最近即将开场的三场，收藏保留历史', () => {
+  const now = Date.parse('2026-12-29T18:30:00+08:00');
+  const event = (id: string, minutes: number) =>
+    activity('LOGIN_REQUIRED', {
+      id,
+      eligibility: 'LOGIN_REQUIRED',
+      startTime: now + minutes * 60_000,
+      endTime: now + (minutes + 60) * 60_000,
+    });
+  const rows = [
+    event('later', 100),
+    event('yesterday', -1440),
+    event('ending', -60),
+    event('ongoing', 0),
+    { ...event('cancelled', 1), status: 'cancelled' as const },
+    event('third', 90),
+    event('first', 10),
+    event('second', 20),
+  ];
+  const items = hallItems(rows, now);
+  const { eligible, results } = selectActivities(items, defaults);
+  expect(eligible.map((a) => a.id)).toEqual([
+    'ongoing',
+    'cancelled',
+    'first',
+    'second',
+    'third',
+    'later',
+  ]);
+  expect(recommendations(results, now).map((a) => a.id)).toEqual([
+    'first',
+    'second',
+    'third',
+  ]);
+  expect(recommendations(results, now + 90 * 60_000).map((a) => a.id)).toEqual([
+    'later',
+  ]);
+  expect(recommendations(results, now + 100 * 60_000)).toEqual([]);
+  expect(hallItems(rows, now, ['yesterday']).map((a) => a.id)).toEqual([
+    'yesterday',
+  ]);
+  expect(hallItems(rows, now + 200 * 60_000)).toEqual([]);
 });
 test('有余位仍可能已报名或撞期，我可报名只接受服务端明确许可', () => {
   const rows = [
