@@ -68,7 +68,7 @@ function MemberTools({ nickname }: { nickname: string }) {
       >
         <Bell size={20} aria-hidden="true" />
       </Link>
-      {pathname !== '/organizer' && pathname !== '/organizer/new' && (
+      {pathname !== '/organizer/new' && (
         <Link className="c-btn solid" to="/organizer/new">
           <Plus size={17} aria-hidden="true" />
           发布活动

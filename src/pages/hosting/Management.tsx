@@ -1,12 +1,6 @@
 import { useCallback, useState, type ReactNode } from 'react';
 import { Link, useParams, useMatch } from 'react-router-dom';
-import {
-  ArrowLeft,
-  CalendarDays,
-  ChevronRight,
-  Plus,
-  RefreshCw,
-} from 'lucide-react';
+import { ArrowLeft, CalendarDays, ChevronRight, RefreshCw } from 'lucide-react';
 import { QueryNotice } from '@/components/RequestControls';
 import { ActivityCover } from '@/components/ActivityCover';
 import { categoryPhoto, useCampusCovers } from '@/components/campus/photos';
@@ -90,13 +84,7 @@ export function HostedList() {
   );
   return (
     <div className="c-stack hosted-page">
-      <div className="c-row">
-        <h1>发起管理</h1>
-        <Link className="c-btn solid" to="/organizer/new">
-          <Plus size={17} />
-          发布活动
-        </Link>
-      </div>
+      <h1>发起管理</h1>
       <div className="c-row">
         <div role="group" aria-label="场次状态" className="c-flow">
           {['全部', '未取消', '已取消'].map((name) => (

@@ -142,7 +142,7 @@ html:has(.campus) {
 .campus-tools:empty {
   min-width: 7rem;
 }
-/* 发起管理页不重复展示发布按钮，保留它的位置，避免铃铛跟着移动。 */
+/* 发布表单页隐藏发布入口时保留它的位置，避免铃铛跟着移动。 */
 .campus-tools:has(.campus-bell) {
   display: grid;
   grid-template-columns: 2rem 7.5rem 2.15rem;
