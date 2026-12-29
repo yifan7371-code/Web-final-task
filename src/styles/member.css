@@ -186,11 +186,12 @@
   margin: 2.25rem auto;
 }
 .week-event {
-  --accent: var(--pine);
-  background: #edf6f1;
+  --accent: #49575d;
+  --status-fill: #e1e6e8;
+  --status-line: #a8b4b9;
+  background: #f2f4f5;
   color: var(--color-text);
-  border: 1px solid #deede5;
-
+  border: 1px solid var(--status-line);
   border-radius: 0.75rem;
   padding: 0.78rem 0.66rem 0.35rem;
   scroll-margin-block: 5rem 7rem;
@@ -212,15 +213,20 @@
 .week-event.cancelled_by_activity .week-picture {
   filter: grayscale(100%);
 }
+.week-event.enrolled {
+  --accent: #085b3d;
+  --status-fill: #bcebcf;
+  --status-line: #38835e;
+  background: #e0f6e9;
+}
 .week-event.waitlisted {
-  --accent: #874200;
-  background: #fff7e6;
-  border: 1.5px dashed #b5681a;
+  --accent: #713b04;
+  --status-fill: #ffe1a0;
+  --status-line: #a86209;
+  background: #fff3d2;
+  border-style: dashed;
 }
 .week-event.cancelled_by_activity {
-  --accent: #49575d;
-  background: #f1f3f3;
-  border: 1px solid #d6dedf;
   color: #445458;
 }
 .week-event:focus,
@@ -257,6 +263,13 @@
 }
 .week-status {
   color: var(--accent);
+  background: var(--status-fill);
+  border: 1px solid var(--status-line);
+  border-radius: 0.48rem;
+  width: fit-content;
+  max-width: 100%;
+  padding: 0.12rem 0.45rem;
+  overflow-wrap: anywhere;
   margin-top: 0.82rem;
   font-size: 0.87rem;
   font-weight: 700;
@@ -385,6 +398,7 @@
   }
   .week-status {
     grid-area: 1/2;
+    place-self: center end;
   }
   .week-event h3 {
     margin: 0.1rem 0;
@@ -405,6 +419,7 @@
   .week-tools h2 {
     flex-basis: 100%;
     order: -1;
+    font-size: min(1.19rem, 5vw);
   }
   .week-tools,
   .week-options {
@@ -650,12 +665,16 @@
   transform: rotate(180deg);
 }
 @media (min-width: 72.01rem) {
+  .week-tools {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) max-content minmax(0, 1fr);
+  }
   .week-tools h2 {
     order: -1;
     margin: 0;
   }
-  .week-nav {
-    margin-right: auto;
+  .week-options {
+    justify-self: end;
   }
   .week-grid {
     border-inline: none;
