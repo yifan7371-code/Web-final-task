@@ -12,9 +12,11 @@
 
 本分支按 12 月 27 日精简稿整合柳一帆 A1～A3.4、徐楠 B1～B3 和[李本灏的大厅、收藏及发起管理](docs/libenhao/C1-C5.md)。本地可以带图发布、筛选、分享海报、报名候补、定位举办周、导出日历、管理名单、预览改期和取消。接口见[创建](docs/liuyifan/A3-1.md)、[封面](docs/liuyifan/A3-2.md)、[报名](docs/liuyifan/A3-3.md)和[管理](docs/liuyifan/A3-4.md)。
 
-签到改为发起人在 `/organizer/:id/checkin` 生成或刷新 6 位数字，正式报名者在详情页填写。发起人页可按报名编号手动点到、撤销并核对实到人数。公开海报只打开活动详情。已移除相机、个人二维码、相册及独立复盘。当前仓库的 0007 尚无收藏和签到扩展，相关用例使用样例响应。完整通知、取消历史、详情评论和参与者填码待团队联调。依次执行 `npm run test:participant`、`npm run test:campus` 可在临时库复验。
+签到改为发起人在 `/organizer/:id/checkin` 生成或刷新 6 位数字，正式报名者在详情页填写。发起人页可按报名编号手动点到、撤销并核对实到人数。公开海报只打开活动详情。已移除相机、个人二维码、相册及独立复盘。依次执行 `npm run test:participant`、`npm run test:campus` 可在临时库复验。
 
-使用 Node 22.19+ 或 24，安装依赖后依次运行 `npm run db:init` 和 `npm run dev:shared`，打开 [本地活动大厅](http://127.0.0.1:8788/)。已有数据时先执行 `npm run db:migrate`，原库增量升级至 0007。详见 [A2 账号交接](docs/liuyifan/A2.md) 与 [A1 公开查询交接](docs/liuyifan/A1.md)。
+在活动详情的评论区，本场发起人可以点击任一原评论旁的「回复」，发送 1～300 字的公开答复。同一条评论可有多条答复。所有访客都能看到下方带「发起人」标记的回复。发起人可以单独删除回复，作者或发起人删除原评论时，其下的回复也会一并删除。
+
+使用 Node 22.19+ 或 24，安装依赖后依次运行 `npm run db:init` 和 `npm run dev:shared`，打开 [本地活动大厅](http://127.0.0.1:8788/)。已有数据时先执行 `npm run db:migrate`，本地库增量升级至 0009。共享站与独立演示站发布前分别应用 [0009 评论回复迁移](migrations/0009_comment_replies.sql)，已有评论保留为顶层留言。详见 [A2 账号交接](docs/liuyifan/A2.md) 与 [A1 公开查询交接](docs/liuyifan/A1.md)。
 
 [A1 固定版本](https://9efd071c.campus-hub-yf7371-test.pages.dev) 已复验公开查询。交接方随后在 [A2 测试版](https://56a7eb8d.campus-hub-yf7371-test.pages.dev) 验证了注册登录和改密等功能。注册 CPU 210 ms，改密 500 ms，免费环境持续可用性和旧记录兼容性待 A5 验证。[活动创建](https://c9b3a830.campus-hub-yf7371-test.pages.dev)与[昵称修复](https://b719aaf3.campus-hub-yf7371-test.pages.dev)已由交接方复验。[封面返工版](https://db59d890.campus-hub-yf7371-test.pages.dev)已由交接方验证正常换图和两处异常图片。报名功能的公网验证、双真机及正式站仍待验收。
 

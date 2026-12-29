@@ -52,10 +52,10 @@ async function initialize(mf, key) {
   const db = await mf.getD1Database('DEMO_DB');
   const dir = join(root, 'migrations');
   const files = readdirSync(dir)
-    .filter((f) => /^000[1-8]_.*\.sql$/.test(f))
+    .filter((f) => /^000[1-9]_.*\.sql$/.test(f))
     .sort();
   if (
-    files.length !== 8 ||
+    files.length !== 9 ||
     files.some((f, i) => !f.startsWith('000' + (i + 1) + '_'))
   )
     throw new Error();

@@ -12,6 +12,8 @@ export interface ActivityComment {
   createdAt: number;
   isOrganizer: boolean;
   canDelete: boolean;
+  canReply?: boolean;
+  parentId?: string;
 }
 export function validComment(text: string) {
   const value = text.trim();
@@ -28,16 +30,35 @@ function validAuthor(row: Record<string, unknown>) {
     typeof row.canDelete === 'boolean'
   );
 }
+function validReplyFields(row: Record<string, unknown>) {
+  const size = Object.keys(row).length;
+  if (size === 7) return true;
+  if (size !== 8) return false;
+  if ('canReply' in row) return row.canReply === true && row.canDelete === true;
+  return (
+    row.isOrganizer === true &&
+    isActivityId(row.parentId) &&
+    row.parentId !== row.id
+  );
+}
 export function isComment(v: unknown, id: string): v is ActivityComment {
   return (
     isObject(v) &&
-    Object.keys(v).length === 7 &&
+    validReplyFields(v) &&
     v.activityId === id &&
     isActivityId(v.id) &&
     displayTime(v.createdAt) &&
     validAuthor(v) &&
     typeof v.content === 'string' &&
     validComment(v.content)
+  );
+}
+function validComments(items: ActivityComment[]) {
+  // 同一毫秒的评论可能按编号排序，先收齐原评论再核对回复。
+  const roots = new Set(items.filter((c) => !c.parentId).map((c) => c.id));
+  return (
+    new Set(items.map((c) => c.id)).size === items.length &&
+    items.every((c) => !c.parentId || roots.has(c.parentId))
   );
 }
 function reply(success = 200) {
@@ -72,22 +93,30 @@ export function listComments(id: string, signal: AbortSignal) {
   return requestJson(
     `${path(id)}/comments`,
     (v): v is ActivityComment[] =>
-      Array.isArray(v) &&
-      v.every((c) => isComment(c, id)) &&
-      new Set(v.map((c) => c.id)).size === v.length,
+      Array.isArray(v) && v.every((c) => isComment(c, id)) && validComments(v),
     { signal, redirect: 'error' },
     reply(),
   );
 }
-export function postComment(id: string, text: string, signal: AbortSignal) {
+export function postComment(
+  id: string,
+  text: string,
+  signal: AbortSignal,
+  parentId?: string,
+) {
   const content = text.trim();
   if (!validComment(content))
     throw new ApiError(400, 'INVALID_INPUT', '请输入 1～300 字的可见评论。');
+  if (parentId !== undefined && !isActivityId(parentId))
+    throw new ApiError(400, 'INVALID_INPUT', '原评论编号无效。');
   return requestJson(
     `${path(id)}/comments`,
     (v): v is ActivityComment =>
-      isComment(v, id) && v.content === content && v.canDelete,
-    write(signal, { content }),
+      isComment(v, id) &&
+      v.content === content &&
+      v.parentId === parentId &&
+      v.canDelete,
+    write(signal, { content, parentId }),
     reply(201),
   );
 }

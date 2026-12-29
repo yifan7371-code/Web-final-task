@@ -20,6 +20,7 @@ import { isLesson, type DemoState } from './state';
 const roles = new Map([
   ['bookmark', 'li'],
   ['comment', 'li'],
+  ['reply', 'host'],
   ['enroll', 'li'],
   ['race', 'xu'],
   ['release', 'li'],
@@ -34,13 +35,22 @@ const roles = new Map([
 ]);
 const courts = ['东区篮球场 1 号场', '东区篮球场 2 号场'];
 const question = '第一次参加投篮体验课，需要自己带篮球吗？';
+const answer = '不用自带，现场会准备篮球。穿运动鞋来就好。';
+const questionKey = (id: string) => 'guide:question:' + id;
+export const questionId = (id: string) =>
+  sessionStorage.getItem(questionKey(id));
 const revKey = (id: string) => 'guide:open-rev:' + id;
 export function openRevision(id: string) {
   const rev = Number(sessionStorage.getItem(revKey(id)));
   return Number.isSafeInteger(rev) && rev > 0 ? rev : null;
 }
 export function resetRehearsal(id: string) {
-  for (const key of [revKey(id), 'guide:xu:' + id, 'guide:arrival:' + id])
+  for (const key of [
+    revKey(id),
+    questionKey(id),
+    'guide:xu:' + id,
+    'guide:arrival:' + id,
+  ])
     sessionStorage.removeItem(key);
 }
 const json = (method: string, signal: AbortSignal): RequestInit => ({
@@ -341,8 +351,24 @@ export async function runAction(
       return;
     case 'comment': {
       const comments = await listComments(id, signal);
-      if (!comments.some((c) => c.content === question && c.canDelete))
-        await postComment(id, question, signal);
+      const row =
+        comments.find(
+          (c) => !c.parentId && c.content === question && c.canDelete,
+        ) ?? (await postComment(id, question, signal));
+      sessionStorage.setItem(questionKey(id), row.id);
+      return;
+    }
+    case 'reply': {
+      const comments = await listComments(id, signal);
+      const parent = comments.find((c) => c.id === questionId(id));
+      ensure(
+        parent?.canReply && parent.content === question,
+        '找不到提问，请从「评论与回复」重新演示。',
+      );
+      if (
+        !comments.some((c) => c.parentId === parent.id && c.content === answer)
+      )
+        await postComment(id, answer, signal, parent.id);
       return;
     }
     case 'read': {

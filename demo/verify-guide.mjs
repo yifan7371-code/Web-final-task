@@ -92,6 +92,7 @@ const texts = {
   我的收藏: '投篮体验课',
   报名冲突: '时间冲突',
   活动讨论: '第一次参加投篮体验课',
+  发起人回复: '现场会准备篮球',
   报名成功: '本人已报名',
   抢位冲突: '余位 0',
   加入候补: '本人候补第 1 位',
@@ -157,6 +158,20 @@ let checkedConflicts = 0;
 async function checkStep(title, from) {
   stage = title + ' (' + from + ')';
   await visibleText(main, texts[title] ?? '投篮体验课');
+  if (title === '发起人回复') {
+    const parent = main
+      .locator('.comment-thread')
+      .filter({ hasText: texts.活动讨论 });
+    await visibleText(parent.locator('.comment-replies'), texts.发起人回复);
+    assert.equal(
+      await parent
+        .locator('.comment-replies > li')
+        .filter({ hasText: texts.发起人回复 })
+        .count(),
+      1,
+    );
+    assert.equal((await state()).viewer, 'host');
+  }
   if (title === '抢位冲突') {
     assert.equal(conflicts.length, ++checkedConflicts);
     const activity = await get(detail);
@@ -244,7 +259,11 @@ async function walk(from, firstTitle) {
     seen.add(title);
     console.log(from, count, title);
     await checkStep(title, from);
-    if (from !== 'all' || index === total) break;
+    if (
+      (from !== 'all' && !(from === 'comment' && title === '活动讨论')) ||
+      index === total
+    )
+      break;
     previous = index;
     await ctl('next').click();
   }
@@ -291,6 +310,7 @@ try {
   await reset();
   await page.goto(origin);
   await walk('all', '注册与登录');
+  await walk('comment', '活动讨论');
   await walk('race', '抢位冲突');
   await walk('code', '发起签到');
   assert.equal((await get(detail)).status, 'open');

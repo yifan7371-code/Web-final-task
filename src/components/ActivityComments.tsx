@@ -1,6 +1,6 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { MessageSquare, Trash2 } from 'lucide-react';
+import { MessageSquare, Reply, Trash2 } from 'lucide-react';
 import { useAccount } from '@/context/AccountContext';
 import {
   listComments,
@@ -20,19 +20,88 @@ import {
 } from './campus/helpers';
 import { ActionButton, QueryNotice } from './RequestControls';
 
-function CommentRow({
+type Controls = {
+  busy: boolean;
+  writing: boolean;
+  send: (text: string, done: () => void, parentId?: string) => void;
+  remove: (item: ActivityComment) => void;
+};
+
+function Composer({
+  controls,
+  parent,
+  close,
+}: {
+  controls: Controls;
+  parent?: ActivityComment;
+  close?: () => void;
+}) {
+  const [draft, set] = useState('');
+  const valid = validComment(draft);
+  function sent() {
+    set('');
+    close?.();
+  }
+  return (
+    <form
+      className={parent ? 'comment-reply-form' : undefined}
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (valid) controls.send(draft, sent, parent?.id);
+      }}
+    >
+      <label>
+        {parent ? '回复 ' + parent.nickname : '发表评论'}
+        <textarea
+          autoFocus={!!parent}
+          rows={parent ? 2 : 3}
+          value={draft}
+          disabled={controls.writing}
+          placeholder={
+            parent ? '以活动发起人身份回复' : '讨论集合地点、活动安排或注意事项'
+          }
+          onChange={(e) => set(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Escape' && !e.nativeEvent.isComposing) close?.();
+          }}
+        />
+      </label>
+      <div className="section-heading">
+        <CommentCount draft={draft} />
+        <div className="control-group">
+          {close && (
+            <ActionButton disabled={controls.writing} onClick={close}>
+              取消回复
+            </ActionButton>
+          )}
+          <ActionButton
+            type="submit"
+            className="button-primary"
+            disabled={controls.busy || !valid}
+          >
+            {parent ? '发送回复' : '发表'}
+          </ActionButton>
+        </div>
+      </div>
+    </form>
+  );
+}
+
+function CommentContent({
   item,
-  busy,
-  remove,
+  controls,
+  children,
 }: {
   item: ActivityComment;
-  busy: boolean;
-  remove: () => void;
+  controls: Controls;
+  children?: ReactNode;
 }) {
   const [confirm, set] = useState(false);
   const { account } = useAccount();
+  const { busy, remove } = controls;
+  const label = item.parentId ? '回复' : '评论';
   return (
-    <li>
+    <>
       <div className="comment-meta">
         <strong>{item.nickname}</strong>
         {item.isOrganizer && <span className="status-label">发起人</span>}
@@ -40,20 +109,32 @@ function CommentRow({
           {stamp(item.createdAt)}
         </time>
         {account && item.canDelete && (
-          <button
-            className="comment-delete"
-            disabled={busy}
-            onClick={() => set(true)}
-          >
-            <Trash2 size={15} aria-hidden="true" />
-            删除评论
-          </button>
+          <div className="comment-actions">
+            {children}
+            <button
+              type="button"
+              className="comment-delete"
+              disabled={busy}
+              onClick={() => set(true)}
+            >
+              <Trash2 size={15} aria-hidden="true" />
+              删除{label}
+            </button>
+          </div>
         )}
       </div>
       <p>{item.content}</p>
       {confirm && (
-        <div role="group" aria-label="确认删除评论" className="control-group">
-          <span>确定删除这条评论？</span>
+        <div
+          role="group"
+          aria-label={'确认删除' + label}
+          className="control-group"
+        >
+          <span>
+            {item.parentId
+              ? '确定删除这条回复？'
+              : '确定删除这条评论及其下方的所有回复？'}
+          </span>
           <ActionButton disabled={busy} onClick={() => set(false)}>
             保留
           </ActionButton>
@@ -61,12 +142,65 @@ function CommentRow({
             disabled={busy}
             onClick={() => {
               set(false);
-              remove();
+              remove(item);
             }}
           >
             确认删除
           </ActionButton>
         </div>
+      )}
+    </>
+  );
+}
+
+function Thread({
+  item,
+  replies,
+  controls,
+}: {
+  item: ActivityComment;
+  replies?: ActivityComment[];
+  controls: Controls;
+}) {
+  const [editing, edit] = useState(false);
+  const trigger = useRef<HTMLButtonElement>(null);
+  function close() {
+    edit(false);
+    requestAnimationFrame(() =>
+      trigger.current?.focus({ preventScroll: true }),
+    );
+  }
+  return (
+    <li className="comment-thread" data-comment-id={item.id}>
+      <CommentContent item={item} controls={controls}>
+        {item.canReply && (
+          <button
+            type="button"
+            className="comment-reply"
+            ref={trigger}
+            disabled={controls.busy}
+            aria-expanded={editing}
+            onClick={() => edit(!editing)}
+          >
+            <Reply size={16} aria-hidden="true" />
+            回复
+          </button>
+        )}
+      </CommentContent>
+      {replies && (
+        <ul
+          className="comment-replies"
+          aria-label={'对' + item.nickname + '的回复'}
+        >
+          {replies.map((reply) => (
+            <li key={reply.id}>
+              <CommentContent item={reply} controls={controls} />
+            </li>
+          ))}
+        </ul>
+      )}
+      {editing && item.canReply && (
+        <Composer controls={controls} parent={item} close={close} />
       )}
     </li>
   );
@@ -79,20 +213,22 @@ export function ActivityComments({ id }: { id: string }) {
   );
   const { data, error, loading, reload } = useQuery(read);
   const job = useJob();
-  const [draft, set] = useState('');
   const [notice, show] = useState('');
   const busy = job.busy || loading;
 
-  function change(cid?: string) {
+  function change(
+    write: (signal: AbortSignal) => Promise<unknown>,
+    message: string,
+    done?: () => void,
+  ) {
     if (busy) return;
     void job.run(async (signal) => {
       show('');
       try {
-        if (cid) await deleteComment(id, cid, signal);
-        else await postComment(id, draft, signal);
+        await write(signal);
         signal.throwIfAborted();
-        if (!cid) set('');
-        show(cid ? '评论已删除。' : '评论已发表。');
+        done?.();
+        show(message);
         reload();
       } catch (e) {
         if (uncertain(e)) {
@@ -104,6 +240,21 @@ export function ActivityComments({ id }: { id: string }) {
       }
     });
   }
+  const controls: Controls = {
+    busy,
+    writing: job.busy,
+    send: (text, done, parentId) =>
+      change(
+        (signal) => postComment(id, text, signal, parentId),
+        parentId ? '回复已发送。' : '评论已发表。',
+        done,
+      ),
+    remove: (item) =>
+      change(
+        (signal) => deleteComment(id, item.id, signal),
+        item.parentId ? '回复已删除。' : '评论已删除。',
+      ),
+  };
   return (
     <section className="activity-comments" aria-labelledby="comments-heading">
       <div className="section-heading">
@@ -118,33 +269,7 @@ export function ActivityComments({ id }: { id: string }) {
         )}
       </div>
       {account ? (
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (validComment(draft)) change();
-          }}
-        >
-          <label>
-            发表评论
-            <textarea
-              rows={3}
-              value={draft}
-              disabled={job.busy}
-              placeholder="讨论集合地点、活动安排或注意事项"
-              onChange={(e) => set(e.target.value)}
-            />
-          </label>
-          <div className="section-heading">
-            <CommentCount draft={draft} />
-            <ActionButton
-              type="submit"
-              className="button-primary"
-              disabled={busy || !validComment(draft)}
-            >
-              发表
-            </ActionButton>
-          </div>
-        </form>
+        <Composer controls={controls} />
       ) : (
         <Link to={loginFor(detailPath(id))}>登录后发表评论</Link>
       )}
@@ -153,32 +278,39 @@ export function ActivityComments({ id }: { id: string }) {
       {error ? (
         <QueryNotice failed message={'评论加载失败。' + error} retry={reload} />
       ) : (
-        <CommentList items={data} busy={busy} remove={change} />
+        <CommentList items={data} controls={controls} />
       )}
     </section>
   );
 }
 function CommentList({
   items,
-  busy,
-  remove,
+  controls,
 }: {
   items?: ActivityComment[];
-  busy: boolean;
-  remove: (id: string) => void;
+  controls: Controls;
 }) {
   if (!items) return <p>正在读取评论…</p>;
   if (!items.length) return <p>暂无评论。</p>;
+  const replies = new Map<string, ActivityComment[]>();
+  for (const item of items) {
+    if (!item.parentId) continue;
+    const group = replies.get(item.parentId) ?? [];
+    group.push(item);
+    replies.set(item.parentId, group);
+  }
   return (
     <ul>
-      {items.map((item) => (
-        <CommentRow
-          key={item.id}
-          item={item}
-          busy={busy}
-          remove={() => remove(item.id)}
-        />
-      ))}
+      {items
+        .filter((item) => !item.parentId)
+        .map((item) => (
+          <Thread
+            key={item.id}
+            item={item}
+            replies={replies.get(item.id)}
+            controls={controls}
+          />
+        ))}
     </ul>
   );
 }

@@ -207,6 +207,66 @@ async function comments(host, author, other, id) {
   check((await get(visitor, path)).length === 1);
 }
 
+test('M07 评论回复仅限同场发起人，访客可读，删除原评论同时删除回复', async () => {
+  const [host, author, other] = await Promise.all(
+    Array.from({ length: 3 }, () => member(local)),
+  );
+  const visitor = device(local);
+  const path = 'activities/' + (await createEvent(host)) + '/comments';
+  const elsewhere = 'activities/' + (await createEvent(other)) + '/comments';
+  const question = await post(author, path, { content: '在哪里集合？' }, 201);
+  const input = { content: ' 图书馆南门 ', parentId: question.id };
+  expect(question.canReply).toBeUndefined();
+  expect((await get(host, path))[0].canReply).toBe(true);
+  await post(visitor, path, input, 401);
+  for (const user of [author, other]) {
+    const denied = await user('POST', path, 403, input);
+    expect(denied.code).toBe('COMMENT_FORBIDDEN');
+  }
+  expect((await other('POST', elsewhere, 404, input)).code).toBe(
+    'COMMENT_NOT_FOUND',
+  );
+  for (const parentId of [null, '', 1, {}, 'a/b'])
+    await post(host, path, { ...input, parentId }, 400);
+  await post(host, path, { ...input, canReply: true }, 400);
+  await post(host, path, { ...input, content: ' ' }, 400);
+  const reply = await post(host, path, input, 201);
+  expect(reply).toEqual({
+    id: expect.any(String),
+    activityId: question.activityId,
+    content: input.content.trim(),
+    parentId: question.id,
+    nickname: expect.any(String),
+    createdAt: expect.any(Number),
+    isOrganizer: true,
+    canDelete: true,
+  });
+  await post(host, path, { ...input, parentId: reply.id }, 400);
+  await author('DELETE', path + '/' + reply.id, 403, {});
+  for (const user of [visitor, author, other]) {
+    const list = await get(user, path);
+    expect(list).toHaveLength(2);
+    expect(
+      list.find((item) => item.id === question.id).canReply,
+    ).toBeUndefined();
+    expect(list.find((item) => item.id === reply.id)).toEqual({
+      ...reply,
+      canDelete: false,
+    });
+  }
+  const extra = await post(
+    host,
+    path,
+    { ...input, content: '请提前五分钟到。' },
+    201,
+  );
+  await host('DELETE', path + '/' + extra.id, 200, {});
+  expect(await get(host, path)).toContainEqual(reply);
+  await author('DELETE', path + '/' + question.id, 200, {});
+  expect((await host('POST', path, 404, input)).code).toBe('COMMENT_NOT_FOUND');
+  expect(await get(visitor, path)).toEqual([]);
+});
+
 async function parallelCode({ a, b, host, arrivals, code, db, eid, uid }) {
   const pair = await Promise.all(
     [a, b].map((send) => post(send, arrivals, sendCode(code))),

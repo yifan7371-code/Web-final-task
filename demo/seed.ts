@@ -368,6 +368,7 @@ export async function resetDemo(db: D1Database, now: number): Promise<void> {
       ...(await rosterStatements(db, event, now, 1, enrolled, waiting)),
     );
   }
+  const question = crypto.randomUUID();
   batch.push(
     db
       .prepare(
@@ -376,17 +377,18 @@ export async function resetDemo(db: D1Database, now: number): Promise<void> {
       .bind(now - minute, now - minute),
     db
       .prepare(
-        `INSERT INTO activity_comments(id,activity_id,user_id,nickname,is_organizer,content,created_at)
-      VALUES(?,?,'xiaoman','小满',0,'请问到哪个篮架集合？',?),
-            (?,?,'host','阿澄',1,'从西区球场入口进来，左手边第一个篮架。',?)`,
+        `INSERT INTO activity_comments(id,activity_id,user_id,nickname,is_organizer,content,created_at,parent_id)
+      VALUES(?,?,'xiaoman','小满',0,'请问到哪个篮架集合？',?,NULL),
+            (?,?,'host','阿澄',1,'从西区球场入口进来，左手边第一个篮架。',?,?)`,
       )
       .bind(
-        crypto.randomUUID(),
+        question,
         BALL,
         now - 30_000,
         crypto.randomUUID(),
         BALL,
         now - 10_000,
+        question,
       ),
   );
   batch.push(...(await exampleStatements(db, now)));

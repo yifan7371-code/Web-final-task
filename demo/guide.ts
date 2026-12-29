@@ -3,6 +3,7 @@ import {
   runAction,
   readCode,
   openRevision,
+  questionId,
   resetRehearsal,
 } from './guideActions';
 import { isLesson, type DemoState } from './state';
@@ -23,7 +24,7 @@ type Play = {
   seconds: number;
   revision: number;
 };
-const saveKey = 'liyuan:walkthrough:v2';
+const saveKey = 'liyuan:walkthrough:v3';
 const names: Record<string, string> = {
   '': '访客',
   li: '李本灏',
@@ -46,6 +47,10 @@ function script(id: string, includeCancel: boolean, conflict: string) {
   const inbox = '/schedule?view=inbox';
   const forThisLesson = ':has(a[href="' + detail + '"])';
   const card = '.week-event' + forThisLesson;
+  const thread =
+    '.comment-thread[data-comment-id="' +
+    CSS.escape(questionId(id) ?? '') +
+    '"]';
   const notice = (kind: string) =>
     '.notice-item[aria-label*=" · ' + kind + ' · "]' + forThisLesson;
   const list: Step[] = [];
@@ -120,11 +125,19 @@ function script(id: string, includeCancel: boolean, conflict: string) {
     );
   step(
     '活动讨论',
-    '李本灏在评论区询问是否需要带球，接下来报名。',
+    '李本灏在评论区询问是否需要带球。',
     'li',
     detail,
-    '.activity-comments .comment-meta',
+    thread,
     'comment',
+  );
+  step(
+    '发起人回复',
+    '阿澄在原评论下回复。其他同学打开活动详情也能看到答复。',
+    'host',
+    detail,
+    thread,
+    'reply',
   );
   step(
     '报名成功',
@@ -294,7 +307,7 @@ const markup = `
    <div class="walk-line"><b>阿澄</b> 发起与签到 <i></i> <b>李本灏</b> 报名退出 <i></i> <b>徐楠</b> 候补转正</div>
    <div class="walk-grid">
     <label>从哪里开始<select id="walk-from">
-     <option value="all">完整流程</option><option value="enroll">空场报名</option>
+     <option value="all">完整流程</option><option value="comment">评论与回复</option><option value="enroll">空场报名</option>
      <option value="race">抢最后一席</option>
      <option value="wait">加入候补</option><option value="release">退出与转正</option>
      <option value="notices">通知与周表</option>
@@ -420,6 +433,7 @@ export function mountGuide(state: DemoState) {
     focus.replaceChildren();
     for (const [key, title] of [
       ['all', '账号、发布与发现'],
+      ['comment', '同学提问与发起人回复'],
       ['enroll', '报名、抢位冲突与候补名单'],
       ['release', '递补、通知与活动票'],
       ['move', '换场、签到与撤销'],

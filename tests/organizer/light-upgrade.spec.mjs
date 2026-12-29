@@ -74,7 +74,7 @@ async function isolated(run, legacy = false) {
   });
   try {
     const db = await worker.getD1Database('DB');
-    await migrate(db, legacy ? /^000[1-7]_/ : /^000[1-8]_/);
+    await migrate(db, legacy ? /^000[1-7]_/ : /^000[1-9]_/);
     let now = Date.now();
     const person = () =>
       user(db, () => (typeof now === 'function' ? now() : now));
@@ -538,6 +538,37 @@ test('M10 并行刷新与旧码、改期与签到、签到与退出或取消，�
     );
     check(!(await rows(db, 'PRAGMA foreign_key_check')).length);
   }));
+
+test('M07 评论回复升级保留旧留言，回复和删除同时发生也不留下孤立回复', () =>
+  isolated(async (db, person) => {
+    await migrate(db, /^0008_/);
+    const [host, author] = await people(person, 2);
+    const id = await createEvent(host);
+    const path = 'activities/' + id + '/comments';
+    const createdAt = Date.now() - 5000;
+    await db
+      .prepare('INSERT INTO activity_comments VALUES(?,?,?,?,?,?,?)')
+      .bind('existing', id, author.uid, '原昵称', 0, '需要带球吗？', createdAt)
+      .run();
+    await migrate(db, /^0009_/);
+    const [old] = await get(host, path);
+    check(
+      old.id === 'existing' &&
+        old.createdAt === createdAt &&
+        old.nickname === '原昵称' &&
+        old.content === '需要带球吗？' &&
+        old.canReply &&
+        !old.parentId,
+    );
+    const input = { parentId: old.id, content: '现场提供篮球。' };
+    await host('POST', path, 201, input);
+    await Promise.all([
+      host('POST', path, [201, 404], input),
+      author('DELETE', path + '/' + old.id, 200, {}),
+    ]);
+    check(!(await get(host, path)).length);
+    check(!(await rows(db, 'PRAGMA foreign_key_check')).length);
+  }, true));
 
 test('M07/11 评论表故障单独返回 503，公开详情、报名与签到仍可用，接口不泄露签到码', () =>
   isolated(async (db, person) => {
