@@ -178,14 +178,17 @@ test('封面请求失败后切换到内置默认图，替代文字保留', async
   expect(image.alt).toBe(alt);
 });
 
-test('大厅标题区只保留文字，已取消活动在卡片内标出取消原因', async () => {
+test('大厅标题区只保留文字，已取消活动不再出现在列表中', async () => {
   await mockApi.cancelActivity('activity-club', '场地维修', liu, NOW);
   await renderPage('/');
 
   const intro = selectElement('.hall-intro');
   expect(intro.querySelector('h1')?.textContent).toBe('活动大厅');
   expect(intro.querySelector('img')).toBeNull();
-  expect(card('摄影社漫游校园').textContent).toContain('取消原因：场地维修');
+  const results = selectElement('.activity-results');
+  expect(results.textContent).not.toContain('摄影社漫游校园');
+  expect(results.textContent).not.toContain('场地维修');
+  expect(card('Web 可访问性分享')).toBeDefined();
 });
 
 test('快进 20 分钟触发清退，当前用户的通知与导航计数同步', async () => {
@@ -276,7 +279,7 @@ test('顶栏重置提示可手动关闭，切换用户或操作时钟也会清�
   }
 });
 
-test('一周日程切周、显示候补和已取消活动，并允许取消候补', async () => {
+test('一周日程默认隐藏已取消活动，支持手动查看、切周与取消候补', async () => {
   await mockApi.enrollOrWaitlist('activity-sports', chen, NOW);
   await mockApi.cancelActivity('activity-club', '场地维修', liu, NOW);
   await renderPage('/schedule');
@@ -288,6 +291,8 @@ test('一周日程切周、显示候补和已取消活动，并允许取消候�
   expect(card('篮球基础训练', '.schedule-card').textContent).toContain(
     '已报名',
   );
+  expect(grid.textContent).not.toContain('摄影社漫游校园');
+  await click(labelledControl('显示已取消活动'));
   expect(card('摄影社漫游校园', '.schedule-card').textContent).toContain(
     '取消原因：场地维修',
   );

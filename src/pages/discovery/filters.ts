@@ -90,18 +90,18 @@ export function venueOf(location: string) {
   return venues.find((v) => location.includes(v.name))?.name ?? location;
 }
 
-// 大厅、场馆选项和地图共用同一时间范围。收藏默认可回看历史。
+// 列表、场馆、地图和收藏先排除已取消的活动，再按时间分组。
 export function hallItems(
   rows: PublicActivity[],
   now: number,
   saved?: string[],
   period: Period = saved ? defaults.bookmarkPeriod : defaults.period,
 ) {
-  const favorites = saved && new Set(saved);
+  const favorites = new Set(saved);
   const current: PublicActivity[] = [];
   const past: PublicActivity[] = [];
   for (const a of rows) {
-    if (favorites && !favorites.has(a.id)) continue;
+    if (a.status !== 'open' || (saved && !favorites.has(a.id))) continue;
     if (a.endTime <= now) {
       if (period !== 'current') past.push(a);
     } else if (period !== 'past') current.push(a);
@@ -119,9 +119,10 @@ export function recommendations(results: PublicActivity[], now: number) {
 }
 
 function matchesCapacity(a: PublicActivity, mode: Capacity, now: number) {
+  if (a.status !== 'open') return false;
   if (mode === '全部名额') return true;
   const { choice, status } = a.participation;
-  if (a.status === 'cancelled' || a.endTime <= now) return false;
+  if (a.endTime <= now) return false;
   if (mode === '有余位') return a.remaining > 0;
   if (choice === 'STARTED') return false;
   switch (mode) {

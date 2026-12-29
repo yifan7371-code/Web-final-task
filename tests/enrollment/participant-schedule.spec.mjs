@@ -51,7 +51,13 @@ test('下周报名直达举办周，刷新、切周和改期后重新定位，�
   await page.goto(local + '/schedule?activity=' + id);
   await expect(card).toContainText('图书馆东厅');
   await submit(owner, id, cancel(3));
+  await click(page, '刷新日程');
+  await expect(page.locator('.week-feedback')).toContainText('场馆临时维护');
+  await expect(card).toHaveCount(0);
   await page.reload();
+  await expect(page.getByText('这周还没有活动')).toBeVisible();
+  await expect(card).toHaveCount(0);
+  await page.getByLabel('已取消').check();
   await expect(card).toBeFocused();
   await expect(card.locator('.week-status')).toHaveText('已取消');
   await expect(card).toContainText('场馆临时维护');

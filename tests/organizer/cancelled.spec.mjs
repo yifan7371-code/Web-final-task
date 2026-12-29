@@ -4,7 +4,7 @@ import { member } from '../../scripts/creation-checks.mjs';
 import { act, command, createEvent } from '../../scripts/enrollment-checks.mjs';
 import { cancel, submit } from '../../scripts/organizer-checks.mjs';
 import { register } from '../enrollment/browser-client.mjs';
-import { attach, device } from './browser-fixture.mjs';
+import { attach, device, expectAbsentFromHall } from './browser-fixture.mjs';
 
 const article = (page, title = '取消提示联调') =>
   page.getByRole('article', { name: title, exact: true });
@@ -18,6 +18,7 @@ async function fullEvent(host, first, waiting, title = '取消提示联调') {
 
 async function inspect(page, id, role, closed) {
   let total = 0,
+    hidden = 0,
     wrongSeats = 0,
     stopped = 0,
     buttons = 0;
@@ -31,6 +32,12 @@ async function inspect(page, id, role, closed) {
           exact: true,
         })
         .waitFor();
+      total++;
+      if (closed && path === '/') {
+        await expectAbsentFromHall(page, id);
+        hidden++;
+        continue;
+      }
       const item = article(page);
       await item
         .getByText(closed ? '报名 0/2' : '报名 2/2', { exact: true })
@@ -50,13 +57,12 @@ async function inspect(page, id, role, closed) {
           .getByRole('button', { name: '报名', exact: true })
           .count();
       }
-      total++;
     }
   }
-  return { total, wrongSeats, stopped, buttons };
+  return { total, hidden, wrongSeats, stopped, buttons };
 }
 
-test('真实取消前后四种身份刷新大厅和详情，已取消不再展示可报名余位或报名操作', async ({
+test('四种身份刷新后大厅隐藏已取消活动，详情停止报名且不展示余位或报名操作', async ({
   browser,
 }) => {
   const pages = [];
@@ -88,8 +94,9 @@ test('真实取消前后四种身份刷新大厅和详情，已取消不再展�
           '真实页面',
           width,
           closed ? '取消' : '开放',
-          '检查/仍提示余位/停止报名/报名按钮',
+          '检查/大厅隐藏/仍提示余位/详情停止报名/报名按钮',
           sum('total'),
+          sum('hidden'),
           sum('wrongSeats'),
           sum('stopped'),
           sum('buttons'),
@@ -97,8 +104,9 @@ test('真实取消前后四种身份刷新大厅和详情，已取消不再展�
         if (closed)
           checks.push(
             sum('total') === 16 &&
+              sum('hidden') === 8 &&
               !sum('wrongSeats') &&
-              sum('stopped') === 16 &&
+              sum('stopped') === 8 &&
               !sum('buttons'),
           );
       }
@@ -205,12 +213,12 @@ test('模拟取消后混入旧占位，公共列表和详情拒绝并可重新�
           await view.unroute(url, intercept);
           if (denied) await retry.click();
           else await view.reload();
-          await article(view, title)
-            .getByText('报名 0/2', { exact: true })
-            .waitFor();
-          const recovered = (await article(view, title).innerText()).includes(
-            '候补 0/1',
-          );
+          if (detail) {
+            const item = article(view, title);
+            await item.getByText('报名 0/2', { exact: true }).waitFor();
+            await item.getByText('候补 0/1', { exact: true }).waitFor();
+          } else await expectAbsentFromHall(view, id);
+          const recovered = !(await retry.isVisible());
           console.log(
             '本地模拟',
             view === guest ? '访客' : '登录',

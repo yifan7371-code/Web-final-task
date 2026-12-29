@@ -65,9 +65,12 @@ test('管理台只显示本人发起的活动，名单按先后排列，键盘�
     await expect(page.locator('.notifications-panel')).toContainText(
       '暴雨预警',
     );
-    await expect(
-      page.locator('.schedule-card').filter({ hasText: '摄影社漫游校园' }),
-    ).toContainText('已取消');
+    const cancelled = page
+      .locator('.schedule-card')
+      .filter({ hasText: '摄影社漫游校园' });
+    await expect(cancelled).toHaveCount(0);
+    await page.getByLabel('显示已取消活动').check();
+    await expect(cancelled).toContainText('已取消');
     await page.getByRole('link', { name: '发起管理' }).click();
   }
 });

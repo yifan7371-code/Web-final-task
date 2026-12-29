@@ -99,12 +99,18 @@ test('R2-03/04/05/16 详情报名与候补直达，时区、登录回跳、刷�
     await button(p, '上一周').click();
     await expect(p).toHaveURL(calendar + '?week=' + (start + 7 * day));
     await submit(host, id, cancel(3, '临时闭馆'));
-    await openDay(p, id, '观鸟随笔');
+    await p.goto(target(id));
+    await expect(p.locator('.week-feedback')).toContainText('临时闭馆');
+    await expect(p.getByLabel('已取消')).not.toBeChecked();
+    await expect(c).toHaveCount(0);
+    await p.getByLabel('已取消').check();
+    await expect(c).toBeFocused();
     await expect(c).toContainText('临时闭馆');
     await expect(c.getByRole('button')).toHaveCount(0);
     await p.getByLabel('已取消').uncheck();
-    await button(p, '恢复筛选').click();
-    await expect(c).toBeVisible();
+    await expect(c).toHaveCount(0);
+    await expect(p.getByText('这周还没有活动')).toBeVisible();
+    await expect(button(p, '恢复筛选')).toHaveCount(0);
     await entranceChecks(p, ctx, g, id);
     check(
       db
@@ -138,7 +144,8 @@ async function entranceChecks(p, ctx, { user, event }, id) {
   await expect(card(p, '手作课堂')).toBeFocused();
   await ctx.clearCookies();
   await welcome(p, user, id);
-  await expect(card(p, '观鸟随笔')).toBeFocused();
+  await expect(p.locator('.week-feedback')).toContainText('临时闭馆');
+  await expect(card(p, '观鸟随笔')).toHaveCount(0);
   const response = await ctx.request.get(local + '/api/no-such-route');
   check(response.status() === 404 && (await response.json()).ok === false);
 }
@@ -254,6 +261,8 @@ test('R2-05/08/09 四账号真实五类通知、清退、重复换场、已读�
   await expect(card(page, '木刻版画工坊')).toContainText('候补第 2 位');
   await page.getByLabel('候补中').uncheck();
   await expect(card(page, '木刻版画工坊')).toHaveCount(0);
+  await expect(card(page, '草坪音乐会')).toHaveCount(0);
+  await page.getByLabel('已取消').check();
   await expect(card(page, '草坪音乐会')).toContainText('场地积水');
   await expect(card(page, '晨光慢跑')).toContainText('已签到');
   await page.goto(target(expire));

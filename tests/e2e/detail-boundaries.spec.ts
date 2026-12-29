@@ -108,16 +108,26 @@ test('取消后的详情、日程与冲突释放展示（API 准备状态，非�
   await page
     .getByRole('link', { name: '查看我的一周日程', exact: true })
     .click();
-  await expect(
-    page.locator('.schedule-card[data-state="cancelled_by_activity"]'),
-  ).toContainText('校园讲坛：阅读与写作');
   await expect(page.locator('.notifications-panel')).toContainText(
     '因降雨取消',
   );
+  const history = page.locator(
+    '.schedule-card[data-state="cancelled_by_activity"]',
+  );
+  const showCancelled = page.getByLabel('显示已取消活动');
+  await expect(showCancelled).not.toBeChecked();
+  await expect(history).toHaveCount(0);
+  await showCancelled.check();
+  await expect(history).toContainText('校园讲坛：阅读与写作');
+  await showCancelled.uncheck();
+  await expect(history).toHaveCount(0);
   await page.getByRole('link', { name: '活动大厅', exact: true }).click();
   await expect(
     page.getByRole('link', { name: '篮球基础训练', exact: true }),
   ).toBeVisible();
+  await expect(
+    page.getByRole('link', { name: '校园讲坛：阅读与写作', exact: true }),
+  ).toHaveCount(0);
 });
 
 test('扩容后的详情进度与 FIFO 名单一致（API 准备状态，非编辑表单 E2E）', async ({

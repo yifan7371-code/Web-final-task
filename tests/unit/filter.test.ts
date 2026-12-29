@@ -137,5 +137,5 @@ test('可候补筛选区分名额未满、候补满员、临近开场和已取�
   ).toEqual([available]);
   expect(
     filterActivities(snapshot, defaults, first.id, NOW).activities,
-  ).toEqual(snapshot.activities);
+  ).toEqual([available, waitlistable, full, ending]);
 });

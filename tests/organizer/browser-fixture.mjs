@@ -1,5 +1,13 @@
 import { resolve } from 'node:path';
+import { expect } from '@playwright/test';
 import { build } from 'vite';
+
+export async function expectAbsentFromHall(page, id) {
+  // 等待列表加载完毕，再检查推荐位和列表，避免加载中的空页面误通过。
+  await page.locator('.hall-results[aria-busy="false"]').waitFor();
+  await expect(page.locator(`main a[href="/activities/${id}"]`)).toHaveCount(0);
+}
+
 // 直接打包交接示例。测试不需要也不在站点增加调试入口。
 export async function attach(page, id) {
   if (!(await page.evaluate(() => !!window.managementExample))) {

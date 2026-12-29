@@ -73,7 +73,6 @@ test('大厅和地图按结束时间分组，往期按结束时间倒序，不�
   const { eligible, results } = selectActivities(items, defaults, now);
   expect(eligible.map((a) => a.id)).toEqual([
     'ongoing',
-    'cancelled',
     'first',
     'second',
     'third',
@@ -108,6 +107,36 @@ test('大厅和地图按结束时间分组，往期按结束时间倒序，不�
     selectActivities(past, { ...defaults, capacity: '有余位' }, now).results,
   ).toEqual([]);
 });
+test('已取消活动在任何时间范围和收藏中都不占用列表、场馆或地图计数', () => {
+  const cancelled = activity('CANCELLED', {
+    status: 'cancelled',
+    title: '草坪露天电影夜',
+    category: 'club',
+    location: '中心草坪',
+    enrolled: 0,
+    remaining: 10,
+  });
+  const now = cancelled.startTime - 1000;
+  const rows = [cancelled, activity('ENROLL')];
+  const items = hallItems(rows, now, undefined, 'all');
+  expect(items.map((a) => a.location)).toEqual(['东区篮球场 2 号场']);
+  expect(hallItems(rows, now, [cancelled.id])).toEqual([]);
+  expect(hallItems([cancelled], cancelled.endTime, undefined, 'past')).toEqual(
+    [],
+  );
+  const filters = {
+    ...defaults,
+    keyword: '露天电影',
+    category: cancelled.category,
+    map: true,
+    showConflict: true,
+  };
+  expect(selectActivities(items, filters, now)).toEqual({
+    eligible: [],
+    results: [],
+    hidden: 0,
+  });
+});
 test('有余位仍可能已报名或撞期，我可报名只接受服务端明确许可', () => {
   const rows = [
     activity('ENROLL'),
@@ -127,6 +156,7 @@ test('有余位仍可能已报名或撞期，我可报名只接受服务端明�
       },
       rows[0].startTime - 1000,
     ).results.map((a) => a.id);
+  expect(ids('全部名额')).not.toContain('CANCELLED');
   expect(ids('有余位')).toEqual([
     'ENROLL',
     'WITHDRAW',

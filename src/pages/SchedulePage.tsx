@@ -15,7 +15,7 @@ export function SchedulePage() {
   const { snapshot, error } = useStore();
   const [weekOffset, setWeekOffset] = useState(0);
   const [showWaitlisted, setShowWaitlisted] = useState(false);
-  const [showCancelled, setShowCancelled] = useState(true);
+  const [showCancelled, setShowCancelled] = useState(false);
   const [feedback, setFeedback] = useState<
     (Feedback & { userId: string }) | null
   >(null);

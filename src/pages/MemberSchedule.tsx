@@ -180,7 +180,7 @@ function DayColumn({
   );
 }
 type Filters = { waiting: boolean; cancelled: boolean };
-const all = { waiting: true, cancelled: true };
+const defaultFilters = { waiting: true, cancelled: false };
 function Toolbar({
   start,
   filters,
@@ -257,11 +257,13 @@ function Empty({ filtered, reset }: { filtered: boolean; reset: () => void }) {
     </div>
   );
 }
-function hint(target: Target, s?: Slot) {
+function hint(target: Target, s: Slot | undefined, showCancelled: boolean) {
   if (target.type === 'invalid')
     return '日程链接无效，请选择一个有效的周一或活动。';
   if (target.type !== 'activity') return '';
   if (!s) return '未找到你在这场活动的报名记录。';
+  if (s.status === 'cancelled_by_activity' && !showCancelled)
+    return '《' + s.title + '》已取消。' + s.cancelReason;
   if (s.status === 'withdrawn')
     return '你已退出《' + s.title + '》，不再占用日程。';
   if (s.status === 'waitlist_expired')
@@ -281,23 +283,29 @@ function Board({
   loading: boolean;
   actions: Actions;
 }) {
-  const [filters, set] = useState(all);
+  const [filters, set] = useState(defaultFilters);
   const { today, items } = agenda;
   const match =
     target.type === 'activity' ? focusItem(items, target.id) : undefined;
   const located = match?.enrollmentId;
   useEffect(() => {
     // 返回活动直达链接时恢复可见性，普通切周保留筛选和按钮焦点。
-    if (located) set(all);
+    if (located) set(defaultFilters);
   }, [located]);
-  const note = hint(target, match);
+  const note = hint(target, match, filters.cancelled);
   const start =
     target.type === 'week' ? target.start : monday(match?.startTime ?? today);
   const days = weeklyItems(items, start, filters.waiting, filters.cancelled);
   const any = days.some((d) => d.entries.length);
   const covers = useCampusCovers(any);
   const filtered =
-    !any && weeklyItems(items, start, true, true).some((d) => d.entries.length);
+    !any &&
+    weeklyItems(
+      items,
+      start,
+      defaultFilters.waiting,
+      defaultFilters.cancelled,
+    ).some((d) => d.entries.length);
   return (
     <>
       <Toolbar
@@ -329,7 +337,7 @@ function Board({
           ))}
         </div>
       ) : (
-        <Empty filtered={filtered} reset={() => set(all)} />
+        <Empty filtered={filtered} reset={() => set(defaultFilters)} />
       )}
     </>
   );

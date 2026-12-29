@@ -15,8 +15,9 @@ function matchesAvailability(
   status: ActivityFilterState['status'],
   now: number,
 ): boolean {
+  if (activity.status !== 'open') return false;
   if (status === 'all') return true;
-  if (activity.status !== 'open' || activity.startTime <= now) return false;
+  if (activity.startTime <= now) return false;
 
   const hasOpenSeats =
     countActivityEnrollments(snapshot, activity.id, 'enrolled') <

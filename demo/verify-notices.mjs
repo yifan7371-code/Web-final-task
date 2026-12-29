@@ -275,6 +275,31 @@ async function checkInbox(id) {
   }
 }
 
+async function checkHall() {
+  const hall = page.locator('.discovery');
+  const button = (name) => hall.getByRole('button', { name, exact: true });
+  await page.goto(origin + '/');
+  await hall.locator('.hall-results[aria-busy="false"]').waitFor();
+  const cancelled = hall.locator('a[href$="-cancel"]');
+  assert.equal(await cancelled.count(), 0);
+  await button('筛选').click();
+  await button('全部活动').click();
+  await hall.locator('.event-list article').first().waitFor();
+  assert.equal(await cancelled.count(), 0);
+  await button('地图').click();
+  const search = hall.getByRole('searchbox');
+  for (const id of ['liu', 'xiaoman']) {
+    await search.fill(samples.get(id).scenes.cancel.title);
+    await hall.getByText('共 0 场活动', { exact: true }).waitFor();
+    assert.equal(await hall.locator('.event-card').count(), 0);
+    const counts = await hall.locator('.venue-list small').allTextContents();
+    assert.ok(counts.length && counts.every((s) => /^0 场/.test(s)));
+  }
+  await button('列表').click();
+  await button('清空筛选').first().click();
+  console.log('广场、全部活动、搜索和地图均已排除取消场次');
+}
+
 const colors = {
   enrolled: ['#e0f6e9', '#38835e', 'solid', '#085b3d', '#bcebcf'],
   waitlisted: ['#fff3d2', '#a86209', 'dashed', '#713b04', '#ffe1a0'],
@@ -283,12 +308,18 @@ const colors = {
 async function checkWeek(id) {
   const { scenes } = samples.get(id);
   await page.locator('.week-grid, .week-empty').first().waitFor();
+  const history = page.getByLabel('已取消', { exact: true });
+  assert.equal(await history.isChecked(), false);
+  assert.equal(
+    await page.locator('.week-event.cancelled_by_activity').count(),
+    0,
+  );
   await snapshot('week');
   for (const [name, label] of [
     ['morning', '已签到'],
-    ['cancel', '已取消'],
     ['reserve', '候补第 ' + scenes.reserve.position + ' 位'],
     ['workshop', '已报名'],
+    ['cancel', '已取消'],
   ]) {
     const slot = scenes[name];
     const card = page.locator('.week-event.' + slot.status).filter({
@@ -297,6 +328,15 @@ async function checkWeek(id) {
     // 样例跨周时通过日程直达链接核对，保持演示时钟不变。
     if (!(await card.isVisible())) {
       await page.goto(origin + '/schedule?activity=' + slot.id);
+      if (name === 'cancel') {
+        await page
+          .locator('.week-feedback')
+          .filter({ hasText: slot.cancelReason })
+          .waitFor();
+        assert.equal(await card.count(), 0);
+        assert.equal(await history.isChecked(), false);
+        await history.check();
+      }
       await card.waitFor();
       await snapshot('week-' + name);
     }
@@ -325,6 +365,10 @@ async function checkWeek(id) {
       ];
     });
     assert.deepEqual(actual, colors[slot.status], label);
+    if (name === 'cancel') {
+      await history.uncheck();
+      assert.equal(await card.count(), 0);
+    }
   }
 }
 
@@ -474,6 +518,8 @@ try {
     viewer = id;
     console.log(stage, '通过');
   }
+  stage = '已取消场次不进广场和地图';
+  await checkHall();
   stage = '跨年切周按钮位置';
   await checkWeekButtons();
   if (!live) await localReads();

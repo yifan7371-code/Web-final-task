@@ -175,17 +175,21 @@ test('流程四 发起者取消→通知→冲突释放', async ({ page }) => {
   await expect(
     page.getByRole('link', { name: '篮球基础训练', exact: true }),
   ).toBeVisible();
-  await page
-    .getByRole('link', { name: '校园讲坛：阅读与写作', exact: true })
-    .click();
+  await expect(
+    page.getByRole('link', { name: '校园讲坛：阅读与写作', exact: true }),
+  ).toHaveCount(0);
+  await page.goto('/activities/activity-lecture');
   await expect(page.getByRole('note')).toContainText('下雨改期');
   await page
     .getByRole('link', { name: '查看我的一周日程', exact: true })
     .click();
   await expect(page.locator('.notifications-panel')).toContainText('下雨改期');
-  await expect(
-    page.locator('.schedule-card').filter({ hasText: '校园讲坛' }),
-  ).toContainText('已取消');
+  const history = page
+    .locator('.schedule-card')
+    .filter({ hasText: '校园讲坛' });
+  await expect(history).toHaveCount(0);
+  await page.getByLabel('显示已取消活动').check();
+  await expect(history).toContainText('已取消');
   await capture(page, 'cancel-to-schedule');
 });
 

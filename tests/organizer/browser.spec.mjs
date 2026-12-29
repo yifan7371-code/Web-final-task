@@ -1,5 +1,5 @@
 import { chromium } from '@playwright/test';
-import { attach, device } from './browser-fixture.mjs';
+import { attach, device, expectAbsentFromHall } from './browser-fixture.mjs';
 import { test } from '../nickname/fixtures.mjs';
 import { register } from '../enrollment/browser-client.mjs';
 import { member } from '../../scripts/creation-checks.mjs';
@@ -10,6 +10,10 @@ async function display(page, id, fields, scan, cancelled) {
   for (const path of ['/', '/activities/' + id]) {
     await page.goto(local + path);
     await page.reload();
+    if (cancelled && path === '/') {
+      await expectAbsentFromHall(page, id);
+      continue;
+    }
     const article = page.getByRole('article', {
       name: fields.title,
       exact: true,
@@ -160,7 +164,7 @@ test('两个独立 Edge 进程调用示例并刷新大厅、详情、本人发�
         .getByText(/已取消/)
         .waitFor();
       console.log(
-        '两个进程刷新后标题、地点、日期、人数、签到及取消标记一致，签到选项',
+        '两端刷新后大厅隐藏已取消活动，详情和管理页保留取消状态，签到选项',
         scan,
       );
     }
