@@ -13,11 +13,35 @@ import {
 } from './fixtures';
 
 const search = (page: Page) => page.getByLabel('搜索活动', { exact: true });
+
+// Edge 为稳定滚动条预留宽度时，scrollWidth - clientWidth 可能为负。
+// 直接测量页面能向右滚动的距离，并还原原来的位置。
+async function horizontalRange(page: Page) {
+  return page.evaluate(() => {
+    const root = document.scrollingElement ?? document.documentElement;
+    const initial = root.scrollLeft;
+    root.scrollTo({ left: root.scrollWidth, behavior: 'instant' });
+    const range = root.scrollLeft;
+    root.scrollTo({ left: initial, behavior: 'instant' });
+    return range;
+  });
+}
+
+test('横向溢出检查能分辨预留的滚动条和 1 像素的真实溢出', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.setContent(
+    '<!doctype html><style>html{scrollbar-gutter:stable}body{margin:0}</style><main>检验宽度</main>',
+  );
+  expect(await horizontalRange(page)).toBe(0);
+  await page.addStyleTag({ content: 'main { width: calc(100% + 1px) }' });
+  expect(await horizontalRange(page)).toBe(1);
+  expect(await page.evaluate(() => window.scrollX)).toBe(0);
+});
+
 async function expectFirstScreen(page: Page, width: number, height: number) {
   await page.setViewportSize({ width, height });
   await page.locator('.event-actions a').first().waitFor();
   const bounds = await page.evaluate(() => {
-    const doc = document.documentElement;
     const card = document.querySelector('.event-card')!;
     const bottom = (selector: string) =>
       card.querySelector(selector)!.getBoundingClientRect().bottom;
@@ -28,14 +52,13 @@ async function expectFirstScreen(page: Page, width: number, height: number) {
         : innerHeight;
     return {
       width: innerWidth,
-      overflow: doc.scrollWidth - doc.clientWidth,
       limit,
       title: bottom('h2'),
       location: bottom('p:nth-of-type(2)'),
       action: bottom('.event-actions a'),
     };
   });
-  expect(bounds.overflow).toBeLessThanOrEqual(0);
+  expect(await horizontalRange(page)).toBe(0);
   expect(
     Math.max(bounds.title, bounds.location, bounds.action),
   ).toBeLessThanOrEqual(bounds.limit);
@@ -286,13 +309,7 @@ test('8 MiB 整、手机长标题和表单错误焦点，临界输入仍可压�
     else await expect(page.getByRole('heading', { name: title })).toBeVisible();
     for (const width of [375, 640, 1360]) {
       await page.setViewportSize({ width, height: 812 });
-      expect(
-        await page.evaluate(
-          () =>
-            document.documentElement.scrollWidth -
-            document.documentElement.clientWidth,
-        ),
-      ).toBe(0);
+      expect(await horizontalRange(page), part + ' @ ' + width).toBe(0);
     }
   }
   await button(page, '地图').click();
