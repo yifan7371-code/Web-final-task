@@ -8,7 +8,7 @@ import {
   publicBytes,
   verifySaved,
 } from '../../scripts/cover-checks.mjs';
-import { localPhotos } from '../../scripts/cover-photos.mjs';
+import { compressedSamples } from './samples.mjs';
 
 function examples(court) {
   // 在内存复制一个完整的 APP2，第二个反例仍从未改动的同一份球场 JPEG 出发。
@@ -112,10 +112,7 @@ test('球场实拍图拒绝重复 ICC 和扫描冗余，首传与换图均可原
 }) => {
   let photos;
   try {
-    photos = await localPhotos([
-      process.env.COVER_SPORT,
-      process.env.COVER_SKY,
-    ]);
+    photos = await compressedSamples();
   } catch {
     throw new Error('未能在本机转换两张指定照片。');
   }

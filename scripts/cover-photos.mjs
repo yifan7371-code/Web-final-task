@@ -42,10 +42,12 @@ export async function photoFiles(files) {
 
 export async function localPhotos(files) {
   const items = await photoFiles(files);
+  return compressSamples(items, process.env.PLAYWRIGHT_CHANNEL ?? 'msedge');
+}
+
+export async function compressSamples(items, channel) {
   const client = await coverClient();
-  const browser = await chromium.launch({
-    channel: process.env.PLAYWRIGHT_CHANNEL ?? 'msedge',
-  });
+  const browser = await chromium.launch({ channel });
   try {
     // 两张文件均须在离线页面转换并完整解码通过，之后才允许发出测试站的第一个请求。
     const page = await browser.newPage({ offline: true });

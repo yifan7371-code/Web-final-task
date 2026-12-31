@@ -1,18 +1,14 @@
 import { chromium, test } from '@playwright/test';
 import { check, device, local, sample } from '../../scripts/account-checks.mjs';
 import { draft } from '../../scripts/creation-checks.mjs';
-import {
-  coverClient,
-  photoFiles,
-  localPhotos,
-} from '../../scripts/cover-photos.mjs';
+import { coverClient } from '../../scripts/cover-photos.mjs';
+import { samples, compressedSamples } from './samples.mjs';
 import { reviewCovers } from '../../scripts/cover-checks.mjs';
 
-const files = [process.env.COVER_SPORT, process.env.COVER_SKY];
 const client = coverClient();
-test('受控脚本在离线 Edge 转换两张指定照片后，仅向临时本地 D1 验收', async () => {
+test('在离线浏览器转换两张照片后，仅向临时本地 D1 验收', async () => {
   try {
-    await reviewCovers(local, await localPhotos(files));
+    await reviewCovers(local, await compressedSamples());
   } catch (error) {
     // 使用允许列出的状态，不转发原始文件路径、响应或表单内容。
     const status = /HTTP (\d{3})$/.exec(error.message)?.[1] ?? '本机校验';
@@ -163,11 +159,11 @@ async function verify(page, { id, title }, version, image) {
   }
 }
 
-test('两个独立 Edge 发布、上传和换图，核对真实大厅详情刷新、丢包重试和坏图回退', async () => {
+test('两个独立浏览器发布、上传和换图，核对真实大厅详情刷新、丢包重试和坏图回退', async () => {
   const instances = [];
   let stage = '读取两张指定照片';
   try {
-    const photos = await photoFiles(files);
+    const photos = await samples();
     const originalCount = (await device(local)('GET', 'activities', 200)).data
       .length;
     const owners = [];
@@ -175,7 +171,7 @@ test('两个独立 Edge 发布、上传和换图，核对真实大厅详情刷�
     for (const scan of [false, true]) {
       stage = '虚构账号及活动创建';
       const browser = await chromium.launch({
-        channel: process.env.PLAYWRIGHT_CHANNEL ?? 'msedge',
+        channel: process.env.PLAYWRIGHT_CHANNEL,
       });
       instances.push(browser);
       const context = await browser.newContext({
