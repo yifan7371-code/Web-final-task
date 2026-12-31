@@ -1,0 +1,290 @@
+荔园活动站 · 2026 年 12 月 31 日复测摘录
+时间按北京时间记录，以下只摘取命令、退出状态、测试标题和相关断言。
+本地验证 Windows、Node.js v24.22.3、npm 11.19.1、Edge、Wrangler 本地 D1。
+
+全新目录 / e41f04c5dfa0f7469acbbe69b3e79f3290118de9
+npm install --offline --no-audit --no-fund    exit 0
+npm run db:init    exit 0
+npm run dev    127.0.0.1:8788    2026-12-31T18:20:38+08:00 至 2026-12-31T18:21:37+08:00
+  GET /    200
+  GET /schedule    200
+  GET /api/activities    200
+  GET /api/session    401 LOGIN_REQUIRED
+  GET /api/not-a-route    404 API_NOT_FOUND
+  seedCount = 2
+
+本地自动化 / e205e821a512a9a93aa9b3874c718dee7df88504
+
+npm ci --offline --no-audit --no-fund   18:26:57–18:27:23    exit 0
+  added 318 packages in 26s
+
+npm run check:functions   18:27:23–18:27:26    exit 0
+
+npm run build   18:27:26–18:27:34    exit 0
+  ✓ built in 3.08s
+
+npm run verify:team   18:27:34–18:29:10    exit 0
+  lint    exit 0
+  format    exit 0
+  unit    exit 0
+  typecheck    exit 0
+  functions    exit 0
+  build    exit 0
+  browser    exit 0
+  校园场景汇总 {"expected": 23, "skipped": 0, "unexpected": 0, "flaky": 0}
+  All matched files use Prettier code style!
+  Test Files  33 passed (33)
+  Tests  218 passed (218)
+  ✓ built in 3.02s
+  Running 23 tests using 1 worker
+  ok  1 tests\campus\attendance.spec.ts:135:1 › T08 发起人生成、刷新、手动点到与撤销，确认回包丢失不重复提交 (2.7s)
+  ok  2 tests\campus\attendance.spec.ts:165:1 › T08 另一端到场自动更新。离线不显示过期码，结束时只读 (6.4s)
+  ok  3 tests\campus\attendance.spec.ts:190:1 › T08 无需签到的活动没有入口，手输地址也不请求发码、登记 (820ms)
+  ok  4 tests\campus\attendance.spec.ts:209:1 › 本场已有有效签到时，预览仍可核对，提交不发改期写入 (2.1s)
+  候补递补实测 201/409 [临时编号]
+  ok  5 tests\campus\capacity.spec.ts:15:1 › T04 本地共享库：带图发布，两账号同时抢一席，主动候补、退出递补与名单同步 (3.9s)
+  ok  6 tests\campus\comment-replies.spec.ts:34:1 › 发起人按评论回复，刷新保留，支持单删回复和随原评论删除 (3.1s)
+  ok  7 tests\campus\discovery.spec.ts:30:1 › 横向溢出检查能分辨预留的滚动条和 1 像素的真实溢出 (179ms)
+  首屏 {"width":320,"limit":662.484375,"title":315.6875,"location":409.046875,"action":490.84375}
+  首屏 {"width":375,"limit":754.484375,"title":346.15625,"location":439.515625,"action":521.3125}
+  首屏 {"width":640,"limit":754.484375,"title":417.796875,"location":511.15625,"action":592.953125}
+  首屏 {"width":1360,"limit":800,"title":237.9375,"location":349.296875,"action":437.640625}
+  ok  8 tests\campus\discovery.spec.ts:69:1 › T01 真实账号：四档首屏、冲突显示、键盘选场馆、返回与退出隔离 (3.2s)
+  ok  9 tests\campus\discovery.spec.ts:161:1 › 收藏接口样例：不占名额，筛选收藏，重载后取消 (1.6s)
+  ok 10 tests\campus\discovery.spec.ts:202:1 › T03 封面大小、损坏输入、失败后重传，换图不重复创建或编辑 (2.3s)
+  ok 11 tests\campus\discovery.spec.ts:256:1 › 8 MiB 整、手机长标题和表单错误焦点，临界输入仍可压缩并发布 (2.7s)
+  核对活动 [临时编号] 创建和封面请求数 1 1
+  ok 12 tests\campus\host.spec.ts:15:1 › 带图发布丢回包后查回原编号，异账号报名、编辑通知、取消与越权 (3.6s)
+  ok 13 tests\campus\host.spec.ts:142:1 › 数字码活动设置锁定，编辑发生版本冲突时保留本人的改动和他人新地点 (1.8s)
+  真实页面撤销 200
+  ok 14 tests\campus\integration.spec.ts:122:1 › R3 真 D1 现场发码前手动点到、撤销、刷新废旧、另一端填码与同场重报 (7.2s)
+  真实改期 PATCH 状态 [ 409, 200, 200 ]
+  ok 15 tests\campus\integration.spec.ts:189:1 › R3 真 D1 改期预检拦截，预检后另一端点到触发 409 保留草稿，仅改地点及撤销后改期可保存 (2.4s)
+  ok 16 tests\campus\integration.spec.ts:247:1 › R3 现场真实发码后丢回包只查结果，另一端先签到及离页精确取消慢读取 (6.5s)
+  ok 17 tests\campus\integration.spec.ts:323:1 › R3 收藏真实跨会话互通且不占名额，登录回到受保护的现场入口 (1.9s)
+  ok 18 tests\campus\integration.spec.ts:434:1 › R3 本机 Pages 边界：三种 DELETE 省略、显式空字节与合法空对象 (1.6s)
+  ok 19 tests\campus\integration.spec.ts:476:1 › R3 撤销拒绝越权、错误媒体和非法字段，真实撤销后回包丢失只重读一次 (1.9s)
+  ok 20 tests\campus\participant.spec.ts:13:1 › T07 评论断网独立重试、纯文本与双方删除权限 (2.9s)
+  ok 21 tests\campus\participant.spec.ts:110:1 › T08 正式报名填码、换码、幂等到场、撤销和补签同步 (2.9s)
+  ok 22 tests\campus\production.spec.ts:3:1 › 正式入口只使用同源接口，搜索无结果可恢复，键盘能跳到正文 (453ms)
+  ok 23 tests\campus\production.spec.ts:30:1 › 访客直达或刷新日程、管理和活动详情，登录保留回跳，未知接口返回 JSON (783ms)
+  23 passed (1.3m)
+
+npm run test:shared   18:29:10–18:29:38    exit 0
+  ✓ built in 3.42s
+  Running 8 tests using 1 worker
+  ok 1 tests\platform\api.spec.ts:31:1 › 本地 D1 两类公开查询与人数一致，不返回名单、身份或个人码 (80ms)
+  ok 2 tests\platform\api.spec.ts:81:1 › API 404、未知子路径、访客发布和编辑、未开放的方法均返回 JSON (72ms)
+  ok 3 tests\platform\api.spec.ts:125:1 › 独立 SQLite 执行同一迁移，迁移前的旧行与省略选项的新行均无需签到 (2ms)
+  ok 4 tests\platform\shared.spec.ts:105:1 › 两个独立会话分别读取大厅和两场详情，刷新后设置、版本和人数相同 (3.1s)
+  ok 5 tests\platform\shared.spec.ts:133:1 › 直接访问不存在的活动可返回大厅，未知页面独立显示 404 (633ms)
+  ok 6 tests\platform\shared.spec.ts:144:1 › 切换详情后，故意延迟的第一场真实响应不能覆盖第二场 (534ms)
+  ok 7 tests\platform\shared.spec.ts:179:1 › 真实断网不回退演示数据，恢复后重试查询同一详情 (648ms)
+  ok 8 tests\platform\shared.spec.ts:198:1 › 空列表与错误格式显示不同提示，均不切回 Mock (414ms)
+  8 passed (19.0s)
+
+npm run test:auth   18:29:38–18:31:03    exit 0
+  ✓ built in 4.40s
+  Running 17 tests using 1 worker
+  ok  1 tests\account\api.spec.mjs:15:1 › 双端注册、错误登录、改名、单端注销、改密及全端旧会话失效 (1.6s)
+  ok  2 tests\account\api.spec.mjs:19:1 › 并发规范化重名只有一个成功，允许重昵称，身份由服务端判定 (615ms)
+  ok  3 tests\account\api.spec.mjs:73:1 › 输入上下界、保留空格、错误反馈一致和服务端限速 (1.5s)
+  ok  4 tests\account\api.spec.mjs:114:1 › 8 位注册和双端登录，改为另一组 8 位后旧密码和两端旧会话失效 (999ms)
+  ok  5 tests\account\api.spec.mjs:143:1 › 公网验收只接受获准的精确测试域，拒绝正式域和外部跳转 (0ms)
+  ok  6 tests\account\api.spec.mjs:157:1 › 临时 D1 中注册会话写入失败不会遗留账号或登录状态 (531ms)
+  ok  7 tests\account\api.spec.mjs:205:1 › 独立本地 D1 记录采用独立盐，业务时间偏移不改变认证到期时间 (334ms)
+  ok  8 tests\account\api.spec.mjs:258:1 › 隔离 D1 的 v1 账号仅在确认原密码并改密后才写入 v2 (1.9s)
+  ok  9 tests\account\browser.spec.mjs:38:1 › 保存昵称时明确禁用退出，完成后只注销一次并隔离回退 (2.2s)
+  ok 10 tests\account\browser.spec.mjs:93:1 › 退出断网可重试，退出等待期间禁止提交昵称与改密 (2.4s)
+  ok 11 tests\account\browser.spec.mjs:118:1 › 修改密码期间禁用退出与取消，成功只回重新登录页 (2.4s)
+  ok 12 tests\account\browser.spec.mjs:143:1 › 同一浏览器另一标签换号，延迟的昵称响应不得恢复旧身份 (6.7s)
+  ok 13 tests\account\browser.spec.mjs:232:1 › 窄屏与桌面注册、登录回跳、双端改名、改密、退出回退及账号切换 (6.0s)
+  ok 14 tests\account\browser.spec.mjs:321:1 › 拒绝外站回跳，延迟的会话读取不能在注销后恢复私有状态 (2.9s)
+  ok 15 tests\account\member-return.spec.mjs:52:1 › R2-04/11/12 通知与指定周分别登录、注册回跳，修改密码后跨会话与历史隔离 (4.9s)
+  ok 16 tests\account\member-return.spec.mjs:208:3 › R2-05/10 初次通知先暂停发送，真实递补后先显示候补再取得转正通知，历史重报只读一次 (12.2s)
+  ok 17 tests\account\member-return.spec.mjs:208:3 › R2-05/10 初次通知先暂停发送，真实递补后先显示角标再释放较早取得的日程，历史重报只读一次 (12.1s)
+  17 passed (1.2m)
+
+npm run test:nickname   18:31:03–18:32:12    exit 0
+  ✓ built in 3.29s
+  Running 20 tests using 1 worker
+  ok  1 tests\nickname\api.spec.mjs:20:1 › 直接注册和改名均返回准确的 400 提示，逐次核对账号及会话不变 (605ms)
+  ok  2 tests\nickname\api.spec.mjs:62:1 › 受控验收流程仅在本地 D1 复跑，新增一个虚构账号，退出后无新增会话 (586ms)
+  ok  3 tests\nickname\api.spec.mjs:71:1 › 非法昵称注册全部拒绝，用户、会话零新增 (194ms)
+  ok  4 tests\nickname\api.spec.mjs:101:1 › 非法改名不改变原昵称、账号版本或两端已有会话 (658ms)
+  ok  5 tests\nickname\api.spec.mjs:136:1 › 正常组合文字和表情可重名，越权、跨站、过期和无会话不能改名 (508ms)
+  ok  6 tests\nickname\api.spec.mjs:180:3 › v1 旧昵称不阻碍改密，仅正确改密才更新凭据并撤销两端会话 (1.5s)
+  ok  7 tests\nickname\api.spec.mjs:180:3 › v2 旧昵称不阻碍改密，仅正确改密才更新凭据并撤销两端会话 (1.2s)
+  ok  8 tests\nickname\browser.spec.mjs:47:1 › 注册、改名均在发送前提示并定位到昵称，改正后可以保存 (2.7s)
+  ok  9 tests\nickname\browser.spec.mjs:122:1 › 普通字符和连字表情从 21 缩短至 20，注册与改名均只提交一次且错误消失 (2.1s)
+  ok 10 tests\nickname\browser.spec.mjs:175:3 › v1 历史昵称双进程登录、刷新、修正、跨端回读和换号隔离 (3.9s)
+  ok 11 tests\nickname\browser.spec.mjs:175:3 › v2 历史昵称双进程登录、刷新、修正、跨端回读和换号隔离 (3.7s)
+  T05 {"start":1798713103247,"requests":[["notices",9926],["schedule",9947]],"badge":9947,"card":9958,"events":[],"visible":true}
+  ok 12 tests\nickname\member-sync.spec.mjs:93:1 › T05 两个独立会话真实递补，第一端持续可见，无聚焦、切页或人工刷新，角标和卡片同步 (11.7s)
+  ok 13 tests\nickname\member-sync.spec.mjs:129:3 › 复审通知 冷启动及同账号跳转期间单条已读只提交一次，真实查库和回读 (999ms)
+  ok 14 tests\nickname\member-sync.spec.mjs:129:3 › 复审通知 冷启动及同账号跳转期间全部已读只提交一次，真实查库和回读 (996ms)
+  ok 15 tests\nickname\member-sync.spec.mjs:199:1 › 复审退出 切周和历史前进后退使旧资格失效，返回可重新确认退出 (1.8s)
+  ok 16 tests\nickname\member-sync.spec.mjs:242:1 › 复审退出 确认前切通知、换号取消读取，不向新视图提交 (1.2s)
+  ok 17 tests\nickname\member-sync.spec.mjs:263:1 › 复审退出 DELETE 已落库但回执未知，切周、切入通知后仍可按原编号核对 (1.2s)
+  ok 18 tests\nickname\member-sync.spec.mjs:311:1 › R2-10 慢 GET 未完成时合并前台事件，计时器不能反复打断，完成后恢复自动检查 (1.1s)
+  ok 19 tests\nickname\member-sync.spec.mjs:398:3 › R2extra B 跨标签真实改名后恢复原号，已写入仅查回执 (4.6s)
+  ok 20 tests\nickname\member-sync.spec.mjs:398:3 › R2extra B 跨标签真实改名后恢复原号，未写入只按本人操作重试 (6.4s)
+  20 passed (59.2s)
+
+npm run test:creation   18:32:12–18:33:12    exit 0
+  ✓ built in 3.00s
+  Running 21 tests using 1 worker
+  ok  1 tests\creation\api.spec.mjs:74:1 › 可见文本：三个必填字段的纯不可见输入不得留下活动或回执，改正后可复用编号 (1.1s)
+  ok  2 tests\creation\api.spec.mjs:132:1 › 访客、过期会话、跨站与伪造身份均不能发布或读取私有摘要 (262ms)
+  ok  3 tests\creation\api.spec.mjs:167:1 › 拒绝非法字段、非布尔签到方式、过去和倒置时间及无效名额 (353ms)
+  ok  4 tests\creation\api.spec.mjs:206:1 › 并发重放只建一场，内容变化冲突，其他账号无法查看结果或认领 (415ms)
+  ok  5 tests\creation\api.spec.mjs:276:1 › 回执写入中止或被忽略均整场回滚，恢复后原编号重试成功 (259ms)
+  ok  6 tests\creation\api.spec.mjs:300:1 › 受控验收流程在本地临时库完整跑通 (409ms)
+  ok  7 tests\creation\api.spec.mjs:304:1 › 同编号同时提交不同内容，只有一份结果生效，访客只读到公开字段 (173ms)
+  ok  8 tests\creation\api.spec.mjs:323:1 › 开场后仍能重放已成功请求并保留初始版本，不能新建过去的活动 (2.8s)
+  ok  9 tests\creation\browser.spec.mjs:110:1 › 可见文本：窄屏 Edge 拒绝纯不可见内容，正常标题与地点显示在详情和个人中心 (1.7s)
+  ok 10 tests\creation\browser.spec.mjs:190:1 › 双进程各自发布，丢失响应后原编号恢复，跨端重登只见本人发起记录 (4.6s)
+  ok 11 tests\creation\member-schedule.spec.mjs:54:1 › R2-03/04/05/16 详情报名与候补直达，时区、登录回跳、刷新、切周、改期、取消及异常链接 (3.0s)
+  ok 12 tests\creation\member-schedule.spec.mjs:152:1 › R2-05/06 旧报名不能误退重报，转正需再次确认，候补和正式键盘取消及同帧防重 (2.2s)
+  ok 13 tests\creation\member-schedule.spec.mjs:187:1 › R2-07 真实版本冲突、丢回包、断网、原号重试和回执恢复 (1.3s)
+  ok 14 tests\creation\member-schedule.spec.mjs:242:1 › R2-05/08/09 四账号真实五类通知、清退、重复换场、已读持久化、跨会话与角标 (3.0s)
+  ok 15 tests\creation\member-schedule.spec.mjs:336:1 › R2-09/10 延迟旧 GET、单条与全部互斥、写入期间新通知、同账号双标签、异常 PATCH 核对 (1.7s)
+  ok 16 tests\creation\member-schedule.spec.mjs:387:1 › R2-11/12 同路径离页取消，切号后迟到的日程、通知和已读响应不恢复旧账号 (1.5s)
+  ok 17 tests\creation\member-schedule.spec.mjs:444:1 › R2-02/11/13 日程和通知四态、非法数据、非 JSON、断网后恢复与 401 清理 (2.6s)
+  ok 18 tests\creation\member-schedule.spec.mjs:496:1 › R2-09/10/13 未写入的单条请求保留真实未读与焦点，可重试且不会减少相邻未读 (1.1s)
+  ok 19 tests\creation\member-schedule.spec.mjs:517:1 › R2-11/12/13 真实个人入口、发起摘要取消、迟到已读跨账号、登出及历史恢复 (2.0s)
+  ok 20 tests\creation\member-schedule.spec.mjs:596:1 › R2-14/15 三档日程、通知及个人中心布局，跨日连续活动，键盘折叠和安全按钮 (2.7s)
+  ok 21 tests\creation\member-schedule.spec.mjs:705:1 › R2extra B 未写入断网的原号在离开路径、复核失败、换号、注销及改密后清除 (6.9s)
+  21 passed (52.3s)
+
+npm run test:cover   18:33:12–18:33:54    exit 0
+  ✓ built in 3.27s
+  Running 9 tests using 1 worker
+  ok 1 tests\cover\api.spec.mjs:68:1 › 精确 120 KiB 有效，超限、冒充、截断、损坏、异常尺寸拒绝且不改变旧图 (380ms)
+  ok 2 tests\cover\api.spec.mjs:119:1 › 同编号并发只成功落库一次，两个替换竞争一个版本，丢包核对与历史重放 (388ms)
+  ok 3 tests\cover\api.spec.mjs:166:1 › 匿名、跨站、冒用身份、无主、他人、不同活动或过期会话均不能复用成果 (450ms)
+  ok 4 tests\cover\api.spec.mjs:205:1 › 实际触发器失败与忽略写入均不产生半张图或空回执，可原号重试 (347ms)
+  本机转换 JPEG 字节/宽/高 97767 686 960
+  本机转换 JPEG 字节/宽/高 91153 960 611
+  ok 5 tests\cover\browser.spec.mjs:9:1 › 在离线浏览器转换两张照片后，仅向临时本地 D1 验收 (2.7s)
+  两场活动，两个独立进程，两个版本，32 次列表/详情打开与刷新，内容与自然尺寸一致，损坏回退通过
+  ok 6 tests\cover\browser.spec.mjs:162:1 › 两个独立浏览器发布、上传和换图，核对真实大厅详情刷新、丢包重试和坏图回退 (8.3s)
+  ok 7 tests\cover\compression.spec.mjs:6:1 › 实际 Canvas 压缩 8 MiB 边界、PNG 和 WebP 透明、EXIF 方向、坏图及像素上限 (1.1s)
+  本机转换 JPEG 字节/宽/高 97767 686 960
+  本机转换 JPEG 字节/宽/高 91153 960 611
+  异常请求/完整拒绝后原号更正与重放 12 12
+  ok 8 tests\cover\integrity.spec.mjs:110:1 › 球场实拍图拒绝重复 ICC 和扫描冗余，首传与换图均可原号更正并重放 (5.7s)
+  ok 9 tests\cover\integrity.spec.mjs:164:1 › 合法整字节、补位和 FF 00 转义可解码且可上传，错误补位和截断拒绝 (296ms)
+  9 passed (32.7s)
+
+npm run test:enrollment   18:33:54–18:35:02    exit 0
+  ✓ built in 3.07s
+  Running 29 tests using 1 worker
+  ok  1 tests\enrollment\api.spec.mjs:6:1 › 两种签到设置都争最后一席、主动争候补和退出递补，权限隔离 (1.2s)
+  ok  2 tests\enrollment\browser.spec.mjs:164:1 › 两个独立 Edge 进程走真实封装，成功丢包、抢位 409 重读、退出及换号迟到响应隔离 (5.8s)
+  ok  3 tests\enrollment\clock.spec.mjs:166:1 › 真实隔离 D1 的 61、60、59 分钟及截止前后 1ms，业务时间越过七天不改变会话期限 (3.9s)
+  ok  4 tests\enrollment\clock.spec.mjs:178:1 › 同毫秒、回拨、连续退出重排按历史号，实际递补与本人顺位一致 (1.6s)
+  ok  5 tests\enrollment\clock.spec.mjs:261:1 › 真实临时 D1 从 0005 补号，旧预览身份不可认领，写入前再次检查账号版本 (989ms)
+  ok  6 tests\enrollment\concurrency.spec.mjs:41:1 › 双会话并发报重叠场次只能成功一次，首尾相接可连报，非法输入、已开始、取消和失效会话拒绝 (668ms)
+  ok  7 tests\enrollment\concurrency.spec.mjs:111:1 › 同号并发、跨账号跨操作、旧退出迟到、重报隔离和已有封面 (586ms)
+  ok  8 tests\enrollment\concurrency.spec.mjs:238:1 › 摄影社双方碰撞跳过，退出器材交流会后立即递补，另一人顺位动态前移 (859ms)
+  ok  9 tests\enrollment\concurrency.spec.mjs:291:1 › 队首撞期顺延，全部撞期后新人直接报名，冲突不可入队 (442ms)
+  ok 10 tests\enrollment\concurrency.spec.mjs:325:1 › 释放一次影响多场，先开始再按编号，转正后重算正式日程 (339ms)
+  ok 11 tests\enrollment\concurrency.spec.mjs:356:1 › 报名、通知、回执或活动版本写入报错及静默跳过全部回滚，恢复后原号重试 (747ms)
+  ok 12 tests\enrollment\light-extensions.spec.mjs:210:1 › M07 评论回复仅限同场发起人，访客可读，删除原评论同时删除回复 (660ms)
+  ok 13 tests\enrollment\light-extensions.spec.mjs:375:1 › M02/03/04/06/07/08/09/10/11/12 四账号真实 HTTP 与 D1：收藏、候补、填码、通知、评论、改期和取消 (1.9s)
+  ok 14 tests\enrollment\light-extensions.spec.mjs:438:1 › M02/11 旧会话、来源、伪造字段、非法报文及方法均拒绝，未知接口保持 JSON 404 (812ms)
+  ok 15 tests\enrollment\light-extensions.spec.mjs:526:1 › M03 两个独立浏览器上下文真实联调，收藏、刷新、跨会话取消，不拦截请求 (1.7s)
+  ok 16 tests\enrollment\light-extensions.spec.mjs:657:1 › R1-fix M10 浏览器真实共享服务保留改期冲突、草稿与最新详情，原回执和未知回包分开处理 (1.2s)
+  ok 17 tests\enrollment\participant-detail.spec.mjs:15:1 › 访客在两种活动详情先看到签到方式，登录后回到原活动 (1.0s)
+  ok 18 tests\enrollment\participant-detail.spec.mjs:34:1 › 两账号争最后一席，409 刷新后由本人候补，确认退出后队首转正 (2.3s)
+  ok 19 tests\enrollment\participant-detail.spec.mjs:107:1 › 提交后丢包时核对原请求，查询成功只重读详情 (929ms)
+  ok 20 tests\enrollment\participant-schedule.spec.mjs:12:1 › 下周报名直达举办周，刷新、切周和改期后重新定位，取消释放时段 (1.3s)
+  ok 21 tests\enrollment\participant-schedule.spec.mjs:73:1 › 窄屏候补筛选，递补后核对真实日程、通知与已读 (1.3s)
+  ok 22 tests\enrollment\participant-schedule.spec.mjs:124:1 › 切换账号时丢弃迟到的本人日程，登录返回不泄露旧报名 (3.7s)
+  ok 23 tests\enrollment\participant-tickets.spec.mjs:16:1 › 无需签到的活动从日程打开票面、下载日历，退出后旧地址失效 (1.3s)
+  ok 24 tests\enrollment\participant-tickets.spec.mjs:63:1 › 数字码活动候补无票，扩容转正显示填码说明，取消后刷新收起票面 (1.1s)
+  ok 25 tests\enrollment\participant-tickets.spec.mjs:91:1 › 独立会话登录返回本人票面，另一账号访问相同地址不能取票 (1.7s)
+  ok 26 tests\enrollment\replies.spec.mjs:38:1 › 375px 详情和列表拒绝空场已报名，重试后只显示真实人数 (2.1s)
+  ok 27 tests\enrollment\replies.spec.mjs:245:1 › 真实候补第 1 位被替换成第 6 位或超过原上限，自动核对一次，转正后仍可核对原回执 (1.1s)
+  ok 28 tests\enrollment\replies.spec.mjs:286:1 › 实际已写入和未写入的异常 409 一律查原号，不自动补发，核对失败仍待确认 (926ms)
+  ok 29 tests\enrollment\replies.spec.mjs:326:1 › 正常 409 只读详情不自动候补，矛盾详情不用于展示 (759ms)
+  29 passed (59.0s)
+
+npm run test:organizer   18:35:02–18:36:59    exit 0
+  ✓ built in 3.07s
+  Running 51 tests using 1 worker
+  ok  1 tests\organizer\api.spec.mjs:64:1 › 两类虚构活动只在本机跑授权脚本的业务步骤，直接核对通知和回执 (929ms)
+  ok  2 tests\organizer\api.spec.mjs:97:1 › 发起人与普通参加者隔离，旧无主活动、伪造身份和失效会话不能访问管理数据 (874ms)
+  ok  3 tests\organizer\api.spec.mjs:156:1 › 限制名额按有效人数计算，改期逐人核对，首尾相接允许，发布信息仍固定 (1.0s)
+  ok  4 tests\organizer\api.spec.mjs:242:1 › 两次换地点、同时改期和换地点各通知一次，原样保存和封面不通知，退队者不误收 (930ms)
+  ok  5 tests\organizer\api.spec.mjs:341:1 › 改期或取消后，未读详情就已跨场补位，同时空出的撞期场次只补一个 (937ms)
+  ok  6 tests\organizer\api.spec.mjs:373:1 › 同次改期扩容遇到队首撞期，保留顺位、跳过和递补通知各自去重 (940ms)
+  ok  7 tests\organizer\api.spec.mjs:399:1 › 发布编号与管理路径重名时仍能按原号查到创建回执 (521ms)
+  ok  8 tests\organizer\api.spec.mjs:424:1 › 原号绑定账号、活动、内容与操作，乱序重放不覆盖新内容 (497ms)
+  ok  9 tests\organizer\api.spec.mjs:462:1 › 同版编辑、报名、退出和取消竞争，只有胜方能保存对应名单、通知与回执 (730ms)
+  ok 10 tests\organizer\api.spec.mjs:533:1 › 取消与换图同时发生，仅在取消前可保存封面，回执与图片一致 (231ms)
+  ok 11 tests\organizer\api.spec.mjs:554:1 › 真实 D1 故障与静默跳过都整笔回滚，恢复后原号可用 (1.6s)
+  ok 12 tests\organizer\browser.spec.mjs:76:1 › 两个独立 Edge 进程调用示例并刷新大厅、详情、本人发起摘要，核对两种签到方式和取消状态 (7.5s)
+  ok 13 tests\organizer\browser.spec.mjs:178:1 › 示例核对丢失响应、异常 409、回执离线、手动原号重试和真实版本冲突 (1.4s)
+  ok 14 tests\organizer\browser.spec.mjs:309:1 › 另一标签退出并换号后，迟到的真实名单不得显示，新账号重新查询返回 403 (1.7s)
+  ok 15 tests\organizer\cancelled.spec.mjs:65:1 › 四种身份刷新后大厅隐藏已取消活动，详情停止报名且不展示余位或报名操作 (7.6s)
+  ok 16 tests\organizer\cancelled.spec.mjs:157:1 › 模拟取消后混入旧占位，公共列表和详情拒绝并可重新读取，真实记录未变 (4.4s)
+  ok 17 tests\organizer\cancelled.spec.mjs:269:1 › 示例拒绝开放名单中的取消历史、取消名单的有效记录和矛盾预览，可重新读取 (1.5s)
+  ok 18 tests\organizer\clock.spec.mjs:127:1 › 0006 已有数据逐列升级，旧昵称和预览身份可区分，历史报名和原回执仍可核对 (1.4s)
+  ok 19 tests\organizer\clock.spec.mjs:205:1 › 同毫秒与回拨入队、退队再排，扩容一次递补两个，名单和有效顺位相同 (1.6s)
+  ok 20 tests\organizer\clock.spec.mjs:248:1 › 扩容和改期逐毫秒核对候补截止，直接查库，清退和通知不靠刷新触发 (3.1s)
+  ok 21 tests\organizer\clock.spec.mjs:305:1 › 旧截止已到不能靠改晚复活，已开始时仍可看名单和旧回执，禁止上传和管理写入 (1.2s)
+  ok 22 tests\organizer\clock.spec.mjs:340:1 › 读完名单后参加者刚报上另一场，原场版本不变也必须重新检查冲突 (1.2s)
+  ok 23 tests\organizer\clock.spec.mjs:375:1 › 写入前会话版本已变，管理请求不能继续提交 (893ms)
+  ok 24 tests\organizer\light-upgrade.spec.mjs:161:1 › M01 真实 0007 数据升级，保留封面、回执、取消退出历史、通知和候补队列，继续原操作 (1.9s)
+  ok 25 tests\organizer\light-upgrade.spec.mjs:239:1 › M04/06 有效顺位、退队重排、撞期跳过保位、解冲突转正、五类通知中的跳过与转正 (1.6s)
+  ok 26 tests\organizer\light-upgrade.spec.mjs:286:1 › M05/06 开场前 61 分、60 分±1ms、59 分并行读只清退一次，改期提前也清退 (1.7s)
+  ok 27 tests\organizer\light-upgrade.spec.mjs:336:1 › M11 原发布回执优先于所有业务路径，其他账号查不到 (1.4s)
+  ok 28 tests\organizer\light-upgrade.spec.mjs:354:1 › M08 关闭、未生成、前导零、并发错码限频、账号与活动隔离、恢复和结束毫秒边界 (3.1s)
+  ok 29 tests\organizer\light-upgrade.spec.mjs:415:1 › M09 手动点到与填码并行、首次归属一致、跨场撤销被拒、重新签到与退后重报隔离 (2.0s)
+  ok 30 tests\organizer\light-upgrade.spec.mjs:478:1 › M10 并行刷新与旧码、改期与签到、签到与退出或取消，原回执和有效人数一致 (2.3s)
+  ok 31 tests\organizer\light-upgrade.spec.mjs:542:1 › M07 评论回复升级保留旧留言，回复和删除同时发生也不留下孤立回复 (1.1s)
+  ok 32 tests\organizer\light-upgrade.spec.mjs:573:1 › M07/11 评论表故障单独返回 503，公开详情、报名与签到仍可用，接口不泄露签到码 (1.3s)
+  ok 33 tests\organizer\light-upgrade.spec.mjs:600:1 › R1-fix M05 日程、通知和到场读取跨过截止毫秒时，保持清退快照时间 (1.6s)
+  ok 34 tests\organizer\light-upgrade.spec.mjs:680:1 › R1-fix M10 无关存储故障含相似约束名仍返回 503，失败回滚且原号可重试 (2.0s)
+  ok 35 tests\organizer\light-upgrade.spec.mjs:754:1 › R1-pair M05 甲读日程途中乙完成截止清退，允许两种完整快照，禁止混合 (1.4s)
+  ok 36 tests\organizer\light-upgrade.spec.mjs:801:1 › R1-pair M05 甲读到场时乙自行填码，不能让到场时间晚于响应时钟 (1.4s)
+  ok 37 tests\organizer\light-upgrade.spec.mjs:943:5 › R2extra A 隔离 D1 通知减日程 -1ms，前端重放日程先到 (2.9s)
+  ok 38 tests\organizer\light-upgrade.spec.mjs:943:5 › R2extra A 隔离 D1 通知减日程 -1ms，前端重放通知先到 (2.4s)
+  ok 39 tests\organizer\light-upgrade.spec.mjs:943:5 › R2extra A 隔离 D1 通知减日程 0ms，前端重放日程先到 (2.4s)
+  ok 40 tests\organizer\light-upgrade.spec.mjs:943:5 › R2extra A 隔离 D1 通知减日程 0ms，前端重放通知先到 (2.5s)
+  ok 41 tests\organizer\light-upgrade.spec.mjs:943:5 › R2extra A 隔离 D1 通知减日程 1ms，前端重放日程先到 (2.3s)
+  ok 42 tests\organizer\light-upgrade.spec.mjs:943:5 › R2extra A 隔离 D1 通知减日程 1ms，前端重放通知先到 (2.3s)
+  ok 43 tests\organizer\light-upgrade.spec.mjs:976:3 › R2extra A 真实重报旧递补未读，重放只读一次日程 (2.7s)
+  ok 44 tests\organizer\light-upgrade.spec.mjs:976:3 › R2extra A 真实重报旧递补已读，重放只读一次日程 (2.7s)
+  ok 45 tests\organizer\light-upgrade.spec.mjs:1039:3 › R2extra A 隔离 D1 改时间地点、改回、取消，重放核对最终状态 move (1.9s)
+  ok 46 tests\organizer\light-upgrade.spec.mjs:1039:3 › R2extra A 隔离 D1 改时间地点、改回、取消，重放核对最终状态 revert (2.0s)
+  replay changes, counts cancel { agenda: 2, notices: 2, qualification: 0 }
+  ok 47 tests\organizer\light-upgrade.spec.mjs:1039:3 › R2extra A 隔离 D1 改时间地点、改回、取消，重放核对最终状态 cancel (2.2s)
+  ok 48 tests\organizer\revision.spec.mjs:112:1 › 同一实例真实编辑和取消后再释放旧名单、旧预览，不能重新交付旧版本 (895ms)
+  ok 49 tests\organizer\revision.spec.mjs:169:1 › 只有保存、原号核对或冲突详情更新时，也不接受尚在路上的旧名单 (997ms)
+  ok 50 tests\organizer\revision.spec.mjs:215:1 › 同一版反复刷新，只忽略同类迟到读取，另一类并行成功，旧昵称不能回显 (740ms)
+  ok 51 tests\organizer\revision.spec.mjs:235:1 › 交接示例只呈现新版，冲突后重读若晚到仍要保留原草稿 (800ms)
+  51 passed (1.8m)
+
+按用例标题与文件核对，以上合计 Vitest 218/218、Playwright 178/178。
+重复试跑、安装检查和下述补测均不再累加。
+
+单独跨页复核 / e41f04c5dfa0f7469acbbe69b3e79f3290118de9
+  summary 201/409 乙同学 2922f49d…
+  cross-page signup, change, week, checkin, revoke and reread passed
+  1 passed (28.0s)
+
+线上访客只读核对 / 2026-12-31T18:13:15.261990+08:00 / https://campus-hub-yf7371.pages.dev
+  GET /    200  text/html
+  GET /?view=map    200  text/html
+  GET /activities/:id    200  text/html
+  GET /schedule    200  text/html
+  GET /organizer    200  text/html
+  GET /register    200  text/html
+  GET /api/activities    200  application/json  rows=9
+  GET /api/session    401  LOGIN_REQUIRED
+  GET /api/not-a-route    404  API_NOT_FOUND
+
+依赖安装提示 node-domexception 已弃用及两个软件包的安装脚本提示。测试进程还报告 NO_COLOR 与 FORCE_COLOR 同时设置。以上均未改变退出码。
