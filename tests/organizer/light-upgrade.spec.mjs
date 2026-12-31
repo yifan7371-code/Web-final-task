@@ -922,7 +922,13 @@ async function replaySnapshots(page, pair, agendaLast) {
   } finally {
     release.resolve();
   }
-  await assertView(card).toBeVisible();
+  const cancelled = pair.fresh.items.some(
+    (s) => s.id === pair.id && s.status === 'cancelled_by_activity',
+  );
+  // 通知先到时，旧周表可能只在一帧内出现。等待用户能看到的最终状态。
+  if (cancelled)
+    await assertView(page.getByRole('status')).toContainText('已取消');
+  else await assertView(card).toBeVisible();
   await page.waitForLoadState('networkidle');
   const following = page.waitForResponse(
     (r) => r.url().endsWith('/api/me/notices') && r.ok(),
@@ -1042,10 +1048,22 @@ for (const [mode, text] of [
           notices: 2,
           qualification: 0,
         });
+        if (mode === 'cancel') {
+          const toggle = page.getByRole('checkbox', { name: '已取消' });
+          await assertView(toggle).not.toBeChecked();
+          await assertView(page.getByRole('status')).toContainText(text);
+          await assertView(card).toHaveCount(0);
+          await toggle.check();
+          await assertView(card).toContainText('已取消');
+        }
         await assertView(card).toContainText(text);
         await assertView(focus).toBeFocused();
-        if (mode === 'cancel')
+        if (mode === 'cancel') {
           await assertView(card.getByRole('button')).toHaveCount(0);
+          await page.getByRole('checkbox', { name: '已取消' }).uncheck();
+          await assertView(card).toHaveCount(0);
+          await assertView(page.getByRole('status')).toContainText(text);
+        }
       }),
   );
 }
