@@ -2,19 +2,14 @@ import { useEffect, useState } from 'react';
 import { getActivities } from '@/services/httpApi';
 import type { PublicActivity } from '@/types/publicActivity';
 
-// 独立演示站在挂载应用前传入业务时差。正式站按列表响应的服务器时间校准。
-let businessOffset: number | undefined;
-export function setHallTimeOffset(offset: number) {
-  businessOffset = offset;
-}
-
+// 使用列表响应中的服务器时间校准大厅的开场与结束提醒。
 export async function readHall(signal: AbortSignal) {
   let offset = 0;
   const rows = await getActivities(signal, (headers) => {
     const serverTime = Date.parse(headers.get('date') ?? '');
     if (Number.isFinite(serverTime)) offset = serverTime - Date.now();
   });
-  return { rows, offset: businessOffset ?? offset };
+  return { rows, offset };
 }
 
 export function useHallTime(rows: PublicActivity[], offset: number) {

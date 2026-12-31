@@ -7,7 +7,7 @@ import {
   useState,
 } from 'react';
 import type { ReactNode } from 'react';
-import * as mockApi from '@/services/mockApi';
+import * as mockApi from './mockApi';
 import type {
   Activity,
   ApiResult,

@@ -55,10 +55,18 @@ environment.E2E_REPORT_PATH = join(output, 'browser-results.json');
 environment.REQUIRE_TEAM_FLOWS = requireTeam ? '1' : '0';
 
 const steps = [
-  ['lint', 'eslint/bin/eslint.js', 'src', 'tests', '--max-warnings=0'],
+  [
+    'lint',
+    'eslint/bin/eslint.js',
+    'src',
+    'tests',
+    'functions',
+    '--max-warnings=0',
+  ],
   ['format', 'prettier/bin/prettier.cjs', '--check', '.'],
   ['unit', 'vitest/vitest.mjs', 'run'],
   ['typecheck', 'typescript/bin/tsc', '--noEmit'],
+  ['functions', 'typescript/bin/tsc', '-p', 'tsconfig.functions.json'],
   ['build', 'vite/bin/vite.js', 'build'],
   ['browser', '@playwright/test/cli.js', 'test'],
 ];
@@ -127,9 +135,15 @@ try {
   summary.browser = null;
 }
 const skipped = summary.browser?.skipped || 0;
+const complete =
+  summary.browser &&
+  summary.browser.expected > 0 &&
+  summary.browser.unexpected === 0 &&
+  summary.browser.flaky === 0 &&
+  skipped === 0;
+if (requireTeam && !complete) failed = true;
 summary.status = failed ? 'failed' : skipped > 0 ? 'partial' : 'passed';
-summary.readyForTeamAcceptance =
-  !failed && summary.browser !== null && skipped === 0;
+summary.readyForTeamAcceptance = !failed && !!complete;
 summary.finishedAt = new Date().toISOString();
 await writeFile(
   join(output, 'verification-summary.json'),

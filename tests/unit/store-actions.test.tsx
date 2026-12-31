@@ -4,13 +4,13 @@ import { act, StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { Root } from 'react-dom/client';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import { SessionProvider, useSession } from '@/context/SessionContext';
-import { StoreProvider, useStore } from '@/context/StoreContext';
+import { SessionProvider, useSession } from '../fixtures/SessionContext';
+import { StoreProvider, useStore } from '../fixtures/StoreContext';
 import { findConflictingActivities } from '@/domain/conflict';
-import * as api from '@/services/mockApi';
-import { saveStoreSnapshot } from '@/services/storage';
+import * as api from '../fixtures/mockApi';
+import { saveStoreSnapshot } from '../fixtures/storage';
 import { activity, enrollment, store, NOW, MINUTE } from './fixtures';
-import { DEMO_USERS } from '@/services/seed';
+import { DEMO_USERS } from '../fixtures/seed';
 
 const [liu, xu, chen, lin] = DEMO_USERS;
 let root: Root;

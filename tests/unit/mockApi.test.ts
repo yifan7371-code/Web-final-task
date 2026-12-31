@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import * as mockApi from '@/services/mockApi';
-import { createSeedSnapshot, DEMO_USERS } from '@/services/seed';
-import { STORE_STORAGE_KEY } from '@/services/storage';
+import * as mockApi from '../fixtures/mockApi';
+import { createSeedSnapshot, DEMO_USERS } from '../fixtures/seed';
+import { STORE_STORAGE_KEY } from '../fixtures/storage';
 import type { ApiResult } from '@/types';
 import { activityInput, MINUTE, NOW } from './fixtures';
 

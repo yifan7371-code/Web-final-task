@@ -1,32 +1,14 @@
-# 徐楠模块与交付文档
+# 徐楠负责的活动参与模块
 
-徐楠负责活动详情、扩容 FIFO 递补与撞期跳过通知、StoreContext 新建/编辑/取消动作，以及相应组件、接口联动和浏览器测试。
+从活动详情发起报名、候补或退出。报名成功者可以在本人日程查看活动票，按本场要求填写六位签到码。在详情页查看留言和发起人回复。公开详情不显示内部编号，更新仍须校验活动版本。
 
-## 模块与接口
+| 功能                               | 实现与验证                                                                     |
+| ---------------------------------- | ------------------------------------------------------------------------------ |
+| 参与资格及过期反馈                 | `src/components/ActivityParticipation.tsx`、`src/services/enrollmentApi.ts`    |
+| 票面与日历                         | `src/pages/ParticipantTickets.tsx`、`src/domain/activityCalendar.ts`           |
+| 留言与签到                         | `src/components/ActivityComments.tsx`、`src/components/ParticipantCheckIn.tsx` |
+| 争抢最后一席、退出后转正、名单核对 | [多会话集成测试](../../tests/campus/capacity.spec.ts)                          |
 
-| 内容                         | 源码                                                     |
-| ---------------------------- | -------------------------------------------------------- |
-| 详情与异常路径               | `src/pages/ActivityDetailPage.tsx`                       |
-| 封面回退和 FIFO 名单         | `src/components/ActivityCover.tsx`、`ActivityRoster.tsx` |
-| 共用参与状态                 | `src/components/activityAvailability.ts`                 |
-| 扩容递补与通知               | `src/domain/enrollment.ts`、通知类型与运行时守卫         |
-| 共享写动作                   | `src/context/StoreContext.tsx`                           |
-| 领域、组件、接口与浏览器测试 | `tests/unit/`、`tests/e2e/`                              |
+在仓库根目录执行 `npm run test:participant` 和 `npm run test:campus`。使用本地 D1，不需要线上账号。命令与环境见 [项目说明](../../README.md)。
 
-## 项目交付文档
-
-- [技术决策](decisions.md)
-- [接口与联调交接](handoff.md)
-- [个人报告阶段稿](personal-report.md)
-- [答辩演示与问答](defense-guide.md)
-
-## 本地验证
-
-```bash
-npm run verify:xunan
-npm run verify:team
-```
-
-验证原始输出、截图和性能轨迹写入被 Git 忽略的 `.local/evidence/`。开发过程和时间统一追加到本地 `.local/徐楠工作留痕.md`，不随仓库上传。
-
-发布表单与取消管理台尚待队友实现。普通验证如实区分通过与待联调，完整团队验收模式要求全部链路可用。
+[初版技术决策](decisions.md) 与 [初版交接记录](handoff.md) 记录了 12 月的开发过程。当前版本使用同源接口、真实会话和服务端时间。

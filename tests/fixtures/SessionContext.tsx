@@ -6,7 +6,7 @@ import {
   useState,
 } from 'react';
 import type { ReactNode } from 'react';
-import { DEMO_USERS } from '@/services/seed';
+import { DEMO_USERS } from './seed';
 import type { DemoClockState, DemoUser } from '@/types';
 
 const MINUTE_MS = 60 * 1000;
